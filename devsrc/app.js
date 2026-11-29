@@ -16603,7 +16603,20 @@ function doGet(e){
           const i = n[e];
           if ("sidur" !== ($t[+String(i.g || "").slice(1)] || {}).cat) continue;
           const c = i.c.findIndex((e) => m(g(e.t)).replace(/["״'׳]/g, "").includes(t));
-          if (c >= 0) return void It("reader", { si: e, ci: c });
+          if (c >= 0) {
+            It("reader", { si: e, ci: c });
+            // התראת קריאת שמע – ישר ל"שמע ישראל", בלי הברכות שלפניו
+            /shma/i.test(String(arguments[0])) &&
+              [500, 1200].forEach((d) =>
+                setTimeout(() => {
+                  const I = [...document.querySelectorAll("#reader .item")],
+                    T = (t) => (t.querySelector(".txt") || t).textContent.replace(/[\u0591-\u05C7]/g, "").replace(/^[\s⋮]+/, ""),
+                    x = I.find((t) => /^שמע ישראל/.test(T(t))) || I.find((t) => /שמע ישראל/.test(T(t)));
+                  x && ((x.style.scrollMarginTop = "110px"), x.scrollIntoView({ block: "start" }));
+                }, d),
+              );
+            return;
+          }
         }
     It("calendar");
   }
