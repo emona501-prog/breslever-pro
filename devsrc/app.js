@@ -23528,6 +23528,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-11-29b", "🗓️", "דיבורים לפי הזמן", "הדיבורים שרצים במסך הבית ובווידג'ט מתאימים את עצמם ללוח: כבר שבועיים לפני חנוכה – דיבורים על חנוכה, וכך לפני פורים, פסח, שבועות וסוכות, בימי בין המצרים, באלול ובימים הנוראים. וביום הילולה – משפט מהספרים על הצדיק. אפשר לכבות בהגדרות ← 💎 דיבורים יפים."],
       ["2026-11-29", "📅", "ווידג'ט חדש: השבוע בלוח העברי", "באנדרואיד – ווידג'ט נוסף למסך הבית: כל השבוע מראשון עד שבת, עם התאריך העברי והלועזי, ההילולות של כל יום, חגים ופרשת השבוע. היום מודגש, ולחיצה על יום פותחת את לוח ההילולות עליו. מוסיפים: לחיצה ארוכה על המסך ← ווידג'טים ← ברסלב PRO ← \"השבוע\"."],
       ["2026-11-27", "🌙", "תיקון חצות – הצעה בזמן חצות", "מי שנמצא באפליקציה בזמן חצות (לשיטת רבנו: 6 שעות אחרי צאת הכוכבים, למשך שעתיים – וגם לפי חצות הלילה שבלוח) מקבל הצעה עדינה: \"צדיק, אתה כבר ער? רוצה לקרוא תיקון חצות?\" – ולחיצה פותחת ישר את תיקון רחל. בימים שאין בהם תחנון (ראש חודש, ניסן, חנוכה ועוד) – ישר לתיקון לאה, עם הסבר קצר."],
       ["2026-11-26", "🏎️", "תזכורת תפילת הדרך – לפי מהירות", "הזיהוי בנסיעות נעשה חכם: התזכורת קופצת רק אחרי 10 דקות ברצף מעל 70 קמ״ש – כלומר כשבאמת יצאתם לכביש בין־עירוני, ולא בנסיעות בתוך העיר. עצירה קצרה ברמזור לא שוברת את הרצף, ואפשר לשנות את הדקות והמהירות. צריך לאשר מיקום \"כל הזמן\" (נמדד רק בזמן נסיעה ולא יוצא מהטלפון)."],
@@ -24275,9 +24276,102 @@ function doGet(e){
     },
   };
   window.__PRL = PRL;
+  // ===== 🗓️ דיבורים לפי הזמן: לקראת חג / מועד / צום / אלול – הדיבורים הרצים והווידג'ט מביאים דיבורים על הזמן =====
+  const SEA_V = [41, 3, 11, 45];
+  // משפטים שאינם דיבור של חיזוק: כותרות, סימנים, תאריכי שנים, סיפורי "שמעתי"
+  const SEA_BAD = /\[|סימנ |סימן |תק["״][א-ת]|תקע|תקס|נאמר ב|שמעתי|^מאמר|^ענין|^עניין|^עיין|^ועיין|כנ["״]ל|עיינ|ע["״]ש|לעיל|להלן|שם\s*$/;
+  const SEA_W = (w) => new RegExp("(^|[\\s\\-־(])[והבלכמש]{0,3}(" + w + ")(?=[\\s,.:;)\\-־]|$)");
+  function seaNow(d) {
+    d = d || 0;
+    let h;
+    try {
+      h = xs(d);
+    } catch (t) {
+      return null;
+    }
+    if (!h) return null;
+    const M = h.mon,
+      D = h.day,
+      adar = "Adar" === M || "Adar II" === M,
+      S = (k, lbl, w) => ({ k, lbl, re: SEA_W(w) });
+    if (("Kislev" === M && D >= 10) || ("Tevet" === M && D <= 2)) return S("chanuka", "חנוכה", "חנוכה|חנכה|נר חנוכה|נרות חנוכה");
+    if ("Tevet" === M && D >= 3 && D <= 10) return S("tevet", "עשרה בטבת", "תענית|תעניות|צום|חורבן|בית המקדש");
+    if (("Shevat" === M && D >= 25) || ("Adar I" === M && !1) || (adar && D <= 15)) return S("purim", "פורים", "פורים|מרדכי|אסתר|עמלק|המן");
+    if ((adar && D >= 20) || ("Nisan" === M && D <= 22)) return S("pesach", "פסח", "פסח|מצה|מצות|חמץ|יציאת מצרים|ניסן");
+    if (("Nisan" === M && D >= 23) || ("Iyar" === M && D <= 18)) return S("omer", "ספירת העומר", "ספירת העומר|ספירה|שבעה שבועות|רבי שמעון בר יוחאי");
+    if (("Iyar" === M && D >= 19) || ("Sivan" === M && D <= 7)) return S("shavuot", "שבועות", "חג השבועות|מתן תורה|קבלת התורה|קבלת תורה|שבועות");
+    if (("Tamuz" === M && D >= 10) || ("Av" === M && D <= 9)) return S("churban", "ימי בין המצרים", "חורבן|בית המקדש|גלות|תשעה באב|ירושלים|גאולה");
+    if (("Av" === M && D >= 24) || "Elul" === M) return S("elul", "חודש אלול", "אלול|סליחות|תשובה|רחמים|ראש השנה");
+    if ("Tishri" === M && D <= 10) return S("yamim", "הימים הנוראים", "ראש השנה|שופר|יום כפור|יום הכפורים|תשובה");
+    if ("Tishri" === M && D <= 23) return S("sukkot", "סוכות", "סכה|סוכה|סכות|סוכות|לולב|אתרוג|ארבעה מינים|שמחת תורה|הושענא|שמיני עצרת");
+    return null;
+  }
+  const seaCache = {};
+  function seaPool(S) {
+    if (!S) return [];
+    if (seaCache[S.k] && seaCache[S.k].length) return seaCache[S.k];
+    const out = [],
+      seen = new Set();
+    try {
+      for (const x of h) {
+        const v = +String(x.s.g || "").slice(1);
+        if (!SEA_V.includes(v) || x.s.dup || !x.it || !x.it.b || !x.it.b.length) continue;
+        const raw = x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+        const plain = raw.replace(/[֑-ׇ]/g, "");
+        if (!S.re.test(plain)) continue;
+        // משפט קצר שמזכיר את הזמן (בין נקודה / נקודתיים)
+        raw.split(/(?<=[:.])\s+/).forEach((seg) => {
+          const p = seg.replace(/[֑-ׇ]/g, "").trim();
+          if (p.length < 40 || p.length > 240 || !S.re.test(p) || SEA_BAD.test(p)) return;
+          const kk = p.slice(0, 40);
+          seen.has(kk) || (seen.add(kk), out.push({ t: seg.replace(/\s*\(([^)]*)\)/g, (m0, q) => (/^ו?עיי?[ןנ]/.test(q.replace(/[\u0591-\u05C7]/g, "").trim()) ? "" : m0)).trim(), id: x.id, src: "", sea: S.lbl }));
+        });
+        if (out.length > 120) break;
+      }
+    } catch (t) {}
+    return (seaCache[S.k] = out);
+  }
+  // 🕯️ הילולה היום – משפט מהמקור שבספרים (אם יש), ואירועים מיוחדים בלוח של ברסלב
+  function seaHil() {
+    const out = [];
+    try {
+      const hh = xs(0);
+      _o(hh).forEach((id) => {
+        (uo.hsrc[id] || []).slice(0, 1).forEach((s0) => {
+          const x = y[s0.id];
+          if (!x || !x.it || !x.it.b) return;
+          const raw = x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
+            cut = raw.length > 230 ? raw.slice(0, raw.lastIndexOf(" ", 225)) + "…" : raw;
+          cut && out.push({ t: "🕯️ היום הילולת " + m(g(String(Xo(id)))) + " – " + cut, id: s0.id, src: s0.l, sea: "הילולה" });
+        });
+      });
+      Eo().forEach((e) => {
+        const [mo, dd] = String(e.k || "").split("|");
+        mo && dd && (Dt[hh.mon] || "") === mo && k(hh.day, !1) === dd && e.t && out.push({ t: "✨ " + e.t, id: (e.s && e.s[0] && e.s[0].id) || "", src: (e.s && e.s[0] && e.s[0].l) || "", sea: "לוח ברסלב" });
+      });
+    } catch (t) {}
+    return out;
+  }
+  let seaLd = 0;
+  function seaList() {
+    const S = seaNow(0);
+    // הספרים של הדיבורים נטענים ברקע (רק כשיש זמן מיוחד, ורק כשלא באמצע קריאה)
+    S && LZ.on && !seaLd && !LZ.readyAll(SEA_V) && "reader" !== Bt.v && ((seaLd = 1), LZ.ensure(SEA_V).then(() => { delete seaCache[S.k]; }).catch(() => {}).finally(() => setTimeout(() => (seaLd = 0), 6e4)));
+    return seaHil().concat(seaPool(S));
+  }
+  window.__sea = (n) => ({ s: seaNow(0), n: seaList().length, ex: seaList().slice(0, n || 3) });
+
   let prlCur = null,
     prlT = null;
   function prlPick() {
+    // 🗓️ קודם – דיבור לפי הזמן (חג / מועד / הילולה), בערך פעם בשתיים
+    if (s.get("seaOn", !0)) {
+      const Z = seaList();
+      if (Z.length && Math.random() < 0.55) {
+        const hil = Z.filter((t) => "הילולה" === t.sea || "לוח ברסלב" === t.sea);
+        return hil.length && Math.random() < 0.35 ? hil[Math.floor(Math.random() * hil.length)] : Z[Math.floor(Math.random() * Z.length)];
+      }
+    }
     const L = PRL.list();
     if (!L.length) return null;
     // הדיבורים שלי מופיעים יותר
@@ -24404,13 +24498,17 @@ function doGet(e){
       M = PRL.mine(),
       seg = (id, v, opts) => '<div class="seg" id="' + id + '">' + opts.map((t) => '<button data-v="' + t[0] + '"' + (String(v) === String(t[0]) ? ' class="on"' : "") + ">" + t[1] + "</button>").join("") + "</div>",
       w = Ut(
-        '<h3>💎 דיבורים יפים</h3><div class="sw"><span>פס רץ של דיבורים במסך הבית</span><input type="checkbox" id="prlOn" ' + (c.on ? "checked" : "") + '></div><div class="sw"><span>🕯️ פס ההקדשות בתחתית: להציג הזמנה להקדשה גם כשאין הקדשות פעילות</span><input type="checkbox" id="hkCtaS" ' + (s.get("hkCta", !0) ? "checked" : "") + '></div><div class="field"><label>מאיפה הדיבורים</label>' + seg("prlSrcS", c.src, [["all", "הכל"], ["auto", "מהספרים"], ["mine", "רק שלי"]]) + '</div><div class="field"><label>מהירות הפס</label>' + seg("prlSp", c.sp, [[1, "איטי"], [2, "רגיל"], [3, "מהיר"]]) + "</div>" +
+        '<h3>💎 דיבורים יפים</h3><div class="sw"><span>פס רץ של דיבורים במסך הבית</span><input type="checkbox" id="prlOn" ' + (c.on ? "checked" : "") + '></div><div class="sw"><span>🗓️ דיבורים לפי הזמן – לקראת חגים ומועדים, בימי צום ובאלול, ובהילולות (גם בפס וגם בווידג\'ט)</span><input type="checkbox" id="seaOnS" ' + (s.get("seaOn", !0) ? "checked" : "") + '></div><div class="sw"><span>🕯️ פס ההקדשות בתחתית: להציג הזמנה להקדשה גם כשאין הקדשות פעילות</span><input type="checkbox" id="hkCtaS" ' + (s.get("hkCta", !0) ? "checked" : "") + '></div><div class="field"><label>מאיפה הדיבורים</label>' + seg("prlSrcS", c.src, [["all", "הכל"], ["auto", "מהספרים"], ["mine", "רק שלי"]]) + '</div><div class="field"><label>מהירות הפס</label>' + seg("prlSp", c.sp, [[1, "איטי"], [2, "רגיל"], [3, "מהיר"]]) + "</div>" +
           '<div class="sh-sub">' + (PRL.auto ? PRL.auto.length + " דיבורים שהמערכת ליקטה מספרי רבנו ותלמידיו · " : "") + "סמנו טקסט בכל ספר ← 💎 לדיבורים, כדי להוסיף משלכם.</div>" +
           '<button class="btn pri sm" id="prlNew" style="width:100%;margin:6px 0">➕ הוספת דיבור משלי</button>' +
           (M.length ? '<div class="sh-sub"><b>הדיבורים שלי (' + M.length + ")</b></div>" + M.map((t, i) => '<div class="prl-mine"><span>' + o(t.t) + (t.src ? "<small> · " + o(t.src) + "</small>" : "") + '</span><button class="btn sm" data-prd="' + i + '">🗑️</button></div>').join("") : "") +
           (Object.keys(PRL.hide()).length ? '<button class="btn sm" id="prlUnhide" style="margin-top:8px">↺ להחזיר ' + Object.keys(PRL.hide()).length + " דיבורים שסימנתי \"לא מתאים\"</button>" : ""),
       ),
       up = (o) => (s.set("prlCfg", Object.assign(PRL.cfg(), o)), prlHome());
+    setTimeout(() => {
+      const t = document.getElementById("seaOnS");
+      t && (t.onchange = () => (s.set("seaOn", t.checked), st(t.checked ? "🗓️ הדיבורים יתאימו לזמן" : "הדיבורים יהיו כרגיל", 2e3)));
+    }, 50);
     ((l("#prlOn", w).onchange = (e) => up({ on: e.target.checked })),
       (l("#hkCtaS", w).onchange = (e) => (s.set("hkCta", e.target.checked), hkTick())),
       [["#prlSrcS", "src"], ["#prlSp", "sp"]].forEach(([id, k]) =>
@@ -31755,6 +31853,20 @@ function doGet(e){
   }
   function wdgQuotes() {
     if (!wdgCfg().quote) return [];
+    const Z = s.get("seaOn", !0) ? seaList() : [],
+      Zq = [];
+    for (const z of Z.slice().sort(() => Math.random() - 0.5)) {
+      if (Zq.length >= 14) break;
+      String(z.t).replace(/[\u0591-\u05c7]/g, "").length <= 240 && Zq.push({ t: z.t, s: z.src || PRL.srcOf(z), id: z.id || "" });
+    }
+    const R0 = wdgQuotes0();
+    if (!Zq.length) return R0;
+    // מערבבים: דיבור של הזמן, דיבור רגיל, לסירוגין
+    const Q = [];
+    for (let i = 0; Q.length < 30 && (i < Zq.length || i < R0.length); i++) (Zq[i] && Q.push(Zq[i]), R0[i] && Q.push(R0[i]));
+    return (s.set("wdgQ", Q), Q);
+  }
+  function wdgQuotes0() {
     // 💎 קודם הדיבורים היפים (שלמים, לא אמצע מהלך)
     if (PRL.auto || PRL.mine().length) {
       const L = PRL.list().slice(),
@@ -31861,7 +31973,8 @@ function doGet(e){
       const t = NAT.on ? NAT.P("WidgetBridge") : null;
       if (!t) return;
       // 📦 הדיבורים בווידג'ט – מהספרים שנבחרו; טוענים אותם קודם
-      if (LZ.on && !LZ.readyAll(wdgVols())) return void LZ.ensure(wdgVols()).then(Jd).catch(() => {});
+      const WV = [...new Set(wdgVols().concat(s.get("seaOn", !0) && seaNow(0) ? SEA_V : []))];
+      if (LZ.on && !LZ.readyAll(WV)) return void LZ.ensure(WV).then(Jd).catch(() => {});
       t.update({ data: JSON.stringify(Xd()) }).catch(() => {});
     } catch (t) {}
   }
