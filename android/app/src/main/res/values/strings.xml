@@ -4,4 +4,5 @@
     <string name="title_activity_main">Breslov Pro</string>
     <string name="package_name">com.chaiproductions.breslovpro</string>
     <string name="custom_url_scheme">com.chaiproductions.breslovpro</string>
+    <string name="week_desc">השבוע בלוח העברי – מראשון עד שבת, עם ההילולות, החגים ופרשת השבוע</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">ברסלב פרו</string>
     <string name="title_activity_main">ברסלב פרו</string>
+    <string name="week_desc">השבוע בלוח העברי – מראשון עד שבת, עם ההילולות, החגים ופרשת השבוע</string>
 </resources>

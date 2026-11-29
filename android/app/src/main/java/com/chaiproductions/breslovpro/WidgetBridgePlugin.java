@@ -30,7 +30,21 @@ public class WidgetBridgePlugin extends Plugin {
         SharedPreferences sp = ctx.getSharedPreferences(BpWidget.PREFS, Context.MODE_PRIVATE);
         sp.edit().putString("data", data).putLong("ts", System.currentTimeMillis()).apply();
         try { BpWidget.updateAll(ctx); } catch (Exception e) { }
+        try { WeekWidget.updateAll(ctx); } catch (Exception e) { }
         call.resolve();
+    }
+
+    /** 📅 הוספה ישירה של ווידג'ט השבוע למסך הבית */
+    @PluginMethod
+    public void pinWeek(PluginCall call) {
+        Context ctx = getContext(); JSObject r = new JSObject();
+        boolean ok = false;
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+            if (Build.VERSION.SDK_INT >= 26 && mgr.isRequestPinAppWidgetSupported()) ok = mgr.requestPinAppWidget(new ComponentName(ctx, WeekWidget.class), null, null);
+        } catch (Exception e) { ok = false; }
+        r.put("ok", ok);
+        call.resolve(r);
     }
 
     /** 🪜 "הסולם שלי" (חסימה חכמה): שולחים לסולם את היעדים ומה סומן. אם הסולם לא מותקן – לא קורה כלום. */

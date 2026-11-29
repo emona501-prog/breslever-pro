@@ -37,6 +37,18 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/bp_widget_info" />
         </receiver>
 
+        <!-- 📅 ווידג'ט השבוע: לוח עברי מראשון עד שבת עם ההילולות -->
+        <receiver android:name=".WeekWidget" android:exported="false" android:label="ברסלב PRO – השבוע">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/bp_week_info" />
+        </receiver>
+
         <!-- 🚗 תזכורת לתפילת הדרך -->
         <receiver android:name=".TravelReceiver" android:exported="true">
             <intent-filter>
