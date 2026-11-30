@@ -12638,6 +12638,7 @@ function MAIN(t) {
     { id: "room", ic: "🚪", t: "החדר הפרטי", a: "הלשונית הראשונה בספרייה: מקבצים את מה שלומדים בקביעות. מוסיפים בכפתור הצף ✦ ← \"הוסף לחדר הפרטי\" ובוחרים נושא; אפשר ליצור נושאים (לשוניות) עם אייקון.", w: "חדר פרטי פרטית חדרי החדר נושא נושאים לשונית לשוניות מועדפים", go: () => (s.set("libTab", "room"), It("home")) },
     { id: "random", ic: "🎲", t: "פתיחה אקראית", a: "דיבור אקראי מהספרים. מתחת לקובייה פותחים את \"מגרילים מתוך\": כל הספרים, או ספרים לבחירה – מסמנים את הספרים שרוצים, ו\"ניקוי בחירה\" מחזיר לכל הספרים.", w: "אקראי אקראית הגרלה להגריל מגריל קוביה קובייה מזל רנדומלי סתם", go: () => It("random") },
     { id: "wkwidget", ic: "📅", t: "ווידג'ט השבוע", a: "ווידג'ט למסך הבית: ראשון עד שבת עם התאריך העברי וההילולות (אנדרואיד).", w: "ווידג'ט וידג'ט וידגט לוח שנה שבוע לוח עברי הילולות מסך הבית", go: () => wkPin() },
+    { id: "ntf", ic: "🔔", t: "ההתראות שלי", a: "מתג אחד לכל ההתראות, ובחירה מדויקת: תזכורות אישיות, לימוד, זמני היום, תיקון חצות, תפילת הדרך והודעות קופצות.", w: "התראות התראה הודעות להשתיק לכבות הודעות קופצות תזכורות", go: () => ntfSheet() },
     { id: "qsched", ic: "🔕", t: "לוח זמני שקט", a: "הטלפון עובר לבד לרטט/שקט בזמנים קבועים – שחרית, מנחה, ערבית, שיעורי תורה – לפי שעה או לפי זמני היום.", w: "שקט רטט השתקה טלפון שחרית מנחה ערבית שיעור לוח זמנים מצב שקט", go: () => qsSheet() },
     { id: "ai", ic: "✨", t: "בינה מלאכותית – מפתח אישי", a: "סיכומים מעשיים, הסברים ותשובות מהספרים בעזרת Gemini (יש חינם) או Claude (בתשלום) – עם מקורות וקובץ להורדה.", w: "בינה מלאכותית AI ג'מיני Gemini Claude קלוד סיכום תסכם הסבר מפתח", go: () => aiSheet() },
     { id: "brachot", ic: "🙏", t: "ברכות בשלוף", a: "כל הברכות במקום אחד: ראייה, שמיעה, הנהנין, הבית, חופה ושבע ברכות, לבנה וחמה.", w: "ברכות ברכה ראייה שמיעה הנהנין חופה שבע ברכות לבנה חמה אילנות הגומל מזוזה", go: () => brSheet() },
@@ -14461,7 +14462,7 @@ function MAIN(t) {
   }
   function botTip(force) {
     try {
-      if (!s.get("botTips", !0) || Gt || (mf && mf.on) || ld.on || (!force && "reader" === Bt.v)) return;
+      if (!s.get("botTips", !0) || !ntfOk("pop") || Gt || (mf && mf.on) || ld.on || (!force && "reader" === Bt.v)) return;
       const t = Date.now();
       if (!force && t - s.get("botTipT", 0) < 3 * 36e5) return;
       const e = botTipPick();
@@ -14492,6 +14493,68 @@ function MAIN(t) {
     }
   }
   (setTimeout(botTip, 6e4), setInterval(botTip, 15 * 6e4));
+  // ===== 🔔 מתג התראות ראשי: לחיצה אחת – הכל פועל / הכל שקט. ⚙️ – בחירה מדויקת לפי סוג =====
+  const NTF_C = [
+    ["rem", "⏰ התזכורות האישיות שלי", "תזכורות שקבעתי בעצמי"],
+    ["lim", "📚 תזכורות לימוד", "סדר הלימוד, ההלכות והיעדים של היום"],
+    ["dr", "💎 הדיבור היומי", "דיבורים שנשלחים בשעות קבועות"],
+    ["zm", "🕰️ זמני היום", "סוף זמן ק״ש, שקיעה, ספירת העומר, ברכת הלבנה ועוד"],
+    ["tch", "🌙 תיקון חצות", "תזכורת בלילה לתיקון חצות"],
+    ["trv", "🚗 תפילת הדרך", "תזכורת כשיוצאים לנסיעה"],
+    ["pop", "💬 הודעות קופצות בתוך האפליקציה", "הצעות של העוזר, הצעת תיקון חצות, \"מה חדש\""],
+  ];
+  const ntfCfg = () => Object.assign({ all: !0 }, s.get("ntfCfg", {}) || {});
+  const ntfOk = (k) => {
+    const c = ntfCfg();
+    return !!c.all && !1 !== c[k];
+  };
+  function ntfCat(id) {
+    return id >= 3100 && id < 3400 ? "rem" : id >= 3e3 && id < 3100 ? "dr" : 101 === id || 102 === id || (id >= 3400 && id < 3500) ? "lim" : id >= 110 && id < 150 ? "tch" : "zm";
+  }
+  // תפילת הדרך – שירות של המערכת: כשמכבים אותה כאן נעצר, וכשמדליקים חוזר (רק אם היה פעיל)
+  async function ntfTrv() {
+    try {
+      const P = NAT.on && NAT.P("Travel");
+      if (!P || !s.get("trvOn", !1)) return;
+      ntfOk("trv") ? s.get("trvMuted", 0) && (s.set("trvMuted", 0), await P.start({ speed: !0 })) : s.get("trvMuted", 0) || (s.set("trvMuted", 1), await P.stop());
+    } catch (t) {}
+  }
+  function ntfBar() {
+    const el = document.getElementById("ntfBar");
+    if (!el) return;
+    const on = ntfCfg().all,
+      part = on && NTF_C.some(([k]) => !1 === ntfCfg()[k]);
+    el.innerHTML =
+      '<button class="ntf-sw' + (on ? " on" : "") + '" id="ntfSw" aria-pressed="' + on + '"><span class="ntf-ic">' + (on ? "🔔" : "🔕") + '</span><span class="ntf-tx"><b>' + (on ? "ההתראות פועלות" : "כל ההתראות כבויות") + "</b><small>" + (on ? (part ? "חלק מההתראות כבויות · לחיצה – לכבות הכל" : "לחיצה – לכבות את כל ההתראות") : "שום דבר לא קופץ · לחיצה – להפעיל") + '</small></span><span class="ntf-knob"><i></i></span></button><button class="ntf-gear" id="ntfGear" aria-label="הגדרות התראות">⚙️</button>';
+    l("#ntfSw", el).onclick = () => {
+      const c = ntfCfg();
+      ((c.all = !c.all), s.set("ntfCfg", c), ntfBar(), ntfTrv(), st(c.all ? "🔔 ההתראות הופעלו" : "🔕 כל ההתראות כבויות – שום דבר לא יקפוץ", 2500));
+    };
+    l("#ntfGear", el).onclick = ntfSheet;
+  }
+  function ntfSheet() {
+    const c = ntfCfg(),
+      w = Ut(
+        '<h3>🔔 ההתראות שלי</h3><div class="sh-sub">בוחרים בדיוק מה יקפוץ. המתג הגדול במסך הבית מכבה ומדליק את הכל בבת אחת – והבחירות כאן נשמרות.</div>' +
+          '<div class="sw ntf-all"><span><b>כל ההתראות</b></span><input type="checkbox" id="ntfAll"' + (c.all ? " checked" : "") + "></div>" +
+          NTF_C.map(([k, t, d]) => '<label class="sw ntf-row"><span><b>' + t + "</b><small>" + d + '</small></span><input type="checkbox" data-nk="' + k + '"' + (!1 !== c[k] ? " checked" : "") + "></label>").join("") +
+          '<div class="sh-sub" style="margin-top:10px">💡 "לוח זמני שקט" ו"שקט בזמן תפילה" אינם התראות – הם ממשיכים לעבוד כרגיל.</div>',
+      ),
+      sync = () => a(".ntf-row", w).forEach((r) => r.classList.toggle("dim", !l("#ntfAll", w).checked));
+    ((l("#ntfAll", w).onchange = (e) => {
+      const x = ntfCfg();
+      ((x.all = e.target.checked), s.set("ntfCfg", x), sync(), ntfBar(), ntfTrv());
+    }),
+      a("[data-nk]", w).forEach(
+        (t) =>
+          (t.onchange = () => {
+            const x = ntfCfg();
+            ((x[t.dataset.nk] = t.checked), s.set("ntfCfg", x), ntfBar(), "trv" === t.dataset.nk && ntfTrv());
+          }),
+      ),
+      sync());
+  }
+  window.__ntfSheet = ntfSheet;
   window.__botTip = () => botTip(!0);
   // ===== 🌙 תיקון חצות: מי שנמצא באפליקציה בזמן חצות – הצעה עדינה לקרוא תיקון חצות =====
   // זמן חצות לשיטת רבנו: 6 שעות אחרי צאת הכוכבים, למשך שעתיים. וגם לפי חצות הלילה שבלוח – שעתיים ממנו.
@@ -14553,7 +14616,7 @@ function MAIN(t) {
   }
   function tcCheck() {
     try {
-      if (!s.get("tcOn", !0) || Gt || (mf && mf.on) || ld.on) return;
+      if (!s.get("tcOn", !0) || !ntfOk("pop") || Gt || (mf && mf.on) || ld.on) return;
       const T = tcNow();
       if (!T || T.day.skip || s.get("tcShown", "") === T.key) return;
       s.set("tcShown", T.key);
@@ -22027,6 +22090,7 @@ function doGet(e){
         const i = un(ms(1))[0];
         return ((i.t += " (מחר)"), i);
       })();
+    (document.getElementById("ntfBar") || t.insertAdjacentHTML("beforebegin", '<div id="ntfBar" class="ntf-bar"></div>'), ntfBar());
     ((t.innerHTML =
       '<button class="zm-card" id="zmOpen"><span class="zm-ic">🕰️</span><span class="zm-b"><span class="zm-t">זמני היום · ' +
       o(e.name) +
@@ -23528,6 +23592,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-11-30", "🔔", "מתג התראות במסך הבית", "בראש מסך הבית יש מתג גדול: לחיצה אחת – כל ההתראות כבויות ושום דבר לא קופץ; עוד לחיצה – הכל חוזר. ובגלגל השיניים ⚙️ שלידו בוחרים בדיוק: תזכורות אישיות, תזכורות לימוד, זמני היום, תיקון חצות, תפילת הדרך והודעות קופצות."],
       ["2026-11-29b", "🗓️", "דיבורים לפי הזמן", "הדיבורים שרצים במסך הבית ובווידג'ט מתאימים את עצמם ללוח: כבר שבועיים לפני חנוכה – דיבורים על חנוכה, וכך לפני פורים, פסח, שבועות וסוכות, בימי בין המצרים, באלול ובימים הנוראים. וביום הילולה – משפט מהספרים על הצדיק. אפשר לכבות בהגדרות ← 💎 דיבורים יפים."],
       ["2026-11-29", "📅", "ווידג'ט חדש: השבוע בלוח העברי", "באנדרואיד – ווידג'ט נוסף למסך הבית: כל השבוע מראשון עד שבת, עם התאריך העברי והלועזי, ההילולות של כל יום, חגים ופרשת השבוע. היום מודגש, ולחיצה על יום פותחת את לוח ההילולות עליו. מוסיפים: לחיצה ארוכה על המסך ← ווידג'טים ← ברסלב PRO ← \"השבוע\"."],
       ["2026-11-27", "🌙", "תיקון חצות – הצעה בזמן חצות", "מי שנמצא באפליקציה בזמן חצות (לשיטת רבנו: 6 שעות אחרי צאת הכוכבים, למשך שעתיים – וגם לפי חצות הלילה שבלוח) מקבל הצעה עדינה: \"צדיק, אתה כבר ער? רוצה לקרוא תיקון חצות?\" – ולחיצה פותחת ישר את תיקון רחל. בימים שאין בהם תחנון (ראש חודש, ניסן, חנוכה ועוד) – ישר לתיקון לאה, עם הסבר קצר."],
@@ -23748,7 +23813,7 @@ function doGet(e){
           if (void 0 !== Gt && Gt) e < 40 && setTimeout(() => t(e + 1), 3e3);
           else
             try {
-              dr(!0);
+              ntfOk("pop") && dr(!0);
             } catch (t) {}
         };
         setTimeout(() => t(0), 2200);
@@ -31301,7 +31366,7 @@ function doGet(e){
   !(function () {
     const t = NAT.P("LocalNotifications");
     if (!t) return;
-    const e = { ntfMode: 1, goals: 1, goalsRem: 1, halPlan: 1, pgRem: 1, dayRem: 1, rem: 1, tchRem: 1, zmAlert: 1, zmCity: 1, zmMode: 1, zmCl: 1, zmRem: 1, lvE: 1, lvL: 1, lvClk: 1, omNus: 1 };
+    const e = { ntfCfg: 1, ntfMode: 1, goals: 1, goalsRem: 1, halPlan: 1, pgRem: 1, dayRem: 1, rem: 1, tchRem: 1, zmAlert: 1, zmCity: 1, zmMode: 1, zmCl: 1, zmRem: 1, lvE: 1, lvL: 1, lvClk: 1, omNus: 1 };
     let i = null;
     async function c() {
       try {
@@ -31483,6 +31548,8 @@ function doGet(e){
             }
           }
         } catch (t) {}
+        // 🔔 מתג ההתראות: מסננים לפי מה שהמשתמש בחר
+        for (let k = i.length - 1; k >= 0; k--) ntfOk(ntfCat(i[k].id)) || i.splice(k, 1);
         if (
           (i.forEach((t) => {
             ((t.actionTypeId = "REMX"),
