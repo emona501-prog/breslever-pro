@@ -14736,10 +14736,10 @@ function MAIN(t) {
       return null;
     }
   }
-  function chanHtml(n) {
+  function chanHtml(n, A) {
     let f = '<i class="chan-f sh" style="left:50.06%;top:6.2%"></i>';
     for (let k = 0; k < n; k++) f += '<i class="chan-f" style="left:' + (100 * CH_X[k]).toFixed(2) + "%;top:11.6%;animation-delay:-" + ((k * 0.37) % 1.3).toFixed(2) + 's"></i>';
-    return '<div class="chan-m"><img src="chanukia.webp" alt="חנוכיה" draggable="false">' + f + "</div>";
+    return '<div class="chan-m' + (A ? " al" : "") + '"><img src="' + (A ? "chanukia_a.webp" : "chanukia.webp") + '" alt="חנוכיה" draggable="false">' + f + "</div>";
   }
   const chanKey = () => new Date().toDateString();
   function chanClose() {
@@ -14752,16 +14752,16 @@ function MAIN(t) {
     chanClose();
     const o = document.createElement("div");
     o.id = "chanOv";
+    // 🪟 החנוכיה עומדת על אדן חלון ירושלמי; הכותרת למעלה על האבן, הכפתורים למטה
     o.innerHTML =
-      '<div class="chan-box"><div class="chan-ttl">נֵר ' +
+      '<div class="chan-scene"><i class="chan-wall"></i><i class="chan-shd"></i>' +
+      chanHtml(c0.n, 1) +
+      '</div><div class="chan-top"><div class="chan-ttl">נֵר ' +
       CH_ORD[c0.n] +
       ' שֶׁל חֲנֻכָּה</div><div class="chan-sub">' +
       (c0.big ? "זמן הדלקת נר חנוכה" : "חנוכה שמח!") +
-      "</div>" +
-      chanHtml(c0.n) +
-      '<button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
+      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
     document.body.appendChild(o);
-    o.onclick = (e) => e.target === o && chanClose();
     o.querySelector("#chanX").onclick = chanClose;
     o.querySelector("#chanGo").onclick = () => (chanClose(), goZman("chanuka"));
     o.querySelector("#chanHideD").onclick = () => (s.set("chanHide", chanKey()), chanClose(), chanTick(), st("🕎 החנוכיה הוסתרה להיום", 2500));
