@@ -23592,6 +23592,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-11-30", "📘", "המדריך המלא והמפורט", "במסך הבית ← ❓ איך משתמשים? ← 📘 המדריך המלא: כל מסך וכל כפתור באפליקציה, עם צילומי מסך והסברים. קוראים ישר בתוך האפליקציה, ואפשר גם להוריד אותו כ-PDF."],
       ["2026-11-30", "🔔", "מתג התראות במסך הבית", "בראש מסך הבית יש מתג גדול: לחיצה אחת – כל ההתראות כבויות ושום דבר לא קופץ; עוד לחיצה – הכל חוזר. ובגלגל השיניים ⚙️ שלידו בוחרים בדיוק: תזכורות אישיות, תזכורות לימוד, זמני היום, תיקון חצות, תפילת הדרך והודעות קופצות."],
       ["2026-11-29b", "🗓️", "דיבורים לפי הזמן", "הדיבורים שרצים במסך הבית ובווידג'ט מתאימים את עצמם ללוח: כבר שבועיים לפני חנוכה – דיבורים על חנוכה, וכך לפני פורים, פסח, שבועות וסוכות, בימי בין המצרים, באלול ובימים הנוראים. וביום הילולה – משפט מהספרים על הצדיק. אפשר לכבות בהגדרות ← 💎 דיבורים יפים."],
       ["2026-11-29", "📅", "ווידג'ט חדש: השבוע בלוח העברי", "באנדרואיד – ווידג'ט נוסף למסך הבית: כל השבוע מראשון עד שבת, עם התאריך העברי והלועזי, ההילולות של כל יום, חגים ופרשת השבוע. היום מודגש, ולחיצה על יום פותחת את לוח ההילולות עליו. מוסיפים: לחיצה ארוכה על המסך ← ווידג'טים ← ברסלב PRO ← \"השבוע\"."],
@@ -26440,6 +26441,28 @@ function doGet(e){
           '% (היחס בין הגדלים נשמר). אפשר להסתיר שורות למטה או לבחור פורמט "סטורי" הגבוה יותר.'
         : "";
   }
+  // 📘 המדריך המלא – צפייה דיגיטלית בתוך האפליקציה + הורדה כ-PDF
+  const GUIDE_URL = "https://emona501-prog.github.io/breslever-pro/guide/";
+  function guideOpen() {
+    try { Wt(); } catch (t) {}
+    const old = document.getElementById("guideOv");
+    old && old.remove();
+    const o = document.createElement("div");
+    o.id = "guideOv";
+    o.innerHTML =
+      '<div class="gd-bar"><button type="button" id="gdX">✕ סגירה</button><b>📘 המדריך המלא</b><button type="button" id="gdPdf">⬇️ PDF</button></div><iframe src="guide/index.html" title="המדריך המלא"></iframe>';
+    document.body.appendChild(o);
+    o.querySelector("#gdX").onclick = () => o.remove();
+    o.querySelector("#gdPdf").onclick = () => guidePdf();
+  }
+  function guidePdf() {
+    const u = GUIDE_URL + "breslev-pro-guide.pdf";
+    try { NAT.openUrl(u); } catch (t) { window.open(u, "_blank"); }
+  }
+  window.addEventListener("message", (e) => {
+    e && e.data && "pdf" === e.data.bpGuide && guidePdf();
+  });
+  window.__guideOpen = guideOpen;
   function Ur(t) {
     let e = t;
     const c = Ut(
@@ -31251,12 +31274,16 @@ function doGet(e){
     (l("#toolShareApp").onclick = () => Lr()),
     l("#toolThm") && (l("#toolThm").onclick = () => (Wt(), setTimeout(() => thmOpen(), 150))),
     (l("#helpBn").onclick = () => {
+      (setTimeout(() => {
+        const g = document.getElementById("guideFull");
+        g && (g.onclick = () => guideOpen());
+      }, 0),
       Ut(
-        '<h3>❓ מדריך לברסלב PRO</h3><button class="btn pri" id="helpBot" style="width:100%;margin:4px 0 8px"><span class="bot-av sm"></span> שאלו את העוזר – הוא מכיר כל פינה באפליקציה</button><div class="sh-sub">🎬 בקרוב: סרטון הסבר מפורט על כל האפליקציה.</div><button class="btn" id="helpWn" style="width:100%;margin-bottom:10px">🆕 מה חדש בעדכון האחרון</button><div class="help-l">' +
+        '<h3>❓ מדריך לברסלב PRO</h3><button class="gd-big" id="guideFull" type="button"><i>📘</i><span><b>המדריך המלא והמפורט</b><small>כל מסך וכל כפתור – עם צילומי מסך · אפשר גם להוריד כ-PDF</small></span><em>‹</em></button><button class="btn pri" id="helpBot" style="width:100%;margin:4px 0 8px"><span class="bot-av sm"></span> שאלו את העוזר – הוא מכיר כל פינה באפליקציה</button><div class="sh-sub">🎬 בקרוב: סרטון הסבר מפורט על כל האפליקציה.</div><button class="btn" id="helpWn" style="width:100%;margin-bottom:10px">🆕 מה חדש בעדכון האחרון</button><div class="help-l">' +
           Er.map((t) => '<details class="help-i"><summary><span>' + t[0] + "</span> " + t[1] + "</summary><p>" + t[2] + "</p></details>").join("") +
           '</div><div class="sh-sub" style="margin-top:10px">💡 ליד אפשרויות שדורשות הסבר יש סימן <span class="ib" style="pointer-events:none">!</span> – לחיצה עליו מציגה הסבר קצר.</div>' +
           vr(),
-      );
+      ));
     }),
     wr() && ((l("#toolDonate").style.display = ""), (l("#toolDonate").onclick = () => Mr())),
     (function () {
@@ -32209,8 +32236,11 @@ function doGet(e){
       if (t)
         try {
           t.addListener("backButton", () => {
-            const e = document.getElementById("remModal");
-            e && e.classList.contains("show")
+            const e = document.getElementById("remModal"),
+              gd = document.getElementById("guideOv");
+            gd
+              ? gd.remove()
+              : e && e.classList.contains("show")
               ? e.classList.remove("show")
               : Gt
                 ? Wt()
