@@ -24095,7 +24095,13 @@ function doGet(e){
                   });
                 } catch (t) {}
                 try {
-                  const i = await e.download({ url: t.url, version: t.v });
+                  let i;
+                  try {
+                    i = await e.download({ url: t.url, version: t.v });
+                  } catch (x) {
+                    // ניסיון שני אוטומטי (ניתוק רגעי ברשת) לפני שעוברים לדפדפן
+                    ((c.textContent = "⬇ מנסה שוב…"), await new Promise((t) => setTimeout(t, 1500)), (i = await e.download({ url: t.url, version: t.v })));
+                  }
                   try {
                     a && a.remove();
                   } catch (t) {}
@@ -24120,7 +24126,7 @@ function doGet(e){
                   try {
                     a && a.remove();
                   } catch (t) {}
-                  ((c.disabled = !1), (c.textContent = "📲 עדכן עכשיו"), st("ההורדה בתוך האפליקציה נכשלה – פותח בדפדפן", 3500), NAT.openUrl(t.url));
+                  ((c.disabled = !1), (c.textContent = "📲 עדכן עכשיו"), s.set("updErr", { t: Date.now(), v: t.v, e: String((e && e.message) || e).slice(0, 160) }), st("ההורדה בתוך האפליקציה נכשלה – פותח בדפדפן (" + String((e && e.message) || e).slice(0, 60) + ")", 6e3), NAT.openUrl(t.url));
                 }
               }),
                 (l("#updLater", i).onclick = () => {
