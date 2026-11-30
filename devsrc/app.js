@@ -12305,6 +12305,10 @@ function MAIN(t) {
   function nudge(t, e, i) {
     // t=מזהה, e=טקסט, i=[[תווית, פעולה],...]
     if (!1 === s.get("nudgeOn", !0)) return;
+    // כשההתראות כבויות (או ההצעות כבויות בגלגל השיניים) – לא מציעים תזכורות
+    try {
+      if (!ntfOk("sug")) return;
+    } catch (t) {}
     const c = s.get("nudge", {});
     if (c[t] && Date.now() - c[t] < 6048e5) return;
     if (document.getElementById("nudgeBox")) return;
@@ -14527,6 +14531,7 @@ function MAIN(t) {
     ["zm", "🕰️ זמני היום", "סוף זמן ק״ש, שקיעה, ספירת העומר, ברכת הלבנה ועוד"],
     ["tch", "🌙 תיקון חצות", "תזכורת בלילה לתיקון חצות"],
     ["trv", "🚗 תפילת הדרך", "תזכורת כשיוצאים לנסיעה"],
+    ["sug", "💡 הצעות לתזכורות וללימוד", "הצעה לקבוע תזכורת יומית לספר שלומדים, היעדים של היום, שניים מקרא"],
     ["pop", "💬 הודעות קופצות בתוך האפליקציה", "הצעות של העוזר, הצעת תיקון חצות, \"מה חדש\""],
   ];
   const ntfCfg = () => Object.assign({ all: !0 }, s.get("ntfCfg", {}) || {});
@@ -14576,7 +14581,7 @@ function MAIN(t) {
         (t) =>
           (t.onchange = () => {
             const x = ntfCfg();
-            ((x[t.dataset.nk] = t.checked), s.set("ntfCfg", x), ntfBar(), "trv" === t.dataset.nk && ntfTrv());
+            ((x[t.dataset.nk] = t.checked), s.set("ntfCfg", x), ntfBar(), "trv" === t.dataset.nk && ntfTrv(), "sug" === t.dataset.nk && (s.set("nudgeOn", t.checked), t.checked && s.set("nudge", {})));
           }),
       ),
       sync());
@@ -29829,7 +29834,7 @@ function doGet(e){
         (r += '<div id="wdgCard">' + n("📱 הגדרות הווידג'ט", wdgSettingsHtml()) + "</div>"),
         (r += n(
           "💡 טיפים ותזכורות קופצות",
-          '<div class="sw"><span>להציע לי תזכורות וטיפים לפי המדור שאני נמצא בו (למשל: "קראתם שניים מקרא?")</span><input type="checkbox" id="nudgeC" ' + (!1 !== s.get("nudgeOn", !0) ? "checked" : "") + "></div>",
+          '<div class="sw"><span>💡 הצעות לתזכורות וללימוד<br><small style="color:var(--muted)">למשל: "רוצים תזכורת יומית ללמוד בספר הזה?", "קראתם שניים מקרא?", היעדים של היום. מופיעות רק כשמתג ההתראות במסך הבית דלוק.</small></span><input type="checkbox" id="nudgeC" ' + (!1 !== s.get("nudgeOn", !0) && !1 !== (s.get("ntfCfg", {}) || {}).sug ? "checked" : "") + "></div>",
         )),
         Tf.on && s.get("ghTok", "") && (r += '<div id="ibCard">' + n("📥 תיבת הרעיונות (רק אצלך)", inboxHtml()) + "</div>"),
         (r += '<div id="tourCard">' + n("👆 הדרכת הכפתורים", '<div class="sh-sub">חץ מכל כפתור בדף הקריאה עם הסבר קצר.</div><button class="btn sm" id="tourAgain" style="margin-top:6px">▶️ להציג שוב</button>') + "</div>"),
@@ -30003,6 +30008,11 @@ function doGet(e){
             g &&
               (g.onchange = () => {
                 (s.set("nudgeOn", g.checked), g.checked && s.set("nudge", {}));
+                const x = Object.assign({ all: !0 }, s.get("ntfCfg", {}) || {});
+                ((x.sug = g.checked), s.set("ntfCfg", x), g.checked && !x.all && st("💡 ההצעות יופיעו כשמתג ההתראות במסך הבית יהיה דלוק", 3500));
+                try {
+                  ntfBar();
+                } catch (t) {}
               });
             const bf = l("#botFabS");
             bf && (bf.onchange = () => (s.set("botFab", bf.checked), botFloat(bf.checked)));
