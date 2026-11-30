@@ -14525,7 +14525,7 @@ function MAIN(t) {
     const on = ntfCfg().all,
       part = on && NTF_C.some(([k]) => !1 === ntfCfg()[k]);
     el.innerHTML =
-      '<button class="ntf-sw' + (on ? " on" : "") + '" id="ntfSw" aria-pressed="' + on + '"><span class="ntf-ic">' + (on ? "🔔" : "🔕") + '</span><span class="ntf-tx"><b>' + (on ? "ההתראות פועלות" : "כל ההתראות כבויות") + "</b><small>" + (on ? (part ? "חלק מההתראות כבויות · לחיצה – לכבות הכל" : "לחיצה – לכבות את כל ההתראות") : "שום דבר לא קופץ · לחיצה – להפעיל") + '</small></span><span class="ntf-knob"><i></i></span></button><button class="ntf-gear" id="ntfGear" aria-label="הגדרות התראות">⚙️</button>';
+      '<button class="ntf-sw' + (on ? " on" : "") + '" id="ntfSw" aria-pressed="' + on + '"><span class="ntf-ic">' + (on ? "🔔" : "🔕") + '</span><span class="ntf-tx"><b>' + (on ? (part ? "התראות פועלות (חלקית)" : "התראות פועלות") : "התראות כבויות") + '</b></span><span class="ntf-knob"><i></i></span></button><button class="ntf-gear" id="ntfGear" aria-label="הגדרות התראות">⚙️</button>';
     l("#ntfSw", el).onclick = () => {
       const c = ntfCfg();
       ((c.all = !c.all), s.set("ntfCfg", c), ntfBar(), ntfTrv(), st(c.all ? "🔔 ההתראות הופעלו" : "🔕 כל ההתראות כבויות – שום דבר לא יקפוץ", 2500));
