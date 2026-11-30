@@ -10855,7 +10855,7 @@ function MAIN(t) {
     let b =
       '<div class="bk-reader" style="--bk-big:' +
       Jc() +
-      'px"><div class="bk-toolbar"><button id="bkCopy">📋 העתקה</button><button id="bkPrint">🖨️ הדפסה</button><span class="bk-fs">כתב: <button id="bkMinus">א−</button><button id="bkPlus">א+</button></span></div>';
+      'px"><div class="bk-toolbar bk-round"><button id="bkCopy" class="bk-rb" aria-label="העתקה"><i>📋</i>העתקה</button><button id="bkPrint" class="bk-rb" aria-label="הדפסה"><i>🖨️</i>הדפסה</button></div>';
     (r.forEach((t) => {
       const e = t.h && Kc.some((e) => t.h.includes(e)),
         i = t.h && t.h.includes(Xc);
