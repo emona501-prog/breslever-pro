@@ -590,6 +590,10 @@ async function loadBookRaw(t) {
   }
   return c;
 }
+function fastReveal() {
+  const t = document.getElementById("splash");
+  t && t.isConnected && !t.dataset.closing && ((t.dataset.closing = "1"), (t.style.transition = "opacity .15s"), (t.style.opacity = "0"), setTimeout(() => t.remove(), 170));
+}
 function splashDone() {
   {
     const t = (window.__spLogoT || 0) - performance.now();
@@ -597,6 +601,8 @@ function splashDone() {
   }
   const t = document.getElementById("splash");
   if (!t) return;
+  // בכניסה ישירה: המסך הכהה נשאר עד שהיעד נפתח (כדי לא לראות את מסך הבית לרגע), ולכל היותר 1.8 שניות
+  if (window.__fastT) return void setTimeout(fastReveal, 1800);
   const e = document.getElementById("spVid"),
     i = () => {
       if (t.isConnected && !t.dataset.closing) {
@@ -761,20 +767,40 @@ function bootRescue(why) {
   } catch (t) {}
 }
 setTimeout(() => bootRescue(), 16e3);
+// ⚡ כניסה ישירה: כשנכנסים מווידג'ט, מקיצור דרך, מהתראה או מקישור לתוך האפליקציה – בלי פתיח, ישר ליעד.
+// כניסה רגילה (מהאייקון) – הפתיח כרגיל.
+async function fastProbe() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (["i", "cal", "zm", "tab", "bk", "sec", "hk", "go"].some((k) => q.has(k))) return !0;
+  } catch (t) {}
+  try {
+    const w = NAT.P("WidgetBridge");
+    if (!w || !w.launchInfo) return !1;
+    const r = await Promise.race([w.launchInfo(), new Promise((t) => setTimeout(() => t(null), 350))]);
+    return !!(r && r.fast);
+  } catch (t) {
+    return !1;
+  }
+}
 async function BOOT() {
+  const FAST = await fastProbe();
+  // בזמן הכניסה הישירה (דקה וחצי) – בלי חלונות קופצים, ברכה, "מה חדש" וכו'
+  FAST && ((window.__fastT = Date.now() + 9e4), document.documentElement.classList.add("fast-in"));
   const t = document.getElementById("spMsg"),
     e = document.getElementById("spBar"),
     i = NAT.on ? 900 : 0;
-  ((window.__spLogoT = performance.now() + 1900 + i),
-    setTimeout(() => {
-      const t = document.getElementById("spLogo");
-      t && t.classList.add("out");
-    }, 1450 + i));
+  ((window.__spLogoT = performance.now() + (FAST ? 0 : 1900 + i)),
+    FAST ||
+      setTimeout(() => {
+        const t = document.getElementById("spLogo");
+        t && t.classList.add("out");
+      }, 1450 + i));
   // 🎵 מנגינה קצרה בפתיחה – כברירת מחדל שקטה (כמו מתג השקט באייפון): פס קטן "לשמיעת המנגינה".
   // מי שלוחץ שומע, ומהפעם הבאה היא מתנגנת לבד; לחיצה נוספת משתיקה. אפשר לשנות גם בהגדרות ← כללי
   try {
     const sp = document.getElementById("splash"),
-      on = "1" === localStorage.getItem(SPFX + "introMusicOn"),
+      on = !window.__fastT && "1" === localStorage.getItem(SPFX + "introMusicOn"),
       a = new Audio("intro2.mp3"),
       b = document.createElement("button");
     a.volume = 0.55;
@@ -815,7 +841,7 @@ async function BOOT() {
       try {
         (t.pause(), t.removeAttribute("autoplay"));
       } catch (t) {}
-      LITE || "1" === localStorage.getItem(SPFX + "introOff")
+      LITE || window.__fastT || "1" === localStorage.getItem(SPFX + "introOff")
         ? (t.remove(), document.getElementById("splash").classList.add("novid"))
         : (t.addEventListener("playing", () => {
             t.dataset.started = "1";
@@ -14505,6 +14531,7 @@ function MAIN(t) {
   ];
   const ntfCfg = () => Object.assign({ all: !0 }, s.get("ntfCfg", {}) || {});
   const ntfOk = (k) => {
+    if ("pop" === k && window.__fastT && Date.now() < window.__fastT) return !1;
     const c = ntfCfg();
     return !!c.all && !1 !== c[k];
   };
@@ -16637,7 +16664,7 @@ function doGet(e){
   setTimeout(() => {
     try {
       const t = goals();
-      if (!t.length || s.get("goalsSeen", 0) === halDay()) return;
+      if (!t.length || s.get("goalsSeen", 0) === halDay() || (window.__fastT && Date.now() < window.__fastT)) return;
       s.set("goalsSeen", halDay());
       const e = t.filter((t) => !goalDone(t.id));
       e.length &&
@@ -23592,6 +23619,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-11-30", "⚡", "כניסה ישירה בלי פתיח", "כשנכנסים מווידג'ט, מקיצור דרך במסך הבית, מהתראה (קריאת שמע, תפילת הדרך, סדר לימוד, יעדים) או מקישור – האפליקציה מדלגת על הפתיח ונפתחת ישר במקום הנכון, תוך שניות. כניסה רגילה מהאייקון – עם הפתיח כרגיל."],
       ["2026-11-30", "📘", "המדריך המלא והמפורט", "במסך הבית ← ❓ איך משתמשים? ← 📘 המדריך המלא: כל מסך וכל כפתור באפליקציה, עם צילומי מסך והסברים. קוראים ישר בתוך האפליקציה, ואפשר גם להוריד אותו כ-PDF."],
       ["2026-11-30", "🔔", "מתג התראות במסך הבית", "בראש מסך הבית יש מתג גדול: לחיצה אחת – כל ההתראות כבויות ושום דבר לא קופץ; עוד לחיצה – הכל חוזר. ובגלגל השיניים ⚙️ שלידו בוחרים בדיוק: תזכורות אישיות, תזכורות לימוד, זמני היום, תיקון חצות, תפילת הדרך והודעות קופצות."],
       ["2026-11-29b", "🗓️", "דיבורים לפי הזמן", "הדיבורים שרצים במסך הבית ובווידג'ט מתאימים את עצמם ללוח: כבר שבועיים לפני חנוכה – דיבורים על חנוכה, וכך לפני פורים, פסח, שבועות וסוכות, בימי בין המצרים, באלול ובימים הנוראים. וביום הילולה – משפט מהספרים על הצדיק. אפשר לכבות בהגדרות ← 💎 דיבורים יפים."],
@@ -31292,7 +31320,7 @@ function doGet(e){
       if (t - (+s.get("donLast", 0) || 0) < 6048e5 || t - (+s.get("donDone", 0) || 0) < 2592e6) return;
       let e = 0;
       const i = setInterval(() => {
-        if ("visible" === document.visibilityState && ((e += 5), e >= 60))
+        if ("visible" === document.visibilityState && !(window.__fastT && Date.now() < window.__fastT) && ((e += 5), e >= 60))
           if ((clearInterval(i), Gt)) {
             const t = setInterval(() => {
               Gt || (clearInterval(t), Mr());
@@ -31336,7 +31364,7 @@ function doGet(e){
     history.replaceState({ v: "home", p: {}, root: !0 }, ""),
     Pt("home", {}),
     history.pushState({ v: "home", p: VOLS.length > 1 ? { b: ee } : {} }, ""),
-    O.greet && setTimeout(() => st(Id[Math.floor(Math.random() * Id.length)], 2600), 600),
+    O.greet && !window.__fastT && setTimeout(() => st(Id[Math.floor(Math.random() * Id.length)], 2600), 600),
     Xt("visits"),
     (function () {
       try {
@@ -31384,7 +31412,7 @@ function doGet(e){
           const e = xn(t).days.findIndex((e) => e.g.toDateString() === t.toDateString());
           ((vn.sel = e >= 0 ? e : null), setTimeout(() => It("calendar"), 300));
         }
-        (e || i || c || LT || BK || SC || HKQ) && history.replaceState(history.state, "", location.pathname);
+        (e || i || c || LT || BK || SC || HKQ) && (history.replaceState(history.state, "", location.pathname), setTimeout(fastReveal, 550));
       } catch (t) {}
     })());
   try {
@@ -31690,6 +31718,7 @@ function doGet(e){
     } catch (t) {}
     try {
       t.addListener("localNotificationActionPerformed", (t) => {
+        setTimeout(fastReveal, 250);
         const e = (t && t.notification && t.notification.extra) || {};
         if (t && "off" === t.actionId) return (e.kind ? Ql(e.kind) : st("אפשר לכבות את ההתראה הזו בהגדרות"), void setTimeout(c, 800));
         if (e.nav && e.nav.p && e.nav.p.cont) {
@@ -32143,13 +32172,14 @@ function doGet(e){
     setTimeout(function t(e) {
       ((e = e || 0),
         s.get("wPromoSeen", 0) ||
-          ((void 0 !== Gt && Gt) || "visible" !== document.visibilityState || s.get("wnSeen", "") !== rr.v
+          ((void 0 !== Gt && Gt) || (window.__fastT && Date.now() < window.__fastT) || "visible" !== document.visibilityState || s.get("wnSeen", "") !== rr.v
             ? e < 40 && setTimeout(() => t(e + 1), 8e3)
             : $d(!0)));
     }, 15e3),
     (window.__wAct = (t) => {
       try {
         if (void 0 === n || !n.length) return "no";
+        setTimeout(fastReveal, 250);
         if ((void 0 !== Gt && Gt && Wt(!0), "random" === t)) It("random");
         else if ("cont" === t) tt.last && y[tt.last.id] ? Ye(tt.last.id) : It("home", {});
         else if ("goals" === t) goalsOpen();

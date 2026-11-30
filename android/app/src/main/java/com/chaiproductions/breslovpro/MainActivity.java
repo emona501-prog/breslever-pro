@@ -18,9 +18,21 @@ import java.util.Locale;
 public class MainActivity extends BridgeActivity {
     // שולי בטיחות (שורת השעון למעלה, פס הניווט למטה) – מועברים לאפליקציה כמשתני CSS: --sat / --sab
     private int insetTop = 0, insetBottom = 0;
+    // ⚡ כניסה ישירה: האפליקציה נפתחה מווידג'ט / קיצור דרך / התראה – בלי פתיח, ישר ליעד
+    public static volatile boolean fastLaunch = false;
+
+    static boolean isDeep(Intent it) {
+        if (it == null) return false;
+        String ac = it.getAction();
+        if (ac != null && ac.startsWith("bp.w.")) return true;
+        String a = it.getStringExtra("wact");
+        if (a != null && !a.isEmpty()) return true;
+        return it.hasExtra("LocalNotificationId") || it.hasExtra("LocalNotificationUserAction") || it.hasExtra("bpAlarmOpen") || it.hasExtra("bpQuiet");
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        fastLaunch = isDeep(getIntent());
         registerPlugin(WebPrintPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(CompassPlugin.class);
@@ -82,7 +94,7 @@ public class MainActivity extends BridgeActivity {
         intent.removeExtra("wact");
         if (ac != null && ac.startsWith("bp.w.")) intent.setAction(Intent.ACTION_MAIN);
         pendingAct = a; actTries = 0;
-        getWindow().getDecorView().postDelayed(this::deliverAct, 400);
+        getWindow().getDecorView().postDelayed(this::deliverAct, 150);
     }
 
     private void deliverAct() {
@@ -97,7 +109,7 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception e) { retryAct(); }
     }
 
-    private void retryAct() { if (++actTries < 25) getWindow().getDecorView().postDelayed(this::deliverAct, 600); else pendingAct = null; }
+    private void retryAct() { if (++actTries < 60) getWindow().getDecorView().postDelayed(this::deliverAct, 250); else pendingAct = null; }
 
     private void pushInsets() {
         try {

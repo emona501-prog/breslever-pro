@@ -34,6 +34,15 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve();
     }
 
+    /** ⚡ האם האפליקציה נפתחה עכשיו מכניסה ישירה (ווידג'ט / קיצור דרך / התראה) – כדי לדלג על הפתיח */
+    @PluginMethod
+    public void launchInfo(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("fast", MainActivity.fastLaunch);
+        MainActivity.fastLaunch = false;
+        call.resolve(r);
+    }
+
     /** 📅 הוספה ישירה של ווידג'ט השבוע למסך הבית */
     @PluginMethod
     public void pinWeek(PluginCall call) {
