@@ -14786,7 +14786,21 @@ function MAIN(t) {
       c.big && s.get("chanBig", "") !== k && !(window.__fastT && Date.now() < window.__fastT) && !document.getElementById("chanOv") && !document.getElementById("guideOv") && (s.set("chanBig", k), chanOpen(c));
     } catch (t) {}
   }
-  window.__chan = { now: chanNow, open: chanOpen, tick: chanTick, lt: chanLt };
+  // 🕎 לווידג'ט: מתי מתחלף מספר הנרות בימים הקרובים ({t: זמן, n: נרות}; n=0 – אין חנוכיה)
+  function chanWdg() {
+    const out = [];
+    try {
+      if (!1 === s.get("moedFx", !0)) return out;
+      for (let o = -1; o < 6; o++) {
+        const n = Ss(o),
+          L = n ? chanLt(o) : NaN;
+        if (n && !isNaN(L)) out.push({ t: Math.round(L), n });
+        else if (!n && Ss(o - 1)) out.push({ t: Math.round(gs(ms(o).v.tzeit)), n: 0 });
+      }
+    } catch (t) {}
+    return out;
+  }
+  window.__chan = { wdg: chanWdg, now: chanNow, open: chanOpen, tick: chanTick, lt: chanLt };
   (setTimeout(chanTick, 2500), setInterval(chanTick, 6e4), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(chanTick, 1200)));
 
   window.__tcDay = (d) => tcDay(d);
@@ -23754,7 +23768,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
-      ["2026-11-30c", "🕎", "חנוכיה דולקת בחנוכה", "בימי החנוכה חנוכיה של זהב ויהלומים דולקת בפינת המסך – כל ערב נוסף בה נר. בזמן ההדלקה היא נפתחת בגדול, עם קישור לסדר ההדלקה והברכות, ומגיעה תזכורת להדלקה (בערב שבת – לפני הדלקת נרות שבת, במוצאי שבת – אחרי צאת השבת). אפשר להסתיר ליום אחד או לכבות בהגדרות. וגם: מ-40 יום לפני פורים – תזכורת יומית \"הצילני מקליפת המן עמלק\", עם המקור."],
+      ["2026-11-30c", "🕎", "חנוכיה דולקת בחנוכה", "בימי החנוכה חנוכיה של זהב ויהלומים דולקת בפינת המסך – כל ערב נוסף בה נר. בזמן ההדלקה היא נפתחת בגדול, עם קישור לסדר ההדלקה והברכות, ומגיעה תזכורת להדלקה (בערב שבת – לפני הדלקת נרות שבת, במוצאי שבת – אחרי צאת השבת). החנוכיה דולקת גם בווידג'טים שבמסך הבית. אפשר להסתיר ליום אחד או לכבות בהגדרות. וגם: מ-40 יום לפני פורים – תזכורת יומית \"הצילני מקליפת המן עמלק\", עם המקור."],
       ["2026-11-30", "⚡", "כניסה ישירה בלי פתיח", "כשנכנסים מווידג'ט, מקיצור דרך במסך הבית, מהתראה (קריאת שמע, תפילת הדרך, סדר לימוד, יעדים) או מקישור – האפליקציה מדלגת על הפתיח ונפתחת ישר במקום הנכון, תוך שניות. כניסה רגילה מהאייקון – עם הפתיח כרגיל."],
       ["2026-11-30", "📘", "המדריך המלא והמפורט", "במסך הבית ← ❓ איך משתמשים? ← 📘 המדריך המלא: כל מסך וכל כפתור באפליקציה, עם צילומי מסך והסברים. קוראים ישר בתוך האפליקציה, ואפשר גם להוריד אותו כ-PDF."],
       ["2026-11-30", "🔔", "מתג התראות במסך הבית", "בראש מסך הבית יש מתג גדול: לחיצה אחת – כל ההתראות כבויות ושום דבר לא קופץ; עוד לחיצה – הכל חוזר. ובגלגל השיניים ⚙️ שלידו בוחרים בדיוק: תזכורות אישיות, תזכורות לימוד, זמני היום, תיקון חצות, תפילת הדרך והודעות קופצות."],
@@ -30053,7 +30067,7 @@ function doGet(e){
             after = () => {
               (s.set("chanHide", ""), s.set("chanBig", ""));
               try {
-                (chanTick(), window.__natRem && window.__natRem("zmRem"));
+                (chanTick(), window.__natRem && window.__natRem("zmRem"), Jd());
               } catch (t) {}
               show();
             };
@@ -30092,7 +30106,7 @@ function doGet(e){
           (M.onchange = () => {
             (s.set("moedFx", M.checked), M.checked && s.set("chanHide", ""));
             try {
-              (chanTick(), window.__natRem && window.__natRem("zmRem"));
+              (chanTick(), window.__natRem && window.__natRem("zmRem"), Jd());
             } catch (t) {}
           });
         const t = l("#setTips");
@@ -32176,7 +32190,7 @@ function doGet(e){
         });
       }
     } catch (t) {}
-    return { v: 2, ts: t, days: e, zm: i.slice(0, 30), rem: c.slice(0, 12), cont: l, dir: a, cfg: wdgCfg(), quotes: q, yt: ht(), goals: gl, wk };
+    return { v: 2, ts: t, days: e, zm: i.slice(0, 30), rem: c.slice(0, 12), cont: l, dir: a, cfg: wdgCfg(), quotes: q, yt: ht(), goals: gl, wk, chan: chanWdg() };
   }
   window.__wdgData = () => Xd();
   const WDG_DEF = { tGoals: !0, tHal: !0, yt: !0, quote: !0, quoteMed: !1, aly: !0, cont: !0, dir: !0, row1: !0, row2: !0, tHil: !0, tRem: !0, tAly: !0, tEv: !0, tZm: !0, qmin: 10, zwarn: 10, qv: null };
@@ -32440,6 +32454,7 @@ function doGet(e){
           y[e] ? Ye(e) : It("random");
         } else if ("dir" === t) It("dir");
         else if ("tikkun" === t) It("tikkun");
+        else if ("chan" === t) goZman("chanuka");
         else if ("cal" === t) It("calendar");
         else if ("cd:" === String(t).slice(0, 3)) {
           // 📅 מווידג'ט השבוע: לוח ההילולות על היום שנלחץ

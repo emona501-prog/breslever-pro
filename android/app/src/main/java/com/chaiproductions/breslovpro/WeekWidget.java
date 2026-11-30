@@ -61,7 +61,14 @@ public class WeekWidget extends AppWidgetProvider {
             Intent i = new Intent(ctx, WeekWidget.class).setAction(TICK);
             PendingIntent p = PendingIntent.getBroadcast(ctx, 7301, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-            am.setAndAllowWhileIdle(AlarmManager.RTC, c.getTimeInMillis(), p);
+            long when = c.getTimeInMillis();
+            // 🕎 בחנוכה – רענון גם בזמן ההדלקה, כדי שהנר הבא יידלק בזמן
+            try {
+                String cs = ctx.getSharedPreferences(BpWidget.PREFS, Context.MODE_PRIVATE).getString("data", "");
+                long cn = cs == null || cs.isEmpty() ? 0 : BpWidget.chanNext(new JSONObject(cs), System.currentTimeMillis());
+                if (cn > 0 && cn + 2000 < when) when = cn + 2000;
+            } catch (Exception e) { }
+            am.setAndAllowWhileIdle(AlarmManager.RTC, when, p);
         } catch (Exception e) { }
     }
 
@@ -76,6 +83,12 @@ public class WeekWidget extends AppWidgetProvider {
     static void updateOne(Context ctx, AppWidgetManager mgr, int id) {
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), com.chaiproductions.breslovpro.R.layout.widget_week);
         rv.setOnClickPendingIntent(com.chaiproductions.breslovpro.R.id.k_root, act(ctx, "cal", 7310));
+        // 🕎 חנוכיה דולקת בפינה בימי החנוכה
+        try {
+            String cs = ctx.getSharedPreferences(BpWidget.PREFS, Context.MODE_PRIVATE).getString("data", "");
+            JSONObject cd = cs == null || cs.isEmpty() ? null : new JSONObject(cs);
+            BpWidget.chanShow(ctx, rv, cd, System.currentTimeMillis(), com.chaiproductions.breslovpro.R.id.k_chan, com.chaiproductions.breslovpro.R.id.k_ch1, com.chaiproductions.breslovpro.R.id.k_ch2, 7340);
+        } catch (Exception e) { }
         try {
             String s = ctx.getSharedPreferences(BpWidget.PREFS, Context.MODE_PRIVATE).getString("data", "");
             JSONArray wk = s == null || s.isEmpty() ? null : new JSONObject(s).optJSONArray("wk");

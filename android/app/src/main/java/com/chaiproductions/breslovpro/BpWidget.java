@@ -92,6 +92,40 @@ public class BpWidget extends AppWidgetProvider {
         } catch (Exception e) { return null; }
     }
 
+    /** 🕎 חנוכה: כמה נרות דולקים עכשיו (0 – אין), לפי לוח המעברים שהאפליקציה שלחה */
+    static int chanN(JSONObject d, long now) {
+        int n = 0;
+        try {
+            JSONArray c = d == null ? null : d.optJSONArray("chan");
+            if (c != null) for (int k = 0; k < c.length(); k++) { JSONObject x = c.getJSONObject(k); if (x.optLong("t", 0) <= now) n = x.optInt("n", 0); }
+        } catch (Exception e) { }
+        return n < 0 || n > 8 ? 0 : n;
+    }
+
+    /** המעבר הבא של החנוכיה (להדלקת הנר הבא בזמן) – 0 אם אין */
+    static long chanNext(JSONObject d, long now) {
+        try {
+            JSONArray c = d == null ? null : d.optJSONArray("chan");
+            if (c != null) for (int k = 0; k < c.length(); k++) { long t = c.getJSONObject(k).optLong("t", 0); if (t > now + 3000) return t; }
+        } catch (Exception e) { }
+        return 0;
+    }
+
+    static final int[][] CHAN = {{R.drawable.chan_1a, R.drawable.chan_1b}, {R.drawable.chan_2a, R.drawable.chan_2b}, {R.drawable.chan_3a, R.drawable.chan_3b}, {R.drawable.chan_4a, R.drawable.chan_4b}, {R.drawable.chan_5a, R.drawable.chan_5b}, {R.drawable.chan_6a, R.drawable.chan_6b}, {R.drawable.chan_7a, R.drawable.chan_7b}, {R.drawable.chan_8a, R.drawable.chan_8b}};
+
+    /** מציג / מסתיר את החנוכיה הדולקת בפינת הווידג'ט (שתי תמונות מתחלפות – הלהבות מהבהבות) */
+    static void chanShow(Context ctx, RemoteViews rv, JSONObject d, long now, int flip, int i1, int i2, int req) {
+        try {
+            int n = chanN(d, now);
+            if (n <= 0) { rv.setViewVisibility(flip, View.GONE); return; }
+            int a = CHAN[n - 1][0], b = CHAN[n - 1][1];
+            rv.setImageViewResource(i1, a);
+            rv.setImageViewResource(i2, b);
+            rv.setViewVisibility(flip, View.VISIBLE);
+            rv.setOnClickPendingIntent(flip, act(ctx, "chan", req));
+        } catch (Exception e) { try { rv.setViewVisibility(flip, View.GONE); } catch (Exception e2) { } }
+    }
+
     private static String hm(long t) { return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(t)); }
 
     static void updateOne(Context ctx, AppWidgetManager mgr, int id) {
@@ -118,6 +152,7 @@ public class BpWidget extends AppWidgetProvider {
             }
             JSONObject cfg = d.optJSONObject("cfg");
             if (cfg == null) cfg = new JSONObject();
+            chanShow(ctx, rv, d, now, R.id.w_chan, R.id.w_ch1, R.id.w_ch2, 31);
             // לוגו ערוץ "גאולה וישועה" – קישור לערוץ
             rv.setViewVisibility(R.id.w_yt, cfg.optBoolean("yt", true) ? View.VISIBLE : View.GONE);
             rv.setOnClickPendingIntent(R.id.w_yt, web(ctx, d.optString("yt", "https://www.youtube.com/@yeshurun148"), 30));
@@ -261,6 +296,8 @@ public class BpWidget extends AppWidgetProvider {
                 }
                 JSONArray days = d.optJSONArray("days");
                 if (days != null) for (int k = 0; k < days.length(); k++) { long t = days.getJSONObject(k).optLong("from", 0); if (t > now + 5000) { next = Math.min(next, t + 3000); break; } }
+                long cn = chanNext(d, now);
+                if (cn > 0) next = Math.min(next, cn + 2000);
             }
             Intent i = new Intent(ctx, BpWidget.class); i.setAction(TICK);
             PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
