@@ -14671,6 +14671,124 @@ function MAIN(t) {
     }
   }
   (setTimeout(tcCheck, 8e3), setInterval(tcCheck, 3e5), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(tcCheck, 1500)));
+  // ===== 🎭 ספירה לאחור לפורים: מ-40 יום לפני – כל יום תזכורת, עם המקור מתוך הספרים =====
+  const PUR_Q = "\"הַצִּילֵנִי מִקְּלִפַּת הָמָן עֲמָלֵק\"",
+    PUR_L = "שיחות וסיפורים ממוהרנ\"ת, יג";
+  function purDays(off) {
+    try {
+      for (let i = 0; i <= 41; i++) {
+        const h = xs((off || 0) + i);
+        if (h && ("Adar" === h.mon || "Adar II" === h.mon) && 14 === h.day) return i;
+      }
+    } catch (t) {}
+    return -1;
+  }
+  const purTitle = (d) => "🎭 " + (40 === d ? "ארבעים יום לפני פורים" : 1 === d ? "מחר פורים" : d + " יום לפני פורים");
+  let purSrcC = null,
+    purLd = 0;
+  function purSrc() {
+    if (purSrcC) return purSrcC;
+    try {
+      const x = h.find((t) => t.s && "V5" === t.s.g && t.it && t.it.b && /מקלפת המן עמלק/.test(JSON.stringify(t.it.b).replace(/[֑-ׇ]/g, "")));
+      if (x) purSrcC = { id: x.id, raw: x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() };
+      else LZ.on && !purLd && ((purLd = 1), LZ.ensure([5]).catch(() => {}));
+    } catch (t) {}
+    return purSrcC;
+  }
+  function purTick() {
+    try {
+      if (!1 === s.get("moedFx", !0)) return [];
+      const d = purDays(0);
+      if (d < 1 || d > 40) return [];
+      const S = purSrc();
+      return [{ t: purTitle(d) + " – " + (S ? S.raw : PUR_Q), id: (S && S.id) || "", src: PUR_L, sea: "לוח ברסלב" }];
+    } catch (t) {
+      return [];
+    }
+  }
+  window.__pur = (o) => ({ d: purDays(o || 0), src: purSrc(), tick: purTick() });
+  // ===== 🕎 חנוכיה דולקת בימי החנוכה =====
+  // אחרי זמן ההדלקה – חצי שעה חנוכיה גדולה על המסך; אחר כך אייקון קטן ודולק בפינה עד ההדלקה הבאה.
+  const CH_X = [0.9163, 0.8127, 0.71, 0.6116, 0.3901, 0.2898, 0.1858, 0.0833],
+    CH_ORD = ["", "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "שמיני"];
+  function chanLt(off) {
+    try {
+      const z = Os(ms(off), off).find((t) => "chanuka" === t.k);
+      return z ? gs(z.v) : NaN;
+    } catch (t) {
+      return NaN;
+    }
+  }
+  function chanNow() {
+    if (window.__chanFake) return window.__chanFake;
+    try {
+      const now = Date.now(),
+        a = Ss(0);
+      if (a) {
+        const L = chanLt(0);
+        if (!isNaN(L) && now >= L) return { n: a, big: now < L + 18e5, lt: L };
+      }
+      const b = Ss(-1);
+      if (!b) return null;
+      if (!a && now > gs(ms(0).v.tzeit)) return null;
+      return { n: b, big: !1 };
+    } catch (t) {
+      return null;
+    }
+  }
+  function chanHtml(n) {
+    let f = '<i class="chan-f sh" style="left:50.06%;top:6.2%"></i>';
+    for (let k = 0; k < n; k++) f += '<i class="chan-f" style="left:' + (100 * CH_X[k]).toFixed(2) + "%;top:11.6%;animation-delay:-" + ((k * 0.37) % 1.3).toFixed(2) + 's"></i>';
+    return '<div class="chan-m"><img src="chanukia.webp" alt="חנוכיה" draggable="false">' + f + "</div>";
+  }
+  const chanKey = () => new Date().toDateString();
+  function chanClose() {
+    const o = document.getElementById("chanOv");
+    o && o.remove();
+  }
+  function chanOpen(c0) {
+    c0 = c0 || chanNow();
+    if (!c0) return;
+    chanClose();
+    const o = document.createElement("div");
+    o.id = "chanOv";
+    o.innerHTML =
+      '<div class="chan-box"><div class="chan-ttl">נֵר ' +
+      CH_ORD[c0.n] +
+      ' שֶׁל חֲנֻכָּה</div><div class="chan-sub">' +
+      (c0.big ? "זמן הדלקת נר חנוכה" : "חנוכה שמח!") +
+      "</div>" +
+      chanHtml(c0.n) +
+      '<button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
+    document.body.appendChild(o);
+    o.onclick = (e) => e.target === o && chanClose();
+    o.querySelector("#chanX").onclick = chanClose;
+    o.querySelector("#chanGo").onclick = () => (chanClose(), goZman("chanuka"));
+    o.querySelector("#chanHideD").onclick = () => (s.set("chanHide", chanKey()), chanClose(), chanTick(), st("🕎 החנוכיה הוסתרה להיום", 2500));
+    o.querySelector("#chanOff").onclick = () => (s.set("moedFx", !1), chanClose(), chanTick(), st("אפשר להחזיר בהגדרות ← קישוטי חג ומועד", 3500));
+  }
+  function chanTick() {
+    try {
+      let b = document.getElementById("chanFab");
+      const c = !1 !== s.get("moedFx", !0) && s.get("chanHide", "") !== chanKey() ? chanNow() : null;
+      if (!c) return void (b && b.remove());
+      if (!b) {
+        b = document.createElement("button");
+        b.id = "chanFab";
+        b.type = "button";
+        b.setAttribute("aria-label", "חנוכיה");
+        b.onclick = () => chanOpen();
+        document.body.appendChild(b);
+      }
+      b.dataset.n !== String(c.n) && ((b.dataset.n = String(c.n)), (b.innerHTML = chanHtml(c.n)));
+      // בחצי השעה של זמן ההדלקה – פעם אחת החנוכיה נפתחת בגדול
+      const k = chanKey() + ":" + c.n;
+      c.big && s.get("chanBig", "") !== k && !(window.__fastT && Date.now() < window.__fastT) && !document.getElementById("chanOv") && !document.getElementById("guideOv") && (s.set("chanBig", k), chanOpen(c));
+    } catch (t) {}
+  }
+  window.__chan = { now: chanNow, open: chanOpen, tick: chanTick, lt: chanLt };
+  (setTimeout(chanTick, 2500), setInterval(chanTick, 6e4), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(chanTick, 1200)));
+
   window.__tcDay = (d) => tcDay(d);
   window.__tcTest = () => (s.set("tcShown", ""), tcOpen(!0, "ראש חודש"));
 
@@ -16688,6 +16806,8 @@ function doGet(e){
           ? ["תפילת מנחה לימי החול"]
           : /tzeit/i.test(t)
             ? ["תפילת ערבית לימי החול"]
+            : "chanuka" === t
+              ? ["הדלקת נרות חנכה", "נרות חנכה", "חנכה"]
             : "omer" === t
               ? ["ספירת העומר"]
               : "lev" === t
@@ -21976,7 +22096,7 @@ function doGet(e){
   }
   function dn(t) {
     const e = fn()[t];
-    return Object.assign({ on: !1, min: "omer" === t || "lev" === t ? 0 : 15, days: [0, 1, 2, 3, 4, 5, 6] }, e || {});
+    return Object.assign({ on: "chanuka" === t, min: "omer" === t || "lev" === t || "chanuka" === t ? 0 : 15, days: [0, 1, 2, 3, 4, 5, 6] }, e || {});
   }
   function pn(t, e) {
     const i = fn();
@@ -22254,7 +22374,7 @@ function doGet(e){
       '<div class="zm-small">👆 לחיצה על זמן מציגה את כל השיטות · 🔔 תזכורת לזמן</div><div class="zm-list">' +
       d
         .map((t) => {
-          const i = fn()[t.k],
+          const i = "chanuka" === t.k ? dn("chanuka") : fn()[t.k],
             c = i && i.on,
             l = ds.open === t.k;
           if (s.get("zmHidePast", !1) && 0 === ds.off && gs(t.v) < n && !l) return "";
@@ -23624,6 +23744,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-11-30c", "🕎", "חנוכיה דולקת בחנוכה", "בימי החנוכה חנוכיה של זהב ויהלומים דולקת בפינת המסך – כל ערב נוסף בה נר. בזמן ההדלקה היא נפתחת בגדול, עם קישור לסדר ההדלקה והברכות, ומגיעה תזכורת להדלקה (בערב שבת – לפני הדלקת נרות שבת, במוצאי שבת – אחרי צאת השבת). אפשר להסתיר ליום אחד או לכבות בהגדרות. וגם: מ-40 יום לפני פורים – תזכורת יומית \"הצילני מקליפת המן עמלק\", עם המקור."],
       ["2026-11-30", "⚡", "כניסה ישירה בלי פתיח", "כשנכנסים מווידג'ט, מקיצור דרך במסך הבית, מהתראה (קריאת שמע, תפילת הדרך, סדר לימוד, יעדים) או מקישור – האפליקציה מדלגת על הפתיח ונפתחת ישר במקום הנכון, תוך שניות. כניסה רגילה מהאייקון – עם הפתיח כרגיל."],
       ["2026-11-30", "📘", "המדריך המלא והמפורט", "במסך הבית ← ❓ איך משתמשים? ← 📘 המדריך המלא: כל מסך וכל כפתור באפליקציה, עם צילומי מסך והסברים. קוראים ישר בתוך האפליקציה, ואפשר גם להוריד אותו כ-PDF."],
       ["2026-11-30", "🔔", "מתג התראות במסך הבית", "בראש מסך הבית יש מתג גדול: לחיצה אחת – כל ההתראות כבויות ושום דבר לא קופץ; עוד לחיצה – הכל חוזר. ובגלגל השיניים ⚙️ שלידו בוחרים בדיוק: תזכורות אישיות, תזכורות לימוד, זמני היום, תיקון חצות, תפילת הדרך והודעות קופצות."],
@@ -24456,7 +24577,7 @@ function doGet(e){
     const S = seaNow(0);
     // הספרים של הדיבורים נטענים ברקע (רק כשיש זמן מיוחד, ורק כשלא באמצע קריאה)
     S && LZ.on && !seaLd && !LZ.readyAll(SEA_V) && "reader" !== Bt.v && ((seaLd = 1), LZ.ensure(SEA_V).then(() => { delete seaCache[S.k]; }).catch(() => {}).finally(() => setTimeout(() => (seaLd = 0), 6e4)));
-    return seaHil().concat(seaPool(S));
+    return purTick().concat(seaHil(), seaPool(S));
   }
   window.__sea = (n) => ({ s: seaNow(0), n: seaList().length, ex: seaList().slice(0, n || 3) });
 
@@ -24465,6 +24586,9 @@ function doGet(e){
   function prlPick() {
     // 🗓️ קודם – דיבור לפי הזמן (חג / מועד / הילולה), בערך פעם בשתיים
     if (s.get("seaOn", !0)) {
+      // 🎭 ביום ה-40 שלפני פורים – הדיבור הזה רץ כל היום
+      const P40 = 40 === purDays(0) ? purTick() : [];
+      if (P40.length) return P40[0];
       const Z = seaList();
       if (Z.length && Math.random() < 0.55) {
         const hil = Z.filter((t) => "הילולה" === t.sea || "לוח ברסלב" === t.sea);
@@ -29669,6 +29793,12 @@ function doGet(e){
             "></label>",
         )),
         (r += n(
+          "🕎 קישוטי חג ומועד",
+          '<label class="sw"><span>חנוכיה דולקת בחנוכה, ספירה לאחור לפורים<br><small style="color:var(--muted)">בחנוכה – חנוכיה דולקת בפינת המסך, ובזמן ההדלקה היא נפתחת בגדול. מ-40 יום לפני פורים – תזכורת יומית.</small></span><input type="checkbox" id="setMoed"' +
+            (!1 !== s.get("moedFx", !0) ? " checked" : "") +
+            "></label>",
+        )),
+        (r += n(
           "📅 לוח ההילולות",
           '<label class="sw"><span>לוח מורחב – תאריכים מהספרים<br><small style="color:var(--muted)">מכתבי עלים לתרופה, ימי מוהרנ"ת, חיי מוהר"ן, ימי שמואל, כוכבי אור ועוד – בכל יום רואים מה נכתב בו</small></span><input type="checkbox" id="setHdOn"' +
             (No() ? " checked" : "") +
@@ -29899,6 +30029,14 @@ function doGet(e){
           });
       }
       {
+        const M = l("#setMoed");
+        M &&
+          (M.onchange = () => {
+            (s.set("moedFx", M.checked), M.checked && s.set("chanHide", ""));
+            try {
+              (chanTick(), window.__natRem && window.__natRem("zmRem"));
+            } catch (t) {}
+          });
         const t = l("#setTips");
         t &&
           (t.onchange = () => {
@@ -31496,6 +31634,18 @@ function doGet(e){
                   schedule: { at: new Date(e), allowWhileIdle: !0 },
                 });
             } catch (t) {}
+        // 🎭 ספירה לאחור לפורים – מ-40 יום לפני, כל בוקר
+        try {
+          if (!1 !== s.get("moedFx", !0))
+            for (let t = 0; t < 7; t++) {
+              const d = purDays(t);
+              if (d < 1 || d > 40) continue;
+              const g = hs(t),
+                at = new Date(g.y, g.m - 1, g.d, 9, 0, 0).getTime(),
+                S = purSrc();
+              at > Date.now() + 3e4 && i.push({ id: 160 + t, title: purTitle(d), body: PUR_Q + " · " + PUR_L, schedule: { at: new Date(at), allowWhileIdle: !0 }, extra: { open: (S && S.id) || "cal" } });
+            }
+        } catch (t) {}
         try {
           const t = {};
           (function (t) {
@@ -31511,7 +31661,7 @@ function doGet(e){
               }
               if (
                 (un(t).forEach((a) => {
-                  const o = c[a.k];
+                  const o = "chanuka" === a.k ? dn("chanuka") : c[a.k];
                   if (!o || !o.on) return;
                   const s = dn(a.k);
                   if ("cl" !== a.k && !s.days.includes(t.wd)) return;
@@ -31523,7 +31673,7 @@ function doGet(e){
                       k: a.k,
                       off: l,
                       at: r,
-                      title: "🕰️ " + a.t.replace(/<[^>]+>/g, ""),
+                      title: ("chanuka" === a.k ? "🕎 " : "🕰️ ") + a.t.replace(/<[^>]+>/g, ""),
                       body: (s.min ? "בעוד " + s.min + " דקות" : "עכשיו") + " — " + bs(a.v, a.kind) + " · " + t.L.name,
                     });
                 }),
@@ -32278,7 +32428,9 @@ function doGet(e){
           t.addListener("backButton", () => {
             const e = document.getElementById("remModal"),
               gd = document.getElementById("guideOv");
-            gd
+            document.getElementById("chanOv")
+              ? chanClose()
+              : gd
               ? gd.remove()
               : e && e.classList.contains("show")
               ? e.classList.remove("show")
