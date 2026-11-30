@@ -21317,6 +21317,16 @@ function doGet(e){
       const i = xs(t - e + 1);
       if (i && "Kislev" === i.mon && 25 === i.day) return e + 1;
     }
+    // 🧪 בדיקת חנוכה – רק במכשיר של המנהל: "חנוכה" מתחיל ביום שנבחר, עד שחנוכה האמיתי מגיע
+    try {
+      const k = s.get("chanTest", "");
+      if (k && s.get("ghTok", "")) {
+        const a = k.split("-").map(Number),
+          g = hs(0),
+          n = Math.round((Date.UTC(g.y, g.m - 1, g.d) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5) + t + 1;
+        if (n >= 1 && n <= 8) return n;
+      }
+    } catch (t) {}
     return 0;
   }
   function Ts(t) {
@@ -29796,7 +29806,10 @@ function doGet(e){
           "🕎 קישוטי חג ומועד",
           '<label class="sw"><span>חנוכיה דולקת בחנוכה, ספירה לאחור לפורים<br><small style="color:var(--muted)">בחנוכה – חנוכיה דולקת בפינת המסך, ובזמן ההדלקה היא נפתחת בגדול. מ-40 יום לפני פורים – תזכורת יומית.</small></span><input type="checkbox" id="setMoed"' +
             (!1 !== s.get("moedFx", !0) ? " checked" : "") +
-            "></label>",
+            "></label>" +
+            (s.get("ghTok", "")
+              ? '<div id="chanTestBox" style="margin-top:10px;padding:10px;border:1.5px dashed var(--gold,#c9a54a);border-radius:12px"><b>🧪 בדיקת חנוכה – רק במכשיר הזה</b><div id="chanTestSt" style="font-size:13px;color:var(--ink2);margin:4px 0 8px"></div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn sm" type="button" data-ct="start">▶️ התחל (הערב נר ראשון)</button><button class="btn sm" type="button" data-ct="next">⏭ הנר הבא</button><button class="btn sm" type="button" data-ct="big">🕎 הצג בגדול</button><button class="btn sm" type="button" data-ct="ntf">🔔 התראת ניסיון בעוד דקה</button><button class="btn sm" type="button" data-ct="stop">⏹ סיום הבדיקה</button></div></div>'
+              : ""),
         )),
         (r += n(
           "📅 לוח ההילולות",
@@ -30029,6 +30042,51 @@ function doGet(e){
           });
       }
       {
+        const CB = l("#chanTestBox");
+        if (CB) {
+          const iso = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(),
+            show = () => {
+              const k = s.get("chanTest", ""),
+                c = chanNow();
+              l("#chanTestSt").textContent = k ? "הבדיקה פועלת" + (c ? " · עכשיו דולקים " + c.n + " נרות" : " · החנוכיה תידלק בזמן ההדלקה הערב") + ". רק אתה רואה את זה. הלוח וזמני היום במכשיר הזה יציגו חנוכה עד סיום הבדיקה." : "הבדיקה כבויה.";
+            },
+            after = () => {
+              (s.set("chanHide", ""), s.set("chanBig", ""));
+              try {
+                (chanTick(), window.__natRem && window.__natRem("zmRem"));
+              } catch (t) {}
+              show();
+            };
+          show();
+          a("[data-ct]", CB).forEach(
+            (b) =>
+              (b.onclick = () => {
+                const w = b.dataset.ct;
+                if ("start" === w) (s.set("chanTest", iso(new Date())), after(), st("🧪 הבדיקה התחילה – הערב נר ראשון", 3e3));
+                else if ("stop" === w) (s.set("chanTest", ""), after(), st("הבדיקה הסתיימה", 2500));
+                else if ("next" === w) {
+                  const k = s.get("chanTest", "");
+                  if (!k) return void st("קודם לוחצים על התחל", 2500);
+                  const p0 = k.split("-").map(Number),
+                    d = new Date(p0[0], p0[1] - 1, p0[2] - 1);
+                  (s.set("chanTest", iso(d)), after());
+                } else if ("big" === w) {
+                  const c = chanNow();
+                  c ? chanOpen({ n: c.n, big: !0 }) : st("אין כרגע נרות דולקים – לוחצים התחל, או מחכים לזמן ההדלקה", 3500);
+                } else if ("ntf" === w) {
+                  try {
+                    const P = NAT.P("LocalNotifications"),
+                      c = chanNow(),
+                      n = (c && c.n) || 1;
+                    if (!P) return void st("התראות פועלות רק באפליקציה המותקנת", 3e3);
+                    (P.schedule({ notifications: [{ id: 199, title: "🕎 הדלקת נרות חנוכה – נר " + CH_ORD[n], body: "התראת ניסיון · לחיצה פותחת את סדר ההדלקה", schedule: { at: new Date(Date.now() + 6e4), allowWhileIdle: !0 }, extra: { zk: "chanuka" } }] }), st("🔔 ההתראה תגיע בעוד דקה – אפשר לסגור את האפליקציה", 3500));
+                  } catch (t) {
+                    st("לא הצלחתי לתזמן התראה", 3e3);
+                  }
+                }
+              }),
+          );
+        }
         const M = l("#setMoed");
         M &&
           (M.onchange = () => {
