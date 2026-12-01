@@ -14558,7 +14558,7 @@ function MAIN(t) {
     const on = ntfCfg().all,
       part = on && NTF_C.some(([k]) => !1 === ntfCfg()[k]);
     el.innerHTML =
-      '<button class="ntf-sw' + (on ? " on" : "") + '" id="ntfSw" aria-pressed="' + on + '"><span class="ntf-ic">' + (on ? "🔔" : "🔕") + '</span><span class="ntf-tx"><b>' + (on ? (part ? "התראות פועלות (חלקית)" : "התראות פועלות") : "התראות כבויות") + '</b></span><span class="ntf-knob"><i></i></span></button><button class="ntf-gear" id="ntfGear" aria-label="הגדרות התראות">⚙️</button>';
+      '<button class="ntf-sw' + (on ? " on" : "") + '" id="ntfSw" aria-pressed="' + on + '"><span class="ntf-ic">' + IC("bell", on ? "" : "off") + '</span><span class="ntf-tx"><b>' + (on ? (part ? "התראות פועלות (חלקית)" : "התראות פועלות") : "התראות כבויות") + '</b></span><span class="ntf-knob"><i></i></span></button><button class="ntf-gear" id="ntfGear" aria-label="הגדרות התראות">' + IC("gear") + '</button>';
     l("#ntfSw", el).onclick = () => {
       const c = ntfCfg();
       ((c.all = !c.all), s.set("ntfCfg", c), ntfBar(), ntfTrv(), st(c.all ? "🔔 ההתראות הופעלו" : "🔕 כל ההתראות כבויות – שום דבר לא יקפוץ", 2500));
@@ -14904,6 +14904,22 @@ function MAIN(t) {
     } catch (t) {}
     return out;
   }
+  // 🎨 סמלי תלת-ממד (www/ic): IC("bell") מחזיר תמונה; בלחיצה על הכפתור שמכיל אותה – תנועה קצרה
+  function IC(n, x) {
+    return '<img class="ic3' + (x ? " " + x : "") + '" data-ic="' + n + '" src="ic/' + n + '.webp" alt="">';
+  }
+  window.__IC = IC;
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      try {
+        const b = e.target.closest && e.target.closest("button,a,[role=button]"),
+          i = b && b.querySelector(".ic3");
+        i && (i.classList.remove("go"), void i.offsetWidth, i.classList.add("go"));
+      } catch (t) {}
+    },
+    !0,
+  );
   // 📖 קונטרס חנוכה (ספר V36): ci – מספר הפרק; בלי ci – רשימת הפרקים
   function chanKun(ci) {
     const si = n.findIndex((t) => "V36" === t.g);
@@ -15436,14 +15452,14 @@ function MAIN(t) {
   }
   // 🙏 ברכות בשלוף – כל הברכות במקום אחד, לפי נושאים. הטקסטים עצמם נשלפים מהסידור, מהקונטרסים ומהשולחן ערוך כמו שהם
   const BRC = [
-    ["🍞", "ברכות הנהנין", "אכילה, שתייה וריח", [
+    [IC("challah"), "ברכות הנהנין", "אכילה, שתייה וריח", [
       ["ברכות הנהנין – לפני האכילה והשתייה", "העץ, האדמה, מזונות, הגפן, שהכל, בורא נפשות, ריח", ["66:ברכות הנהנין"]],
       ["ברכת המזון", "", ["49:ברכת המזון"]],
       ["ברכה מעין שלוש – על המחיה", "", ["49:ברכת מעין שלוש"]],
       ["שהחיינו על פרי חדש", "", ["136:רכה:ג,ו,ז"]],
       ["ברכות הריח – הלכות", "", ["136:רטז"]],
     ]],
-    ["👁️", "ברכות הראייה", "מה שרואים בעיניים", [
+    [IC("rainbow"), "ברכות הראייה", "מה שרואים בעיניים", [
       ["קשת בענן", "", ["67:ברכת הקשת", "136:רכט:א"]],
       ["ברקים", "", ["67:ברכת ברקים ורעמים", "136:רכז"]],
       ["הים הגדול", "", ["136:רכח:א"]],
@@ -15464,14 +15480,14 @@ function MAIN(t) {
       ["בביאת המשיח – חמש ברכות", "חכם הרזים · שחלק מחכמתו · שחלק מכבודו · גואל ישראל · שהחיינו", ["136:רכד:ה,ו,ח"], '<div class="brc-src brc-note"><div class="brc-sl">🕊️ הברכות בביאת המשיח – לפי שו"ת מנחת שלמה (ח"א סי׳ צא) בשם הגר"ש הומינר</div><div class="txt brc-tx"><p>א. על התקבצות ששים ריבוא מישראל – <b>חכם הרזים</b>.</p><p>ב. על מלך המשיח, שהוא חכם גדול – <b>שחלק מחכמתו ליראיו</b>.</p><p>ג. על מלך המשיח, שהוא מלך – <b>שחלק מכבודו ליראיו</b>.</p><p>ד. על הגאולה עצמה (לדעה שמברכים אותה) – <b>גואל ישראל</b>.</p><p>ה. על הגאולה – <b>שהחיינו וקיימנו והגיענו לזמן הזה</b>.</p><p><small class="hl">ומקור הברכות על ששים ריבוא, על חכמים ועל מלכים – בשולחן ערוך שלהלן.</small></p></div></div>'],
       ["כל ברכות הראייה – פעם בשלושים יום", "", ["136:רכד:יג"]],
     ]],
-    ["👂", "ברכות השמיעה", "מה ששומעים", [
+    [IC("thunder"), "ברכות השמיעה", "מה ששומעים", [
       ["רעמים", "", ["67:ברכת ברקים ורעמים", "136:רכז"]],
       ["בשורות טובות – הטוב והמטיב / שהחיינו", "", ["136:רכב:א,ד"]],
       ["בשורות רעות – דיין האמת", "", ["136:רכב:ב,ג"]],
       ["ירידת גשמים אחרי עצירה", "", ["136:רכא"]],
       ["לידת בן – הטוב והמטיב", "", ["136:רכג:א"]],
     ]],
-    ["🌙", "ברכות נדירות ולפי זמן", "לבנה, חמה, אילנות, הגומל", [
+    [IC("moon"), "ברכות נדירות ולפי זמן", "לבנה, חמה, אילנות, הגומל", [
       ["ברכת הלבנה", "פעם בחודש – הנוסח וההלכות", ["68:ברכת הלבנה", "136:תכו"]],
       ["ברכת החמה", "פעם ב־28 שנה", ["136:רכט:ב"]],
       ["ברכת האילנות", "פעם בשנה, בחודש ניסן", ["34:סדר ברכת האילנות", "136:רכו"]],
@@ -15480,7 +15496,7 @@ function MAIN(t) {
       ["שהחיינו על בית חדש, כלים ובגדים", "", ["136:רכג:ג,ד,ה,ו"]],
       ["ספירת העומר", "", ["49:ספירת העומר"]],
     ]],
-    ["🏠", "ברכות הבית והמצוות", "מזוזה, חלה, נרות ועוד", [
+    [IC("house"), "ברכות הבית והמצוות", "מזוזה, חלה, נרות ועוד", [
       ["קביעת מזוזה", "", ["65:ברכת המזוזה"]],
       ["מעקה", "", ["65:ברכת המעקה"]],
       ["טבילת כלים", "", ["65:ברכת טבילת כלים"]],
@@ -15493,7 +15509,7 @@ function MAIN(t) {
       ["תפילת הדרך", "", ["49:תפלת הדרך"]],
       ["הנוטל תרופה", "", ["49:תפלת הנוטל תרופה"]],
     ]],
-    ["💍", "שמחות ומעגל החיים", "חופה, שבע ברכות, ברית", [
+    [IC("ring"), "שמחות ומעגל החיים", "חופה, שבע ברכות, ברית", [
       ["סדר אירוסין ונישואין – חופה", "", ["61:סדר ארוסין ונשואין"]],
       ["שבע ברכות", "", ["61:סדר שבע ברכות"]],
       ["ברית מילה", "", ["49:סדר ברית מילה"]],
@@ -15501,12 +15517,12 @@ function MAIN(t) {
       ["זבד הבת", "", ["49:סדר זבד הבת"]],
       ["בר מצווה – ברוך שפטרני", "", ["136:רכה:ב"]],
     ]],
-    ["🌅", "ברכות השחר והלילה", "", [
+    [IC("sunrise"), "ברכות השחר והלילה", "", [
       ["ברכות השחר (כולל אשר יצר)", "", ["49:ברכות השחר"]],
       ["ברכות התורה", "", ["49:ברכות התורה"]],
       ["קריאת שמע שעל המיטה – המפיל", "", ["49:קריאת שמע שעל המיטה"]],
     ]],
-    ['<img class="ch-ic" src="chan_ic.webp" alt="">', "חנוכה", "קונטרס חנוכה – הדלקה, תפילות ודיבורים", [
+    ['<img class="ic3 ch-ic" data-ic="chan" src="chan_ic.webp" alt="">', "חנוכה", "קונטרס חנוכה – הדלקה, תפילות ודיבורים", [
       ["סדר הדלקת נרות חנוכה", "ברכות, הנרות הללו, מעוז צור, ויהי נועם ויושב בסתר", ["36:סדר הדלקת נרות חנכה"]],
       ["תפילת הבן איש חי לימי חנוכה", "", ["36:תפלת הבן איש חי לימי חנכה"]],
       ["בקשה לכל יום מימי חנוכה", "אחר חצות לילה ואחר תפילת שחרית", ["36:בקשה לכל יום מימי חנכה"]],
@@ -15556,7 +15572,7 @@ function MAIN(t) {
   }
   function brSheet(cat, key) {
     const w = Ut(
-        '<h3>🙏 ברכות בשלוף</h3><div class="sh-sub">כל הברכות במקום אחד – בוחרים נושא, לוחצים על הברכה והנוסח נפתח כאן. הטקסטים מהסידור, מקונטרסי הברכות ומהשולחן ערוך.</div>' +
+        '<h3>' + IC("kiddush") + ' ברכות בשלוף</h3><div class="sh-sub">כל הברכות במקום אחד – בוחרים נושא, לוחצים על הברכה והנוסח נפתח כאן. הטקסטים מהסידור, מקונטרסי הברכות ומהשולחן ערוך.</div>' +
           '<input id="brcQ" type="search" placeholder="🔎 חיפוש ברכה (למשל: קשת, חופה, הים)" class="brc-q">' +
           '<div class="brc-cats" id="brcCats">' +
           BRC.map((c, i) => '<button data-c="' + i + '"><span>' + c[0] + "</span>" + o(c[1]) + "</button>").join("") +
@@ -22477,7 +22493,7 @@ function doGet(e){
       })();
     (document.getElementById("ntfBar") || t.insertAdjacentHTML("beforebegin", '<div id="ntfBar" class="ntf-bar"></div>'), ntfBar());
     ((t.innerHTML =
-      '<button class="zm-card" id="zmOpen"><span class="zm-ic">🕰️</span><span class="zm-b"><span class="zm-t">זמני היום · ' +
+      '<button class="zm-card" id="zmOpen"><span class="zm-ic">' + IC("clock") + '</span><span class="zm-b"><span class="zm-t">זמני היום · ' +
       o(e.name) +
       '</span><span class="zm-n">' +
       o(i.t) +
@@ -22493,10 +22509,10 @@ function doGet(e){
       ')</span></span></span><span class="ch"><i class="chv chl"></i></span></button>'),
       t.insertAdjacentHTML(
         "beforeend",
-        '<button class="zm-card dir-card" id="dirOpen"><span class="zm-ic">🧭</span><span class="zm-b"><span class="zm-t">כיוון התפילה</span><span class="zm-n">להר הבית · <b>' +
+        '<button class="zm-card dir-card" id="dirOpen"><span class="zm-ic">' + IC("compass") + '</span><span class="zm-b"><span class="zm-t">כיוון התפילה</span><span class="zm-n">להר הבית · <b>' +
           Math.round(Fn(ps()).brg) +
           '°</b> מהצפון</span></span><span class="ch"><i class="chv chl"></i></span></button>' +
-          '<button class="zm-card brc-card" id="brcOpen"><span class="zm-ic">🙏</span><span class="zm-b"><span class="zm-t">ברכות בשלוף</span><span class="zm-n">ראייה · שמיעה · הנהנין · חופה ושמחות</span></span><span class="ch"><i class="chv chl"></i></span></button>',
+          '<button class="zm-card brc-card" id="brcOpen"><span class="zm-ic">' + IC("kiddush") + '</span><span class="zm-b"><span class="zm-t">ברכות בשלוף</span><span class="zm-n">ראייה · שמיעה · הנהנין · חופה ושמחות</span></span><span class="ch"><i class="chv chl"></i></span></button>',
       ));
     try {
       const e = on(0),
@@ -22504,13 +22520,13 @@ function doGet(e){
       let c = "";
       (e &&
         (c +=
-          '<button class="zm-card zm-mini" id="omOpen"><span class="zm-ic">🌾</span><span class="zm-b"><span class="zm-t">ספירת העומר הלילה</span><span class="zm-n">' +
+          '<button class="zm-card zm-mini" id="omOpen"><span class="zm-ic">' + IC("wheat") + '</span><span class="zm-b"><span class="zm-t">ספירת העומר הלילה</span><span class="zm-n">' +
           ln(e) +
           "</span></span></button>"),
         i &&
           "open" === i.state &&
           (c +=
-            '<button class="zm-card zm-mini" id="lvOpen"><span class="zm-ic">🌔</span><span class="zm-b"><span class="zm-t">ברכת הלבנה</span><span class="zm-n">אפשר לברך עד ' +
+            '<button class="zm-card zm-mini" id="lvOpen"><span class="zm-ic">' + IC("moon") + '</span><span class="zm-b"><span class="zm-t">ברכת הלבנה</span><span class="zm-n">אפשר לברך עד ' +
             _s(i.b) +
             "</span></span></button>"),
         c &&
