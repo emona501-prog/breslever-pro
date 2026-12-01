@@ -2019,6 +2019,12 @@ function MAIN(t) {
   function Ut(t, e) {
     return (
       (l("#sheetBody").innerHTML = t),
+      (function () {
+        try {
+          const H = l("#sheetBody h3");
+          H && !H.querySelector(".ic3") && (H.innerHTML = emIC(H.innerHTML));
+        } catch (t) {}
+      })(),
       l("#sheetBody").classList.remove("hsh-pin"),
       l("#sheet").classList.add("on"),
       l("#backdrop").classList.add("on"),
@@ -14909,6 +14915,26 @@ function MAIN(t) {
     return '<img class="ic3' + (x ? " " + x : "") + '" data-ic="' + n + '" src="ic/' + n + '.webp" alt="">';
   }
   window.__IC = IC;
+  // אימוג'י בתחילת כותרת ← סמל תלת-ממד מתאים (מה שאין לו סמל – נשאר כמו שהוא)
+  const EM_IC = {
+    "🔖": "bookmark", "📝": "notes", "📒": "notes", "📚": "books", "📁": "books", "🗂️": "books", "🎯": "target", "✔": "ladder", "📊": "hourglass",
+    "🔊": "speaker", "🔍": "search", "🔎": "search", "🔔": "bell", "🗓️": "calendar", "📅": "calendar", "🎵": "note", "🎶": "note", "⏱️": "hourglass", "⏳": "hourglass",
+    "✨": "gear", "⚙️": "gear", "💡": "bulb", "📲": "phone", "📱": "phone", "💾": "key", "🖼️": "frame", "🔐": "key", "📤": "bubble", "📣": "speaker", "⚖️": "scales",
+    "🤖": "bubble", "💬": "bubble", "ℹ️": "scroll", "✏️": "quill", "✍️": "quill", "📜": "scroll", "📖": "book", "🕯️": "candle", "🧭": "compass", "🖨": "printer", "🖨️": "printer",
+    "💝": "gift", "🎁": "gift", "⏰": "alarm", "🕘": "alarm", "🕰️": "clock", "🚗": "car", "🚙": "car", "🌙": "moon", "🙏": "kiddush", "🅰": "book", "🏠": "house", "🌅": "sunrise", "🌾": "wheat",
+  };
+  function emIC(h) {
+    if (/^\s*🕎/.test(h)) return String(h).replace("🕎", '<img class="ic3 ch-ic" data-ic="chan" src="chan_ic.webp" alt="">');
+    const m = /^(\s*)(\S+?)\uFE0F?(\s)/.exec(String(h || ""));
+    if (!m) return h;
+    if ("💎" === m[2]) return m[1] + '<img class="ic3" data-ic="gem" src="gem.webp" alt="">' + m[3] + h.slice(m[0].length);
+    if ("🔕" === m[2] || "🤫" === m[2]) return m[1] + IC("bell", "off") + m[3] + h.slice(m[0].length);
+    const n = EM_IC[m[2]] || EM_IC[m[2] + "\uFE0F"];
+    return n ? m[1] + IC(n) + m[3] + h.slice(m[0].length) : h;
+  }
+  window.__emIC = emIC;
+  // לשוניות "האזור שלי"
+  setTimeout(() => a("#mTabs .pill").forEach((t) => (t.innerHTML = emIC(t.innerHTML))), 0);
   document.addEventListener(
     "pointerdown",
     (e) => {
@@ -22957,7 +22983,7 @@ function doGet(e){
     const s = e.filter((t) => Qo(t)),
       n = e.filter((t) => !Qo(t));
     ((i.innerHTML =
-      '<button class="hil-card" data-go="calendar"><span class="hil-ic">🕯️</span><span class="hil-b"><span class="hil-t">הילולת הצדיקים היום</span>' +
+      '<button class="hil-card" data-go="calendar"><span class="hil-ic">' + IC("candle") + '</span><span class="hil-b"><span class="hil-t">הילולת הצדיקים היום</span>' +
       (n.length ? '<span class="hil-n" id="hilN"></span>' : "") +
       (s.length ? '<span class="hil-bt">מגדולי חסידי ברסלב</span><span class="hil-n br" id="hilB"></span>' : "") +
       '</span><span class="ch"><i class="chv chl"></i></span></button>'),
@@ -26324,7 +26350,7 @@ function doGet(e){
     if (!el) return;
     const b = THM.loaded ? THM.active()[0] : null;
     ((el.innerHTML =
-      '<button class="thm-home" type="button"><span class="thm-hi">📖</span><span class="thm-hm"><b>תהילים מחולק</b><small>' +
+      '<button class="thm-home" type="button"><span class="thm-hi">' + IC("harp") + '</span><span class="thm-hm"><b>תהילים מחולק</b><small>' +
       (b ? THM.doneCnt(b) + " מתוך 150 פרקים · " + (b.ded ? o(b.ded) : "כל אחד פרק אחד – ביחד ספר שלם") : "כל אחד לוקח פרק אחד – וביחד מסיימים ספר שלם") +
       '</small></span><span class="thm-hg">לקחת פרק ‹</span></button>'),
       (l(".thm-home", el).onclick = () => thmOpen()));
@@ -29945,7 +29971,7 @@ function doGet(e){
     (Ft.settings = function () {
       const t = l("#setBody"),
         n = (t, e) =>
-          '<div class="pcard"><div style="font:700 16px var(--text-font);margin-bottom:4px">' + t + "</div>" + (yi[t] ? hi(yi[t]) : "") + e + "</div>";
+          '<div class="pcard"><div class="set-h" style="font:700 16px var(--text-font);margin-bottom:4px">' + emIC(t) + "</div>" + (yi[t] ? hi(yi[t]) : "") + e + "</div>";
       let r = n("🅰 תצוגת הטקסט", Di());
       ((r += n(
         "🔊 הקראה",
@@ -30097,7 +30123,7 @@ function doGet(e){
             "></label>",
         )),
         (r += n(
-          "קישוטי חג ומועד",
+          "🕎 קישוטי חג ומועד",
           '<label class="sw"><span>חנוכיה דולקת בחנוכה, ספירה לאחור לפורים<br><small style="color:var(--muted)">בחנוכה – חנוכיה דולקת בפינת המסך, ובזמן ההדלקה היא נפתחת בגדול. מ-40 יום לפני פורים – תזכורת יומית.</small></span><input type="checkbox" id="setMoed"' +
             (!1 !== s.get("moedFx", !0) ? " checked" : "") +
             "></label>" +
