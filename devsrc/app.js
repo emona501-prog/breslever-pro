@@ -14992,6 +14992,21 @@ function MAIN(t) {
       ci = S.c.indexOf(ch);
     return ch && si >= 0 ? { S: S, si: si, ci: ci, ch: ch, vol: +String(S.g || "").slice(1) } : null;
   }
+  // יציאה למקור מתוך מצב עיון: זוכרים את התורה ואת מקום הגלילה, כדי ש"חזרה" תחזיר בדיוק לשם
+  function iyOut(si, ci, focus) {
+    try {
+      const p = Bt.p || {},
+        S = n[p.si];
+      S && "V0" === S.g && (window.__iyRet = { sid: S.id, ci: p.ci, y: window.scrollY || document.documentElement.scrollTop || 0, t: Date.now() });
+    } catch (t) {}
+    We(si, ci, focus || null);
+  }
+  function iyBack(e) {
+    const r = window.__iyRet;
+    if (!r || !n[e.si] || n[e.si].id !== r.sid || e.ci !== r.ci) return;
+    window.__iyRet = null;
+    [60, 450, 1300].forEach((t) => setTimeout(() => Bt.p === e && window.scrollTo(0, r.y), t));
+  }
   function iyBlocks(it) {
     return (it.n ? '<b class="iy-n">' + o(it.n) + "</b> " : "") + (Array.isArray(it.b) ? it.b : []).map((t) => ("p" === t[0] ? "<p>" + t[1] + "</p>" : "h" === t[0] || "ins" === t[0] ? '<div class="iy-h">' + t[1] + "</div>" : "")).join("");
   }
@@ -15045,7 +15060,7 @@ function MAIN(t) {
         (t) =>
           (t.onclick = () => {
             const e = t.dataset.iyo.split(",");
-            It("reader", { si: +e[0], ci: +e[1] });
+            iyOut(+e[0], +e[1]);
           }),
       ));
   }
@@ -15066,15 +15081,15 @@ function MAIN(t) {
     );
   }
   // ביאור על מקום מסוים / פסוק – נפתח בחלונית תחתונה מעל הטקסט, בלי לעזוב את התורה
-  function iySheet(title, r, pick) {
+  function iySheet(title, r, pick, fi) {
     const T = iyTgt(r);
     if (!T) return void st("הספר עוד לא זמין", 2500);
     st("טוען…", 900);
     __LZ.ensure([T.vol]).then(
       () => {
         const sel = pick(T.ch.i || []),
-          w = Ut("<h3>" + o(title) + '</h3><div class="iy-sh">' + (sel.map(iyBlocks).join("") || "<p>אין כאן טקסט.</p>") + '</div><div class="row2" style="margin-top:12px"><button class="btn pri" id="iyGo">פתיחה בספר</button><button class="btn" id="iyCl">סגירה</button></div>');
-        ((l("#iyGo", w).onclick = () => (Wt(), It("reader", { si: T.si, ci: T.ci }))), (l("#iyCl", w).onclick = () => Wt()));
+          w = Ut("<h3>" + o(title) + '</h3><div class="iy-sh">' + (sel.map(iyBlocks).join("") || "<p>אין כאן טקסט.</p>") + '</div><div class="row2" style="margin-top:12px"><button class="btn pri" id="iyGo">פתיחה בספר, עם המפרשים</button><button class="btn" id="iyCl">סגירה</button></div>');
+        ((l("#iyGo", w).onclick = () => (Wt(), setTimeout(() => iyOut(T.si, T.ci, null != fi && fi >= 0 && T.ch.i[fi] ? T.ch.i[fi].id : null), 380))), (l("#iyCl", w).onclick = () => Wt()));
       },
       () => st("לא הצלחתי לטעון את הספר", 3e3),
     );
@@ -15123,7 +15138,22 @@ function MAIN(t) {
           } else iyShow(B, "afterend", t.t, t.r);
         }),
     );
+    const RF0 = l("#iyRefs", R);
+    RF0 && RF0.remove();
     if (!on) return;
+    if (X.refs && X.refs.length) {
+      const ttl = 'ליקוטי מוהר"ן, ' + String(S.c[e.ci].t || "").replace(/<[^>]+>/g, "").replace(/[\u0591-\u05C7]/g, "").replace(" - ", " – "),
+        D = document.createElement("details");
+      ((D.id = "iyRefs"), (D.className = "fold"));
+      D.innerHTML =
+        "<summary><span>מראי מקומות של התורה<small>" + X.refs.length + ' מקורות, לפי סדר התורה · לחצו לפתיחה</small></span></summary><div class="fold-in"><div class="iy-pf" style="margin:0 0 10px"><button type="button" class="btn sm" id="iyCp1">העתקת מראי המקומות</button><button type="button" class="btn sm" id="iyCp2">העתקה עם הפסוקים</button></div>' +
+        X.refs.map((r) => '<div class="iy-r">' + (r.v ? "<p>" + o(r.v) + "</p>" : "") + "<b>" + o(r.t) + "</b></div>").join("") +
+        "</div>";
+      const last = a(".item", R).pop();
+      last ? last.insertAdjacentElement("afterend", D) : R.appendChild(D);
+      const cp = (full) => nt(ttl + "\nמראי מקומות\n\n" + X.refs.map((r) => (full && r.v ? r.v + "\n(" + r.t + ")\n" : r.t)).join("\n"));
+      ((l("#iyCp1", D).onclick = () => cp(!1)), (l("#iyCp2", D).onclick = () => cp(!0)));
+    }
     const tab = (k) => X.tabs.find((t) => t.k === k),
       items = a(".item", R),
       wrap = (w, cls, d) => {
@@ -15149,14 +15179,14 @@ function MAIN(t) {
       }
       const L = X.links[+sp.dataset.l];
       if (L.u) return void (NAT.on ? NAT.openUrl(L.u) : window.open(L.u, "_blank"));
-      iySheet(L.t, L.in, (I) => (L.in[2] < 0 ? I.slice(0, 6) : I.slice(Math.max(0, L.in[2] - 1), L.in[2] + 2)));
+      iySheet(L.t, L.in, (I) => (L.in[2] < 0 ? I.slice(0, 6) : I.slice(Math.max(0, L.in[2] - 1), L.in[2] + 2)), L.in[2]);
     };
     R.addEventListener("click", R._iy, !0);
   }
   function iyHook(e) {
     try {
       if (!e || null == e.si || !n[e.si] || "V0" !== n[e.si].g) return;
-      iyLoad().then(() => [350, 1200, 2600].forEach((t) => setTimeout(() => iyApply(e), t)));
+      (iyBack(e), iyLoad().then(() => [350, 1200, 2600].forEach((t) => setTimeout(() => iyApply(e), t))));
     } catch (t) {}
   }
   window.__iy = { apply: iyApply, hook: iyHook };
