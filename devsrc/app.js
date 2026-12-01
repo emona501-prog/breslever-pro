@@ -24047,8 +24047,22 @@ function doGet(e){
         })();
         if ((s.set("updLast", Date.now()), e.v && hr(e.v, pr))) {
           if (!t) {
-            const t = s.get("updSkip", null);
-            if (t && t.v === e.v && Date.now() - (t.t || 0) < 2592e5) return;
+            // 🚨 עדכון חשוב (סימון 🚨 בהערות של גרסה חדשה מזו שמותקנת) – קופץ מיד לכולם
+            let crit = !1,
+              nw = !1;
+            String(e.notes || "")
+              .split(/\r?\n/)
+              .forEach((t) => {
+                const h = /^#+\s*.*?(\d+\.\d+\.\d+)/.exec(t);
+                (h && (nw = hr(h[1], pr)), nw && t.includes("🚨") && (crit = !0));
+              });
+            if (!crit) {
+              const t = s.get("updSkip", null);
+              if (t && t.v === e.v && Date.now() - (t.t || 0) < 2592e5) return;
+              // עדכונים רגילים – הודעה פעם בשבוע בלבד (אלא אם בחרו "כל עדכון" בהגדרות; אצל המנהל – תמיד)
+              if ("all" !== s.get("updMode", "week") && !s.get("ghTok", "") && Date.now() - s.get("updAsk", 0) < 6048e5) return;
+            }
+            s.set("updAsk", Date.now());
           }
           const i = () =>
             (function (t) {
@@ -29856,7 +29870,11 @@ function doGet(e){
             "📲 גרסה ועדכונים",
             '<div style="font-size:14px;color:var(--ink2);margin-bottom:8px">הגרסה שלכם: <b>' +
               pr +
-              '</b>. כשיוצאת גרסה חדשה – האפליקציה מודיעה לבד (כשיש אינטרנט).</div><button class="btn sm" id="updNow">🔄 בדיקת עדכונים עכשיו</button>',
+              '</b>.</div><div class="field"><label>מתי להודיע לי על גרסה חדשה?</label><select id="updModeS"><option value="week"' +
+              ("all" !== s.get("updMode", "week") ? " selected" : "") +
+              '>פעם בשבוע (מומלץ)</option><option value="all"' +
+              ("all" === s.get("updMode", "week") ? " selected" : "") +
+              '>על כל עדכון</option></select><div class="sh-sub" style="margin:4px 0 8px">עדכון חשוב (תיקון בטקסט של ספר או תפילה) יקפוץ מיד בכל מקרה.</div></div><button class="btn sm" id="updNow">🔄 בדיקת עדכונים עכשיו</button>',
           )),
         (r += n(
           "💾 גיבוי ושחזור",
@@ -30136,6 +30154,8 @@ function doGet(e){
           });
       }
       {
+        const UM = l("#updModeS");
+        UM && (UM.onchange = () => (s.set("updMode", UM.value), st("all" === UM.value ? "תקבלו הודעה על כל עדכון" : "תקבלו הודעה על עדכונים פעם בשבוע", 2500)));
         const t = l("#updNow");
         t &&
           (t.onclick = () => {
