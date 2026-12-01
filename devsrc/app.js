@@ -1919,6 +1919,7 @@ function MAIN(t) {
       Yi && "reader" !== t && Ki(!1);
     } catch (t) {}
     Bt = { v: t, p: e };
+    "reader" === t && chanKunDay(e);
     try {
       "reader" === t ? (br.rs = 0) : mr(t);
     } catch (t) {}
@@ -14843,10 +14844,11 @@ function MAIN(t) {
       CH_ORD[c0.n] +
       ' שֶׁל חֲנֻכָּה</div><div class="chan-sub">' +
       (c0.big ? "זמן הדלקת נר חנוכה" : "חנוכה שמח!") +
-      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
+      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanKunB">🕎 קונטרס חנוכה – תפילות ודיבורים</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
     document.body.appendChild(o);
     o.querySelector("#chanX").onclick = chanClose;
     o.querySelector("#chanGo").onclick = () => (chanClose(), goZman("chanuka"));
+    o.querySelector("#chanKunB").onclick = () => (chanClose(), chanKun());
     o.querySelector("#chanHideD").onclick = () => (s.set("chanHide", chanKey()), chanClose(), chanTick(), st("🕎 החנוכיה הוסתרה להיום", 2500));
     o.querySelector("#chanOff").onclick = () => (s.set("moedFx", !1), chanClose(), chanTick(), st("אפשר להחזיר בהגדרות ← קישוטי חג ומועד", 3500));
   }
@@ -14883,6 +14885,30 @@ function MAIN(t) {
     } catch (t) {}
     return out;
   }
+  // 📖 קונטרס חנוכה (ספר V36): ci – מספר הפרק; בלי ci – רשימת הפרקים
+  function chanKun(ci) {
+    const si = n.findIndex((t) => "V36" === t.g);
+    if (si < 0) return !1;
+    return (null == ci ? It("sec", { s: n[si].id }) : It("reader", { si: si, ci: ci }), !0);
+  }
+  // בפרק "ליקוטי תפילות לשמונת ימי חנוכה" – בחנוכה נפתח מעצמו הקטע של היום
+  function chanKunDay(e) {
+    try {
+      if (!e || 3 !== e.ci || !n[e.si] || "V36" !== n[e.si].g) return;
+      const c = chanNow(),
+        d = c ? c.n : Ss(0);
+      if (!d) return;
+      [600, 1600].forEach((t) =>
+        setTimeout(() => {
+          const D = document.querySelectorAll("#reader details.fold")[d - 1];
+          D && !D.dataset.cd && ((D.dataset.cd = 1), (D.open = !0), (D.style.scrollMarginTop = "110px"), D.scrollIntoView({ block: "start" }));
+        }, t),
+      );
+    } catch (t) {}
+  }
+  // סיום בדיקת החנוכה במכשיר המנהל (פעם אחת) – החנוכיה תידלק בזמנה
+  s.get("chanTestEnd59", 0) || (s.set("chanTestEnd59", 1), s.get("chanTest", "") && s.set("chanTest", ""));
+  window.__chanKun = chanKun;
   window.__chan = { wdg: chanWdg, now: chanNow, open: chanOpen, tick: chanTick, lt: chanLt };
   (setTimeout(chanTick, 2500), setInterval(chanTick, 6e4), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(chanTick, 1200)));
 
@@ -15452,6 +15478,13 @@ function MAIN(t) {
       ["ברכות התורה", "", ["49:ברכות התורה"]],
       ["קריאת שמע שעל המיטה – המפיל", "", ["49:קריאת שמע שעל המיטה"]],
     ]],
+    ["🕎", "חנוכה", "קונטרס חנוכה – הדלקה, תפילות ודיבורים", [
+      ["סדר הדלקת נרות חנוכה", "ברכות, הנרות הללו, מעוז צור, ויהי נועם ויושב בסתר", ["36:סדר הדלקת נרות חנכה"]],
+      ["תפילת הבן איש חי לימי חנוכה", "", ["36:תפלת הבן איש חי לימי חנכה"]],
+      ["בקשה לכל יום מימי חנוכה", "אחר חצות לילה ואחר תפילת שחרית", ["36:בקשה לכל יום מימי חנכה"]],
+      ["ליקוטי תפילות לשמונת ימי חנוכה", "קטע לכל יום – לוחצים על היום והתפילה נפתחת", ["36:לקוטי תפלות לשמונת ימי חנכה"]],
+      ["דיבורים קצרים על חנוכה", "מליקוטי עצות ומהעצות המבוארות", ["36:דבורים קצרים על חנכה"]],
+    ]],
   ];
   function brcRes(sp) {
     const [v, ch, ns] = sp.split(":"),
@@ -15473,6 +15506,21 @@ function MAIN(t) {
     return "📖 " + bt + (L.length && brN(bt) !== brN(L[0].c.t) ? " · " + m(g(String(L[0].c.t || ""))) : "");
   }
   function brcBody(x) {
+    // קונטרס חנוכה: מציגים גם הוראות, כותרות וקטעים מתקפלים
+    if ("V36" === x.s.g)
+      return (x.it.b || [])
+        .map((t) =>
+          "fold" === t[0]
+            ? '<details class="fold"><summary><span>' + t[2] + "<small>לחצו לפתיחה ולסגירה</small></span></summary><div class=\"fold-in\">" + t[1] + "</div></details>"
+            : "ins" === t[0]
+              ? '<div class="ins">' + t[1] + "</div>"
+              : "h" === t[0]
+                ? '<div class="h">' + t[1] + "</div>"
+                : v[t[0]]
+                  ? ""
+                  : "<p>" + t[1] + "</p>",
+        )
+        .join("");
     return (x.it.b || [])
       .filter((t) => !v[t[0]])
       .map((t) => "<p>" + t[1] + "</p>")
@@ -16895,6 +16943,7 @@ function doGet(e){
     } catch (t) {}
   }, 6500);
   function goZman(t) {
+    if ("chanuka" === t && chanKun(0)) return;
     const e = /shma/i.test(t)
       ? ["קש וברכותיה", "קריאת שמע"]
       : /tfila/i.test(t)
@@ -23851,6 +23900,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-12-01", "🕎", "קונטרס חנוכה", "ספר חדש בספרייה: קונטרס חנוכה. סדר הדלקת הנרות המלא, תפילת הבן איש חי לימי חנוכה והבקשה לכל יום, ליקוטי תפילות של מוהרנ\"ת מחולקות לשמונת הימים (לוחצים על היום והתפילה נפתחת – ובחנוכה הקטע של היום נפתח מעצמו), ודיבורים קצרים על חנוכה. נכנסים מהספרייה, מ\"ברכות בשלוף\" ← חנוכה, או מהחנוכיה שבמסך."],
       ["2026-12-01", "📲", "עדכון שבועי או כל עדכון מיד", "מהיום אתם בוחרים מתי תקפוץ ההודעה על גרסה חדשה: פעם בשבוע (עם כל מה שהתחדש), או על כל עדכון. עדכון חשוב – תיקון בטקסט של ספר או תפילה – יקפוץ מיד בכל מקרה. אפשר לשנות בהגדרות ← גרסה ועדכונים."],
       ["2026-11-30c", "🕎", "חנוכיה דולקת בחנוכה", "בימי החנוכה חנוכיה של זהב ויהלומים דולקת בפינת המסך – כל ערב נוסף בה נר. בזמן ההדלקה היא נפתחת בגדול, עם קישור לסדר ההדלקה והברכות, ומגיעה תזכורת להדלקה (בערב שבת – לפני הדלקת נרות שבת, במוצאי שבת – אחרי צאת השבת). החנוכיה דולקת גם בווידג'טים שבמסך הבית. אפשר להסתיר ליום אחד או לכבות בהגדרות. וגם: מ-40 יום לפני פורים – תזכורת יומית \"הצילני מקליפת המן עמלק\", עם המקור."],
       ["2026-11-30", "⚡", "כניסה ישירה בלי פתיח", "כשנכנסים מווידג'ט, מקיצור דרך במסך הבית, מהתראה (קריאת שמע, תפילת הדרך, סדר לימוד, יעדים) או מקישור – האפליקציה מדלגת על הפתיח ונפתחת ישר במקום הנכון, תוך שניות. כניסה רגילה מהאייקון – עם הפתיח כרגיל."],
