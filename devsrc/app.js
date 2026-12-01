@@ -32348,19 +32348,26 @@ function doGet(e){
     });
     return e.length ? e : VOLS.map((t, e) => e).filter((t) => $t[t] && "rn" === $t[t].cat);
   }
+  let wdgSeaTry = 0;
   function wdgQuotes() {
     if (!wdgCfg().quote) return [];
     const Z = s.get("seaOn", !0) ? seaList() : [],
       Zq = [];
     for (const z of Z.slice().sort(() => Math.random() - 0.5)) {
-      if (Zq.length >= 14) break;
+      if (Zq.length >= 20) break;
       String(z.t).replace(/[\u0591-\u05c7]/g, "").length <= 240 && Zq.push({ t: z.t, s: z.src || PRL.srcOf(z), id: z.id || "" });
     }
     const R0 = wdgQuotes0();
-    if (!Zq.length) return R0;
-    // מערבבים: דיבור של הזמן, דיבור רגיל, לסירוגין
+    if (!Zq.length) {
+      // יש עכשיו מועד, אבל הספרים עוד לא נטענו – מנסים שוב בעוד רגע, כדי שהווידג'ט יקבל את דיבורי המועד
+      try {
+        seaNow(0) && s.get("seaOn", !0) && (wdgSeaTry = (wdgSeaTry || 0) + 1) <= 4 && setTimeout(() => Jd(), 9e3 * wdgSeaTry);
+      } catch (t) {}
+      return R0;
+    }
+    // מערבבים: שני דיבורים של הזמן ואחריהם דיבור רגיל
     const Q = [];
-    for (let i = 0; Q.length < 30 && (i < Zq.length || i < R0.length); i++) (Zq[i] && Q.push(Zq[i]), R0[i] && Q.push(R0[i]));
+    for (let i = 0, j = 0; Q.length < 30 && (i < Zq.length || j < R0.length); ) (Zq[i] && Q.push(Zq[i++]), Zq[i] && Q.push(Zq[i++]), R0[j] ? Q.push(R0[j++]) : i >= Zq.length && j++);
     return (s.set("wdgQ", Q), Q);
   }
   function wdgQuotes0() {
