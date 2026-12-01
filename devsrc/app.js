@@ -1919,7 +1919,7 @@ function MAIN(t) {
       Yi && "reader" !== t && Ki(!1);
     } catch (t) {}
     Bt = { v: t, p: e };
-    "reader" === t && chanKunDay(e);
+    "reader" === t && (chanKunDay(e), iyHook(e));
     try {
       "reader" === t ? (br.rs = 0) : mr(t);
     } catch (t) {}
@@ -6403,6 +6403,7 @@ function MAIN(t) {
     (t) => {
       const e = t.target.closest && t.target.closest(".torln");
       if (!e) return;
+      if (t.target.closest(".iy-l")) return; // מצב עיון מטפל בעצמו
       if ((t.preventDefault(), t.stopPropagation(), e.dataset.lh)) {
         const [t, i, c] = e.dataset.lh.split(":");
         return void (c && y[c] ? Ye(c) : We(+t, +i));
@@ -14963,6 +14964,202 @@ function MAIN(t) {
     },
     !0,
   );
+  // 📚 ליקוטי מוהר"ן בעיון: לשוניות מקורות לכל תורה, סימון מקומות שיש עליהם ביאור, וקישורי מראי מקומות (data/iyun.json)
+  let IYX = null,
+    IYP = null;
+  function iyLoad() {
+    return (
+      IYP ||
+      (IYP = fetch("data/iyun.json")
+        .then((t) => t.json())
+        .then((t) => (IYX = t))
+        .catch(() => (IYX = {})))
+    );
+  }
+  function iyNorm(t) {
+    return String(t || "")
+      .replace(/[֑-ׇ]/g, "")
+      .replace(/[\s,.:;\-־]/g, " ")
+      .replace(/ +/g, " ")
+      .trim();
+  }
+  // יעד [מזהה חלק, מספר פרק מקורי] ← {si, ci, ch, vol}
+  function iyTgt(r) {
+    const S = window.__LZ && __LZ.sec[r[0]];
+    if (!S) return null;
+    const ch = (S._rc || S.c)[r[1]],
+      si = n.indexOf(S),
+      ci = S.c.indexOf(ch);
+    return ch && si >= 0 ? { S: S, si: si, ci: ci, ch: ch, vol: +String(S.g || "").slice(1) } : null;
+  }
+  function iyBlocks(it) {
+    return (it.n ? '<b class="iy-n">' + o(it.n) + "</b> " : "") + (Array.isArray(it.b) ? it.b : []).map((t) => ("p" === t[0] ? "<p>" + t[1] + "</p>" : "h" === t[0] || "ins" === t[0] ? '<div class="iy-h">' + t[1] + "</div>" : "")).join("");
+  }
+  // עוטף את המופע הראשון של w (בלי ניקוד ופיסוק) בתוך root
+  function iyWrap(root, w, cls, data) {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
+      map = [];
+    let str = "",
+      nd;
+    for (; (nd = tw.nextNode()); ) {
+      if (nd.parentNode.closest(".iy-pn,.iy-m,.iy-l,#iyBar")) continue;
+      const t = nd.nodeValue;
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if (/[֑-ׇ]/.test(c)) continue;
+        const d = /[\s,.:;\-־]/.test(c) ? " " : c;
+        (" " === d && (!str || str.endsWith(" "))) || ((str += d), map.push([nd, i]));
+      }
+    }
+    const k = str.indexOf(w);
+    if (k < 0) return null;
+    const a0 = map[k];
+    let b0 = map[k + w.length - 1];
+    if (b0[0] !== a0[0]) {
+      // חוצה תגית – מסמנים רק את החלק שבתוך הצומת הראשון
+      let j = k + w.length - 1;
+      for (; j > k && map[j][0] !== a0[0]; ) j--;
+      b0 = map[j];
+    }
+    let e = b0[1] + 1;
+    const T = b0[0].nodeValue;
+    for (; e < T.length && /[֑-ׇ]/.test(T[e]); ) e++;
+    try {
+      const R = document.createRange(),
+        sp = document.createElement("span");
+      (R.setStart(a0[0], a0[1]), R.setEnd(b0[0], e), (sp.className = cls), Object.assign(sp.dataset, data || {}), R.surroundContents(sp));
+      return sp;
+    } catch (t) {
+      return null;
+    }
+  }
+  function iyPanel(title, html, tgt, x) {
+    return (
+      '<div class="iy-pn"><div class="iy-ph">' + o(title) + '</div><div class="iy-pb">' + html + '</div><div class="iy-pf">' + (tgt ? '<button type="button" class="btn sm" data-iyo="' + tgt.si + "," + tgt.ci + '">פתיחה בספר</button>' : "") + (x || "") + '<button type="button" class="btn sm" data-iyx="1">סגירה</button></div></div>'
+    );
+  }
+  function iyBind(P) {
+    P &&
+      (a("[data-iyx]", P).forEach((t) => (t.onclick = () => P.remove())),
+      a("[data-iyo]", P).forEach(
+        (t) =>
+          (t.onclick = () => {
+            const e = t.dataset.iyo.split(",");
+            It("reader", { si: +e[0], ci: +e[1] });
+          }),
+      ));
+  }
+  function iyShow(anchor, where, title, r, pick, extra) {
+    const T = iyTgt(r);
+    if (!T) return void st("הספר עוד לא זמין", 2500);
+    a(".iy-pn", l("#reader")).forEach((t) => t.remove());
+    st("טוען…", 900);
+    __LZ.ensure([T.vol]).then(
+      () => {
+        const its = (T.ch.i || []).filter((t) => Array.isArray(t.b)),
+          sel = pick ? pick(T.ch.i || []) : its;
+        anchor.insertAdjacentHTML(where, iyPanel(title, sel.map(iyBlocks).join("") || "<p>אין כאן טקסט.</p>", T, extra));
+        const P = "afterend" === where ? anchor.nextElementSibling : l(".iy-pn", l("#reader"));
+        (iyBind(P), P && P.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+      },
+      () => st("לא הצלחתי לטעון את הספר", 3e3),
+    );
+  }
+  // ביאור על מקום מסוים / פסוק – נפתח בחלונית תחתונה מעל הטקסט, בלי לעזוב את התורה
+  function iySheet(title, r, pick) {
+    const T = iyTgt(r);
+    if (!T) return void st("הספר עוד לא זמין", 2500);
+    st("טוען…", 900);
+    __LZ.ensure([T.vol]).then(
+      () => {
+        const sel = pick(T.ch.i || []),
+          w = Ut("<h3>" + o(title) + '</h3><div class="iy-sh">' + (sel.map(iyBlocks).join("") || "<p>אין כאן טקסט.</p>") + '</div><div class="row2" style="margin-top:12px"><button class="btn pri" id="iyGo">פתיחה בספר</button><button class="btn" id="iyCl">סגירה</button></div>');
+        ((l("#iyGo", w).onclick = () => (Wt(), It("reader", { si: T.si, ci: T.ci }))), (l("#iyCl", w).onclick = () => Wt()));
+      },
+      () => st("לא הצלחתי לטעון את הספר", 3e3),
+    );
+  }
+  function iyApply(e) {
+    const R = l("#reader");
+    if (!R || !e || null == e.si || !n[e.si] || "V0" !== n[e.si].g || Bt.p !== e || !IYX) return;
+    const S = n[e.si],
+      key = S.id + ":" + (S._rc || S.c).indexOf(S.c[e.ci]),
+      X = IYX[key];
+    if (!X) return;
+    const on = !!s.get("iyunOn", !1);
+    let B = l("#iyBar", R);
+    if (!B) {
+      ((B = document.createElement("div")), (B.id = "iyBar"), R.insertBefore(B, R.firstChild));
+    }
+    if (B.dataset.k === key + on) return;
+    B.dataset.k = key + on;
+    B.innerHTML =
+      '<button type="button" class="iy-tg' + (on ? " on" : "") + '" id="iyTg">' + IC("book") + (on ? "בעיון ✓" : "לימוד בעיון") + "</button>" + (on ? X.tabs.map((t, i) => '<button type="button" class="iy-tb" data-i="' + i + '">' + o(t.t) + (t.list ? "<i>" + t.list.length + "</i>" : "") + "</button>").join("") : "");
+    l("#iyTg", B).onclick = () => {
+      (s.set("iyunOn", !on), on && (a(".iy-pn", R).forEach((t) => t.remove()), a(".iy-m,.iy-l", R).forEach((t) => t.replaceWith(...t.childNodes))), iyApply(e));
+    };
+    a(".iy-tb", B).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const t = X.tabs[+b.dataset.i],
+            was = b.classList.contains("on");
+          (a(".iy-tb", B).forEach((t) => t.classList.remove("on")), a(".iy-pn", R).forEach((t) => t.remove()));
+          if (was) return;
+          b.classList.add("on");
+          if (t.list) {
+            B.insertAdjacentHTML(
+              "afterend",
+              iyPanel(
+                t.t + " על התורה הזו",
+                t.list
+                  .map((r) => {
+                    const g = iyTgt(r);
+                    return g ? '<button type="button" class="iy-go" data-iyo="' + g.si + "," + g.ci + '">' + o(r[2]) + " ‹</button>" : "";
+                  })
+                  .join(""),
+              ),
+            );
+            iyBind(B.nextElementSibling);
+          } else iyShow(B, "afterend", t.t, t.r);
+        }),
+    );
+    if (!on) return;
+    const tab = (k) => X.tabs.find((t) => t.k === k),
+      items = a(".item", R),
+      wrap = (w, cls, d) => {
+        for (const I of items) {
+          const sp = iyWrap(I, w, cls, d);
+          if (sp) return sp;
+        }
+        return null;
+      };
+    X.marks.forEach((m, i) => wrap(m.w, "iy-m", { m: i }));
+    X.links.forEach((L, i) => wrap(L.w, "iy-l" + (L.u ? " ext" : ""), { l: i }));
+    // לחיצה נתפסת לפני שאר המאזינים של הדף (מראי המקומות כבר מקושרים לפרק שלם)
+    R._iy && R.removeEventListener("click", R._iy, !0);
+    R._iy = (ev) => {
+      const sp = ev.target.closest && ev.target.closest(".iy-m,.iy-l");
+      if (!sp || !R.contains(sp)) return;
+      (ev.preventDefault(), ev.stopImmediatePropagation());
+      const at = sp.closest("p") || sp.closest(".item") || sp;
+      if (null != sp.dataset.m) {
+        const m = X.marks[+sp.dataset.m],
+          t = tab(m.k);
+        return void (t && iySheet(t.t + " · על המקום הזה", t.r, (I) => [I[m.ii]].filter(Boolean)));
+      }
+      const L = X.links[+sp.dataset.l];
+      if (L.u) return void (NAT.on ? NAT.openUrl(L.u) : window.open(L.u, "_blank"));
+      iySheet(L.t, L.in, (I) => (L.in[2] < 0 ? I.slice(0, 6) : I.slice(Math.max(0, L.in[2] - 1), L.in[2] + 2)));
+    };
+    R.addEventListener("click", R._iy, !0);
+  }
+  function iyHook(e) {
+    try {
+      if (!e || null == e.si || !n[e.si] || "V0" !== n[e.si].g) return;
+      iyLoad().then(() => [350, 1200, 2600].forEach((t) => setTimeout(() => iyApply(e), t)));
+    } catch (t) {}
+  }
+  window.__iy = { apply: iyApply, hook: iyHook };
   // 📖 קונטרס חנוכה (ספר V36): ci – מספר הפרק; בלי ci – רשימת הפרקים
   function chanKun(ci) {
     const si = n.findIndex((t) => "V36" === t.g);
