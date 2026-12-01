@@ -24700,31 +24700,37 @@ function doGet(e){
     const M = L.filter((t) => t.mine);
     return M.length && Math.random() < 0.4 ? M[Math.floor(Math.random() * M.length)] : L[Math.floor(Math.random() * L.length)];
   }
-  function prlTick() {
+  // הפס רץ ברצף: מיד כשסוף הדיבור נכנס למסך – הדיבור הבא כבר מתחיל אחריו, בלי רגע ריק.
+  // prlTick() – התחלה מחדש (מנקה את הפס); prlTick(1) – הוספת הדיבור הבא בשרשרת
+  function prlTick(chain) {
     const el = l("#prlTick"),
       c = PRL.cfg();
     if (!el) return;
+    clearTimeout(prlT);
     if (!c.on) return void ((el.innerHTML = ""), (el.style.display = "none"));
     const p = prlPick();
     if (!p) return void (el.style.display = "none");
-    prlCur = p;
+    el.style.display = "";
+    let wn = l(".prl-win", el);
+    (chain && wn) || ((el.innerHTML = '<span class="prl-ic"><i class="prl-gem"></i><b class="prl-sp s1">✦</b><b class="prl-sp s2">✧</b></span><div class="prl-win"></div>'), (wn = l(".prl-win", el)));
     const txt = String(p.t).replace(/\s+/g, " ").trim(),
       src = PRL.srcOf(p),
-      dur = Math.max(9, Math.round((txt.length + src.length) / [0, 7, 10, 14][c.sp || 2]));
-    ((el.style.display = ""),
-      (el.innerHTML = '<span class="prl-ic"><i class="prl-gem"></i><b class="prl-sp s1">✦</b><b class="prl-sp s2">✧</b></span><div class="prl-win"><div class="prl-run" style="animation-duration:' + dur + 's"><b>' + o(txt) + "</b>" + (p.id && y[p.id] ? "<small> (למקור – לחצו כאן)</small>" : src ? '<small> · ' + o(src) + "</small>" : "") + "</div></div>"));
-    const r = l(".prl-run", el),
-      wn = l(".prl-win", el);
-    // מתחיל מיד מקצה המסך: הטקסט נכנס משמאל ונע ימינה (ראש המשפט ראשון)
+      r = document.createElement("div");
+    ((r.className = "prl-run"), (r._p = p), (r.innerHTML = "<b>" + o(txt) + "</b>" + (p.id && y[p.id] ? "<small> (למקור – לחצו כאן)</small>" : src ? "<small> · " + o(src) + "</small>" : "")), (r.style.animationPlayState = "paused"), wn.appendChild(r));
+    prlCur = p;
+    // מתחיל מקצה המסך: הטקסט נכנס משמאל ונע ימינה (ראש המשפט ראשון)
+    let next = 9e3;
     try {
-      if (!wn.clientWidth) return void (clearTimeout(prlT), (prlT = setTimeout(prlTick, 2500)));
+      if (!wn.clientWidth) return void (r.remove(), (prlT = setTimeout(() => prlTick(chain), 2500)));
       const W = wn.clientWidth || 300,
-        RW = r.scrollWidth || 600;
-      (r.style.setProperty("--a", -RW + "px"), r.style.setProperty("--b", W + "px"), (r.style.animationDuration = Math.max(6, (W + RW) / [0, 45, 65, 90][c.sp || 2]).toFixed(1) + "s"));
+        RW = r.scrollWidth || 600,
+        V = [0, 45, 65, 90][c.sp || 2];
+      (r.style.setProperty("--a", -RW + "px"), r.style.setProperty("--b", W + "px"), (r.style.animationDuration = Math.max(6, (W + RW) / V).toFixed(1) + "s"));
+      // הדיבור הבא יוצא לדרך כשסוף הדיבור הזה כבר בתוך המסך, ברווח קטן אחריו
+      next = Math.max(2500, ((RW + 46) / ((W + RW) / Math.max(6, (W + RW) / V))) * 1e3);
     } catch (t) {}
-    r.addEventListener("animationend", () => {
-      (clearTimeout(prlT), (prlT = setTimeout(prlTick, 1200)));
-    });
+    ((r.style.animationPlayState = ""), r.addEventListener("animationend", () => r.remove()));
+    prlT = setTimeout(() => prlTick(1), next);
   }
   function prlHome() {
     const el = l("#prlTick");
@@ -24733,11 +24739,28 @@ function doGet(e){
       el._b = 1;
       let lp = null,
         long = !1;
-      (el.addEventListener("pointerdown", () => ((long = !1), (lp = setTimeout(() => ((long = !0), prlCur && prlCard(prlCur)), 550)))),
+      (el.addEventListener("pointerdown", (e) => {
+        const q = (e.target.closest && e.target.closest(".prl-run") && e.target.closest(".prl-run")._p) || prlCur;
+        ((long = !1), (lp = setTimeout(() => ((long = !0), q && prlCard(q)), 550)));
+      }),
         ["pointerup", "pointerleave", "pointercancel"].forEach((e) => el.addEventListener(e, () => clearTimeout(lp))),
-        (el.onclick = () => {
-          if (long || !prlCur) return;
-          prlCur.id && y[prlCur.id] ? prlGo(prlCur) : prlCard(prlCur);
+        (el.onclick = (e) => {
+          // הדיבור שנלחץ בפועל (כשרצים שניים יחד); אחרת – זה שתופס עכשיו את רוב הפס
+          let q = e.target.closest && e.target.closest(".prl-run") && e.target.closest(".prl-run")._p;
+          if (!q) {
+            const wr = l(".prl-win", el),
+              R = wr ? wr.getBoundingClientRect() : null;
+            let best = 0;
+            R &&
+              a(".prl-run", el).forEach((x) => {
+                const b = x.getBoundingClientRect(),
+                  ov = Math.min(b.right, R.right) - Math.max(b.left, R.left);
+                ov > best && ((best = ov), (q = x._p));
+              });
+          }
+          q = q || prlCur;
+          if (long || !q) return;
+          q.id && y[q.id] ? prlGo(q) : prlCard(q);
         }));
     }
     PRL.cfg().on && PRL.load().then(() => (clearTimeout(prlT), prlTick()));
