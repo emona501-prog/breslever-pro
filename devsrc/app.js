@@ -14927,6 +14927,15 @@ function MAIN(t) {
   }
   // סיום בדיקת החנוכה במכשיר המנהל (פעם אחת) – החנוכיה תידלק בזמנה
   s.get("chanTestEnd59", 0) || (s.set("chanTestEnd59", 1), s.get("chanTest", "") && s.set("chanTest", ""));
+  // בועה קבועה שמזכירה למנהל שמצב הבדיקה פועל
+  function moedPill() {
+    let P = document.getElementById("moedPill");
+    const k = moedOff() ? s.get("moedTest", null) : null;
+    if (!k) return void (P && P.remove());
+    P || ((P = document.createElement("button")), (P.id = "moedPill"), (P.type = "button"), document.body.appendChild(P), (P.onclick = () => (moedSet(0), moedPill(), chanTick(), Jd(), st("הבדיקה הסתיימה", 2500))));
+    P.textContent = "מצב בדיקה: " + (k.lbl || "") + " · לסיום לחצו";
+  }
+  setTimeout(moedPill, 3e3);
   window.__chanKun = chanKun;
   window.__chan = { wdg: chanWdg, now: chanNow, open: chanOpen, tick: chanTick, lt: chanLt };
   (setTimeout(chanTick, 2500), setInterval(chanTick, 6e4), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(chanTick, 1200)));
@@ -21434,9 +21443,63 @@ function doGet(e){
         "52,53,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,122,24,25,0,26,127,129,31,132,34,35,36,37,38,39,40,41,142,44,45,46,47,48,49,50,151",
       ],
     };
-  function xs(t) {
+  function xs0(t) {
     const e = hs(t);
     return Po(new Date(e.y, e.m - 1, e.d, 12));
+  }
+  // 🧪 בדיקת מועדים – רק במכשיר המנהל: התאריך העברי "זז" ליום שנבחר, וזמני היום נשארים של היום האמיתי
+  var moedD = null;
+  function moedOff() {
+    if (null == moedD)
+      try {
+        const k = s.get("moedTest", null);
+        moedD = k && k.D && s.get("ghTok", "") ? +k.D || 0 : 0;
+      } catch (t) {
+        moedD = 0;
+      }
+    return moedD;
+  }
+  function moedSet(D, lbl) {
+    (D ? s.set("moedTest", { D: D, lbl: lbl || "", t: Date.now() }) : s.set("moedTest", null), (moedD = null));
+  }
+  var MOED_T = [
+    ["חנוכה – נר ראשון", "Kislev", 24],
+    ["הילולת מוהרנ\"ת – י׳ בטבת", "Tevet", 10],
+    ["ט״ו בשבט", "Shevat", 15],
+    ["40 יום לפני פורים", "P", -40],
+    ["פורים", "P", 0],
+    ["ערב פסח", "Nisan", 14],
+    ["פסח", "Nisan", 15],
+    ["ספירת העומר – יום ראשון", "Nisan", 16],
+    ["פסח שני", "Iyar", 14],
+    ["ל״ג בעומר", "Iyar", 18],
+    ["שבועות", "Sivan", 6],
+    ["י״ז בתמוז", "Tamuz", 17],
+    ["תשעה באב", "Av", 9],
+    ["ט״ו באב", "Av", 15],
+    ["ראש חודש אלול", "Elul", 1],
+    ["ערב ראש השנה", "Elul", 29],
+    ["ראש השנה", "Tishri", 1],
+    ["יום הכיפורים", "Tishri", 10],
+    ["סוכות", "Tishri", 15],
+    ["הילולת רבנו – י״ח בתשרי", "Tishri", 18],
+    ["הושענא רבה", "Tishri", 21],
+    ["שמחת תורה", "Tishri", 22],
+  ];
+  // כמה ימים מהיום האמיתי עד המועד הקרוב
+  function moedFind(i) {
+    const M = MOED_T[i];
+    if (!M) return 0;
+    for (let d = 1; d <= 400; d++) {
+      const h = xs0(d);
+      if (!h) continue;
+      if ("P" === M[1] ? ("Adar" === h.mon || "Adar II" === h.mon) && 14 === h.day : h.mon === M[1] && h.day === M[2]) return d + ("P" === M[1] ? M[2] : 0);
+    }
+    return 0;
+  }
+  window.__moed = { set: moedSet, find: moedFind, off: moedOff, list: MOED_T };
+  function xs(t) {
+    return xs0((t || 0) + moedOff());
   }
   function Cs(t) {
     const e = hs(t);
@@ -21487,16 +21550,6 @@ function doGet(e){
       const i = xs(t - e + 1);
       if (i && "Kislev" === i.mon && 25 === i.day) return e + 1;
     }
-    // 🧪 בדיקת חנוכה – רק במכשיר של המנהל: "חנוכה" מתחיל ביום שנבחר, עד שחנוכה האמיתי מגיע
-    try {
-      const k = s.get("chanTest", "");
-      if (k && s.get("ghTok", "")) {
-        const a = k.split("-").map(Number),
-          g = hs(0),
-          n = Math.round((Date.UTC(g.y, g.m - 1, g.d) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5) + t + 1;
-        if (n >= 1 && n <= 8) return n;
-      }
-    } catch (t) {}
     return 0;
   }
   function Ts(t) {
@@ -30028,12 +30081,12 @@ function doGet(e){
             "></label>",
         )),
         (r += n(
-          "🕎 קישוטי חג ומועד",
+          "קישוטי חג ומועד",
           '<label class="sw"><span>חנוכיה דולקת בחנוכה, ספירה לאחור לפורים<br><small style="color:var(--muted)">בחנוכה – חנוכיה דולקת בפינת המסך, ובזמן ההדלקה היא נפתחת בגדול. מ-40 יום לפני פורים – תזכורת יומית.</small></span><input type="checkbox" id="setMoed"' +
             (!1 !== s.get("moedFx", !0) ? " checked" : "") +
             "></label>" +
             (s.get("ghTok", "")
-              ? '<div id="chanTestBox" style="margin-top:10px;padding:10px;border:1.5px dashed var(--gold,#c9a54a);border-radius:12px"><b>🧪 בדיקת חנוכה – רק במכשיר הזה</b><div id="chanTestSt" style="font-size:13px;color:var(--ink2);margin:4px 0 8px"></div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn sm" type="button" data-ct="start">▶️ התחל (הערב נר ראשון)</button><button class="btn sm" type="button" data-ct="next">⏭ הנר הבא</button><button class="btn sm" type="button" data-ct="big">🕎 הצג בגדול</button><button class="btn sm" type="button" data-ct="ntf">🔔 התראת ניסיון בעוד דקה</button><button class="btn sm" type="button" data-ct="stop">⏹ סיום הבדיקה</button></div></div>'
+              ? '<div id="chanTestBox" style="margin-top:10px;padding:10px;border:1.5px dashed var(--gold,#c9a54a);border-radius:12px"><b>בדיקת מועדים – רק במכשיר הזה</b><div class="sh-sub" style="margin:2px 0 6px">בוחרים מועד, והאפליקציה במכשיר הזה מתנהגת כאילו הגיע: קישוטים, דיבורים, ווידג\'טים והתראות. זמני היום נשארים של היום.</div><div id="chanTestSt" style="font-size:13px;color:var(--ink2);margin:4px 0 8px"></div><select id="moedSel" style="width:100%;margin-bottom:8px">' + MOED_T.map((t, i) => '<option value="' + i + '">' + o(t[0]) + "</option>").join("") + '</select><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn sm" type="button" data-ct="start">התחל בדיקה</button><button class="btn sm" type="button" data-ct="prev">יום אחורה</button><button class="btn sm" type="button" data-ct="next">יום קדימה</button><button class="btn sm" type="button" data-ct="big">הצג חנוכיה בגדול</button><button class="btn sm" type="button" data-ct="ntf">התראת ניסיון בעוד דקה</button><button class="btn sm" type="button" data-ct="stop">סיום הבדיקה</button></div></div>'
               : ""),
         )),
         (r += n(
@@ -30273,16 +30326,17 @@ function doGet(e){
       {
         const CB = l("#chanTestBox");
         if (CB) {
-          const iso = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(),
-            show = () => {
-              const k = s.get("chanTest", ""),
+          const show = () => {
+              const k = s.get("moedTest", null),
+                h = xs(0),
+                S = seaNow(0),
                 c = chanNow();
-              l("#chanTestSt").textContent = k ? "הבדיקה פועלת" + (c ? " · עכשיו דולקים " + c.n + " נרות" : " · החנוכיה תידלק בזמן ההדלקה הערב") + ". רק אתה רואה את זה. הלוח וזמני היום במכשיר הזה יציגו חנוכה עד סיום הבדיקה." : "הבדיקה כבויה.";
+              l("#chanTestSt").textContent = k && k.D ? "הבדיקה פועלת: " + (k.lbl || "") + " · התאריך במכשיר הזה: " + (h ? Ro(h).replace("|", " ") : "") + (S ? " · עונה: " + S.lbl : "") + (c ? " · דולקים " + c.n + " נרות" : "") + ". רק אתה רואה את זה." : "הבדיקה כבויה.";
             },
             after = () => {
               (s.set("chanHide", ""), s.set("chanBig", ""));
               try {
-                (chanTick(), window.__natRem && window.__natRem("zmRem"), Jd());
+                (moedPill(), chanTick(), window.__natRem && window.__natRem("zmRem"), Jd(), prlTick());
               } catch (t) {}
               show();
             };
@@ -30291,14 +30345,17 @@ function doGet(e){
             (b) =>
               (b.onclick = () => {
                 const w = b.dataset.ct;
-                if ("start" === w) (s.set("chanTest", iso(new Date())), after(), st("🧪 הבדיקה התחילה – הערב נר ראשון", 3e3));
-                else if ("stop" === w) (s.set("chanTest", ""), after(), st("הבדיקה הסתיימה", 2500));
-                else if ("next" === w) {
-                  const k = s.get("chanTest", "");
-                  if (!k) return void st("קודם לוחצים על התחל", 2500);
-                  const p0 = k.split("-").map(Number),
-                    d = new Date(p0[0], p0[1] - 1, p0[2] - 1);
-                  (s.set("chanTest", iso(d)), after());
+                if ("start" === w) {
+                  const i = +l("#moedSel").value,
+                    D = moedFind(i);
+                  if (!D) return void st("לא מצאתי את המועד בלוח", 2500);
+                  (moedSet(D, MOED_T[i][0]), after(), st("הבדיקה התחילה: " + MOED_T[i][0], 3e3));
+                }
+                else if ("stop" === w) (moedSet(0), after(), st("הבדיקה הסתיימה", 2500));
+                else if ("next" === w || "prev" === w) {
+                  const k = s.get("moedTest", null);
+                  if (!k || !k.D) return void st("קודם לוחצים על התחל בדיקה", 2500);
+                  (moedSet(k.D + ("next" === w ? 1 : -1) || 1, k.lbl), after());
                 } else if ("big" === w) {
                   const c = chanNow();
                   c ? chanOpen({ n: c.n, big: !0 }) : st("אין כרגע נרות דולקים – לוחצים התחל, או מחכים לזמן ההדלקה", 3500);
