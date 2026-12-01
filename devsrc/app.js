@@ -24566,6 +24566,7 @@ function doGet(e){
     },
   };
   window.__PRL = PRL;
+  window.__prlLong = () => prlLong();
   // ===== 🗓️ דיבורים לפי הזמן: לקראת חג / מועד / צום / אלול – הדיבורים הרצים והווידג'ט מביאים דיבורים על הזמן =====
   const SEA_V = [41, 3, 11, 45];
   // משפטים שאינם דיבור של חיזוק: כותרות, סימנים, תאריכי שנים, סיפורי "שמעתי"
@@ -24612,7 +24613,7 @@ function doGet(e){
         // משפט קצר שמזכיר את הזמן (בין נקודה / נקודתיים)
         raw.split(/(?<=[:.])\s+/).forEach((seg) => {
           const p = seg.replace(/[֑-ׇ]/g, "").trim();
-          if (p.length < 40 || p.length > 240 || !S.re.test(p) || SEA_BAD.test(p)) return;
+          if (p.length < 40 || p.length > 440 || !S.re.test(p) || SEA_BAD.test(p)) return;
           const kk = p.slice(0, 40);
           seen.has(kk) || (seen.add(kk), out.push({ t: seg.replace(/\s*\(([^)]*)\)/g, (m0, q) => (/^ו?עיי?[ןנ]/.test(q.replace(/[\u0591-\u05C7]/g, "").trim()) ? "" : m0)).trim(), id: x.id, src: "", sea: S.lbl }));
         });
@@ -24631,7 +24632,7 @@ function doGet(e){
           const x = y[s0.id];
           if (!x || !x.it || !x.it.b) return;
           const raw = x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
-            cut = raw.length > 230 ? raw.slice(0, raw.lastIndexOf(" ", 225)) + "…" : raw;
+            cut = raw.length > 430 ? raw.slice(0, raw.lastIndexOf(" ", 425)) + "…" : raw;
           cut && out.push({ t: "🕯️ היום הילולת " + m(g(String(Xo(id)))) + " – " + cut, id: s0.id, src: s0.l, sea: "הילולה" });
         });
       });
@@ -24653,6 +24654,29 @@ function doGet(e){
 
   let prlCur = null,
     prlT = null;
+  // 📜 קטעים ארוכים יותר (5–6 שורות): אות שלמה ומובנת מספרי העצות – רצה בפס מדי פעם
+  // הפס גלוי לכולם במסך הבית – בלי נושאים שאינם מתאימים לו (צניעות, מחלות, מחלוקת, עונשים)
+  const PRL_NO = /נדה|דמים|זרע|קרי |קרי,|קרי\.|ניאוף|נואף|נאוף|זנות|זונה|משגל|תאו|עריות|הברית|ברית |טמא|טומא|מיתה|מיתת|המת |מתים|הרוג|רציח|חולא|חולה|מחלה|חלאת|כפיר|אפיקור|מומר|רשע|שונא|מחלק|מריב|בזיו|מבז|חרפ|ביש|בוש|גיהנ|עונש|יסור|צרה|צרות|עבודה זרה|עכו"ם|גוי|נכרי|אשה|אשת|נשים|בתולה|הריון|מעבר|לידה|יולדת/;
+  let prlLongC = null;
+  function prlLong() {
+    if (prlLongC && prlLongC.length) return prlLongC;
+    const out = [];
+    try {
+      const H = PRL.hide();
+      for (const x of h) {
+        const v = +String(x.s.g || "").slice(1);
+        if (3 === v || !SEA_V.includes(v) || x.s.dup || !x.it || !x.it.b) continue;
+        const P = x.it.b.filter((t) => "p" === t[0]);
+        if (1 !== P.length) continue;
+        const raw = String(P[0][1]).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
+          pl = raw.replace(/[\u0591-\u05C7]/g, "");
+        if (pl.length < 200 || pl.length > 440 || SEA_BAD.test(pl) || PRL_NO.test(pl) || !/[.:!]$/.test(pl) || H[PRL.key(raw)]) continue;
+        out.push({ t: raw.replace(/\s*\(([^)]*)\)/g, (m0, q) => (/^ו?עיי?[ןנ]/.test(q.replace(/[\u0591-\u05C7]/g, "").trim()) ? "" : m0)).trim(), id: x.id, src: "" });
+        if (out.length > 400) break;
+      }
+    } catch (t) {}
+    return (prlLongC = out);
+  }
   function prlPick() {
     // 🗓️ קודם – דיבור לפי הזמן (חג / מועד / הילולה), בערך פעם בשתיים
     if (s.get("seaOn", !0)) {
@@ -24667,6 +24691,11 @@ function doGet(e){
     }
     const L = PRL.list();
     if (!L.length) return null;
+    // מדי פעם (בערך אחד מחמישה) – קטע ארוך יותר
+    if ("mine" !== PRL.cfg().src && Math.random() < 0.2) {
+      const G = prlLong();
+      if (G.length) return G[Math.floor(Math.random() * G.length)];
+    }
     // הדיבורים שלי מופיעים יותר
     const M = L.filter((t) => t.mine);
     return M.length && Math.random() < 0.4 ? M[Math.floor(Math.random() * M.length)] : L[Math.floor(Math.random() * L.length)];
@@ -24683,7 +24712,7 @@ function doGet(e){
       src = PRL.srcOf(p),
       dur = Math.max(9, Math.round((txt.length + src.length) / [0, 7, 10, 14][c.sp || 2]));
     ((el.style.display = ""),
-      (el.innerHTML = '<span class="prl-ic"><i class="prl-gem"></i><b class="prl-sp s1">✦</b><b class="prl-sp s2">✧</b></span><div class="prl-win"><div class="prl-run" style="animation-duration:' + dur + 's"><b>' + o(txt) + "</b>" + (src ? '<small> · ' + o(src) + "</small>" : "") + "</div></div>"));
+      (el.innerHTML = '<span class="prl-ic"><i class="prl-gem"></i><b class="prl-sp s1">✦</b><b class="prl-sp s2">✧</b></span><div class="prl-win"><div class="prl-run" style="animation-duration:' + dur + 's"><b>' + o(txt) + "</b>" + (p.id && y[p.id] ? "<small> (למקור – לחצו כאן)</small>" : src ? '<small> · ' + o(src) + "</small>" : "") + "</div></div>"));
     const r = l(".prl-run", el),
       wn = l(".prl-win", el);
     // מתחיל מיד מקצה המסך: הטקסט נכנס משמאל ונע ימינה (ראש המשפט ראשון)
