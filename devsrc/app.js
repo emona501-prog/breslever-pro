@@ -14618,13 +14618,15 @@ function MAIN(t) {
     const P = document.createElement("button");
     ((P.id = "updPill"), (P.type = "button"), (P.textContent = "⬇ מוריד עדכון… 0%"), document.body.appendChild(P));
     P.onclick = () => st("העדכון יורד ברקע – אפשר להמשיך כרגיל. כשיסיים, ההתקנה תיפתח.", 3500);
+    // מסמנים מיד שיש עדכון בדרך – כדי שניקוי קבצי העדכון הישנים לא ימחק את הקובץ באמצע ההורדה
+    ((window.__updBusy = !0), s.set("updPending", t.v));
     let L1 = null,
       L2 = null;
     const done = () => {
         try {
           (L1 && L1.remove(), L2 && L2.remove());
         } catch (t) {}
-        P.remove();
+        (P.remove(), (window.__updBusy = !1));
       },
       classic = async (path) => {
         const r = await U.install({ path });
@@ -14647,7 +14649,13 @@ function MAIN(t) {
       });
     } catch (t) {}
     try {
-      const i = await U.download({ url: t.url, version: t.v });
+      let i;
+      try {
+        i = await U.download({ url: t.url, version: t.v });
+      } catch (e) {
+        // ניסיון שני אוטומטי לפני שמוותרים
+        ((P.textContent = "⬇ מנסה שוב… 0%"), (i = await U.download({ url: t.url, version: t.v })));
+      }
       ((P.textContent = "📲 מתקין…"), s.set("updPending", t.v));
       // 🤫 התקנה שקטה – בינתיים רק במכשיר המנהל, לבדיקה
       if (s.get("ghTok", "") && !1 !== s.get("updQuiet", !0)) {
@@ -14656,18 +14664,29 @@ function MAIN(t) {
           L2 = await U.addListener("installResult", (r) => {
             got = !0;
             const k = r ? r.status : -999;
-            0 === k || -1 === k ? done() : (s.set("updErr", { t: Date.now(), v: t.v, e: "quiet " + k + " " + ((r && r.msg) || "") }), classic(i.path).catch(() => (done(), NAT.openUrl(t.url))));
+            0 === k || -1 === k ? done() : (s.set("updErr", { t: Date.now(), v: t.v, e: "quiet " + k + " " + ((r && r.msg) || "") }), classic(i.path).catch((e) => (done(), updFail(U, t, e))));
           });
         } catch (t) {}
         const r = await U.install({ path: i.path, quiet: !0 });
         if (r && r.needPermission) return void (await classic(i.path));
-        if (r && r.quiet) return (st("📲 העדכון מותקן… האפליקציה תיסגר לרגע – פתחו אותה שוב מההודעה", 6e3), void setTimeout(() => got || classic(i.path).catch(() => (done(), NAT.openUrl(t.url))), 3e4));
+        if (r && r.quiet) return (st("📲 העדכון מותקן… האפליקציה תיסגר לרגע – פתחו אותה שוב מההודעה", 6e3), void setTimeout(() => got || classic(i.path).catch((e) => (done(), updFail(U, t, e))), 3e4));
         return void done();
       }
       await classic(i.path);
     } catch (e) {
-      (done(), s.set("updErr", { t: Date.now(), v: t.v, e: String((e && e.message) || e).slice(0, 160) }), st("ההורדה בתוך האפליקציה נכשלה – פותח בדפדפן (" + String((e && e.message) || e).slice(0, 60) + ")", 6e3), NAT.openUrl(t.url));
+      (done(), updFail(U, t, e));
     }
+  }
+  // העדכון בתוך האפליקציה לא הצליח: לא פותחים דפדפן לבד – מציגים את הסיבה, ונותנים לנסות שוב
+  function updFail(U, t, e) {
+    const m = String((e && e.message) || e || "").slice(0, 160);
+    s.set("updErr", { t: Date.now(), v: t.v, e: m });
+    const w = Ut(
+      '<h3>העדכון לא הושלם</h3><div class="sh-sub">ההורדה בתוך האפליקציה לא הצליחה הפעם. בדקו שיש אינטרנט ונסו שוב.</div>' +
+        (m ? '<div class="sh-sub" style="direction:ltr;text-align:left;font-size:12px;opacity:.75;word-break:break-word">' + o(m) + "</div>" : "") +
+        '<div class="row2" style="margin-top:12px"><button class="btn pri" id="ufRe">🔄 לנסות שוב</button><button class="btn" id="ufX">אחר כך</button></div><div style="text-align:center;margin-top:10px"><button class="btn sm" id="ufWeb">הורדה דרך הדפדפן</button></div>',
+    );
+    ((l("#ufRe", w).onclick = () => (Wt(), setTimeout(() => updBg(U, t), 300))), (l("#ufX", w).onclick = () => Wt()), (l("#ufWeb", w).onclick = () => (Wt(), NAT.openUrl(t.url))));
   }
   window.__updBg = updBg;
   setTimeout(updModeAsk, 7e3);
@@ -14844,7 +14863,7 @@ function MAIN(t) {
       CH_ORD[c0.n] +
       ' שֶׁל חֲנֻכָּה</div><div class="chan-sub">' +
       (c0.big ? "זמן הדלקת נר חנוכה" : "חנוכה שמח!") +
-      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanKunB">🕎 קונטרס חנוכה – תפילות ודיבורים</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
+      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanKunB">קונטרס חנוכה – תפילות ודיבורים</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
     document.body.appendChild(o);
     o.querySelector("#chanX").onclick = chanClose;
     o.querySelector("#chanGo").onclick = () => (chanClose(), goZman("chanuka"));
@@ -15478,13 +15497,13 @@ function MAIN(t) {
       ["ברכות התורה", "", ["49:ברכות התורה"]],
       ["קריאת שמע שעל המיטה – המפיל", "", ["49:קריאת שמע שעל המיטה"]],
     ]],
-    ["🕎", "חנוכה", "קונטרס חנוכה – הדלקה, תפילות ודיבורים", [
+    ['<img class="ch-ic" src="chan_ic.webp" alt="">', "חנוכה", "קונטרס חנוכה – הדלקה, תפילות ודיבורים", [
       ["סדר הדלקת נרות חנוכה", "ברכות, הנרות הללו, מעוז צור, ויהי נועם ויושב בסתר", ["36:סדר הדלקת נרות חנכה"]],
       ["תפילת הבן איש חי לימי חנוכה", "", ["36:תפלת הבן איש חי לימי חנכה"]],
       ["בקשה לכל יום מימי חנוכה", "אחר חצות לילה ואחר תפילת שחרית", ["36:בקשה לכל יום מימי חנכה"]],
       ["ליקוטי תפילות לשמונת ימי חנוכה", "קטע לכל יום – לוחצים על היום והתפילה נפתחת", ["36:לקוטי תפלות לשמונת ימי חנכה"]],
       ["דיבורים קצרים על חנוכה", "מליקוטי עצות ומהעצות המבוארות", ["36:דבורים קצרים על חנכה"]],
-    ]],
+    ], 1],
   ];
   function brcRes(sp) {
     const [v, ch, ns] = sp.split(":"),
@@ -15548,6 +15567,11 @@ function MAIN(t) {
         });
         L.innerHTML = rows.join("") || '<div class="sh-sub">לא נמצאה ברכה כזאת. נסו מילה אחרת – או שאלו את העוזר "מה מברכים על…".</div>';
         a(".brc-b", L).forEach((b) => (b.onclick = () => open(b)));
+        // קטגוריה שנפתחת ישר על הנוסח הראשון (חנוכה: סדר ההדלקה), והשאר סגורים מתחתיו
+        if (null != ci && !q && BRC[ci][4]) {
+          const b0 = l(".brc-b", L);
+          b0 && setTimeout(() => b0.classList.contains("on") || open(b0), 60);
+        }
       },
       open = (b) => {
         const X = b.nextElementSibling,
@@ -23900,7 +23924,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
-      ["2026-12-01", "🕎", "קונטרס חנוכה", "ספר חדש בספרייה: קונטרס חנוכה. סדר הדלקת הנרות המלא, תפילת הבן איש חי לימי חנוכה והבקשה לכל יום, ליקוטי תפילות של מוהרנ\"ת מחולקות לשמונת הימים (לוחצים על היום והתפילה נפתחת – ובחנוכה הקטע של היום נפתח מעצמו), ודיבורים קצרים על חנוכה. נכנסים מהספרייה, מ\"ברכות בשלוף\" ← חנוכה, או מהחנוכיה שבמסך."],
+      ["2026-12-01", '<img class="ch-ic" src="chan_ic.webp" alt="">', "קונטרס חנוכה", "ספר חדש בספרייה: קונטרס חנוכה. סדר הדלקת הנרות המלא, תפילת הבן איש חי לימי חנוכה והבקשה לכל יום, ליקוטי תפילות של מוהרנ\"ת מחולקות לשמונת הימים (לוחצים על היום והתפילה נפתחת – ובחנוכה הקטע של היום נפתח מעצמו), ודיבורים קצרים על חנוכה. נכנסים מהספרייה, מ\"ברכות בשלוף\" ← חנוכה, או מהחנוכיה שבמסך."],
       ["2026-12-01", "📲", "עדכון שבועי או כל עדכון מיד", "מהיום אתם בוחרים מתי תקפוץ ההודעה על גרסה חדשה: פעם בשבוע (עם כל מה שהתחדש), או על כל עדכון. עדכון חשוב – תיקון בטקסט של ספר או תפילה – יקפוץ מיד בכל מקרה. אפשר לשנות בהגדרות ← גרסה ועדכונים."],
       ["2026-11-30c", "🕎", "חנוכיה דולקת בחנוכה", "בימי החנוכה חנוכיה של זהב ויהלומים דולקת בפינת המסך – כל ערב נוסף בה נר. בזמן ההדלקה היא נפתחת בגדול, עם קישור לסדר ההדלקה והברכות, ומגיעה תזכורת להדלקה (בערב שבת – לפני הדלקת נרות שבת, במוצאי שבת – אחרי צאת השבת). החנוכיה דולקת גם בווידג'טים שבמסך הבית. אפשר להסתיר ליום אחד או לכבות בהגדרות. וגם: מ-40 יום לפני פורים – תזכורת יומית \"הצילני מקליפת המן עמלק\", עם המקור."],
       ["2026-11-30", "⚡", "כניסה ישירה בלי פתיח", "כשנכנסים מווידג'ט, מקיצור דרך במסך הבית, מהתראה (קריאת שמע, תפילת הדרך, סדר לימוד, יעדים) או מקישור – האפליקציה מדלגת על הפתיח ונפתחת ישר במקום הנכון, תוך שניות. כניסה רגילה מהאייקון – עם הפתיח כרגיל."],
@@ -24233,7 +24257,8 @@ function doGet(e){
                 );
               ((l("#updGo", i).onclick = async () => {
                 const e = NAT.on ? NAT.P("Updater") : null;
-                if (!e || !e.download || !/\.apk$/i.test(t.url || "")) return (NAT.openUrl(t.url), void Wt());
+                if (NAT.on && !/\.apk$/i.test(t.url || "")) return (Wt(), void st("הגרסה החדשה עדיין בהכנה – נסו שוב בעוד כמה דקות", 4e3));
+                if (!e || !e.download) return (NAT.openUrl(t.url), void Wt());
                 // ⬇ ההורדה רצה ברקע: החלון נסגר, אפשר להמשיך ללמוד, ובועה קטנה מראה את ההתקדמות
                 (Wt(), window.__updBg(e, t));
               }),
@@ -24255,7 +24280,7 @@ function doGet(e){
     (setTimeout(async () => {
       try {
         const t = NAT.on ? NAT.P("Updater") : null;
-        if (!t || !t.cleanup) return;
+        if (!t || !t.cleanup || window.__updBusy || document.getElementById("updPill")) return;
         const e = s.get("updPending", "");
         if (e && hr(e, pr)) return;
         const i = await t.cleanup();

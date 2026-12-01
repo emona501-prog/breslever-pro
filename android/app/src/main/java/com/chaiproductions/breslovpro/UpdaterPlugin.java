@@ -30,10 +30,14 @@ import java.net.URL;
 public class UpdaterPlugin extends Plugin {
     private File dir() { File d = new File(getContext().getCacheDir(), "updates"); if (!d.exists()) d.mkdirs(); return d; }
 
+    /** בזמן הורדה או התקנה אסור למחוק קבצים – אחרת הקובץ נעלם באמצע וההתקנה נכשלת */
+    private static volatile boolean busy = false;
+
     /** מחיקת כל קבצי העדכון שכבר לא צריך */
     @PluginMethod
     public void cleanup(PluginCall call) {
         int n = 0; long bytes = 0;
+        if (busy) { JSObject r0 = new JSObject(); r0.put("deleted", 0); r0.put("bytes", 0); r0.put("busy", true); call.resolve(r0); return; }
         try { File[] fs = dir().listFiles(); if (fs != null) for (File f : fs) { bytes += f.length(); if (f.delete()) n++; } } catch (Exception e) { }
         JSObject r = new JSObject(); r.put("deleted", n); r.put("bytes", bytes); call.resolve(r);
     }
@@ -43,6 +47,7 @@ public class UpdaterPlugin extends Plugin {
         final String url = call.getString("url", "");
         final String ver = call.getString("version", "new").replaceAll("[^0-9a-zA-Z._-]", "");
         if (url.isEmpty()) { call.reject("no url"); return; }
+        busy = true;
         new Thread(() -> {
             // הורדה עם המשך מאותה נקודה: ניתוק ברשת לא מתחיל את ההורדה מחדש (עד 8 ניסיונות)
             File out = new File(dir(), "breslever-pro-" + ver + ".apk");
@@ -76,6 +81,8 @@ public class UpdaterPlugin extends Plugin {
                         }
                         if (total > 0 && done < total) throw new Exception("נקטע ב-" + (done * 100 / total) + "%");
                     }
+                    // בדיקה שהקובץ באמת נמצא בשלמותו לפני שמתקינים
+                    if (!out.exists() || out.length() < 1000000 || (total > 0 && out.length() < total)) { out.delete(); throw new Exception("הקובץ לא נשמר (" + out.length() + ")"); }
                     JSObject r = new JSObject(); r.put("path", out.getAbsolutePath()); r.put("size", out.length()); r.put("attempts", attempt + 1); call.resolve(r);
                     return;
                 } catch (Exception e) {
@@ -83,6 +90,7 @@ public class UpdaterPlugin extends Plugin {
                     try { Thread.sleep(2500); } catch (Exception e2) { }
                 } finally { if (c != null) try { c.disconnect(); } catch (Exception e) { } }
             }
+            busy = false;
             call.reject("download failed: " + lastErr);
         }).start();
     }
