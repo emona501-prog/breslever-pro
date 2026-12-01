@@ -14587,6 +14587,31 @@ function MAIN(t) {
       sync());
   }
   window.__ntfSheet = ntfSheet;
+  // 📲 הודעה חד-פעמית על כל המסך: בחירה בין עדכון שבועי לבין כל עדכון מיד
+  function updModeAsk(force) {
+    if (document.getElementById("updModeOv")) return;
+    if (!force) {
+      if (!NAT.on || s.get("updModeAsked", 0)) return;
+      if (document.getElementById("splash") || (window.__fastT && Date.now() < window.__fastT) || (void 0 !== Gt && Gt) || document.getElementById("chanOv") || document.getElementById("guideOv")) return void setTimeout(updModeAsk, 8e3);
+    }
+    let m = "all" === s.get("updMode", "week") ? "all" : "week";
+    const o = document.createElement("div");
+    o.id = "updModeOv";
+    o.innerHTML =
+      '<div class="um-box"><div class="um-ic">📲</div><h2>חדש: אתם בוחרים מתי לקבל עדכונים</h2><p>האפליקציה מתעדכנת לעתים קרובות. מהיום אפשר לבחור כל כמה זמן תקפוץ ההודעה "יש גרסה חדשה":</p>' +
+      '<button type="button" class="um-opt" data-m="week"><b>📅 עדכון שבועי</b><span>הודעה אחת בשבוע, עם כל מה שהתחדש. מומלץ.</span></button>' +
+      '<button type="button" class="um-opt" data-m="all"><b>⚡ כל עדכון מיד</b><span>הודעה בכל פעם שעולה גרסה חדשה.</span></button>' +
+      '<small>עדכון חשוב (תיקון בטקסט של ספר או תפילה) יקפוץ מיד בכל מקרה. אפשר לשנות בכל רגע בהגדרות ← גרסה ועדכונים.</small><button type="button" class="um-ok">אישור</button></div>';
+    document.body.appendChild(o);
+    const R = () => o.querySelectorAll(".um-opt").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+    (R(),
+      o.querySelectorAll(".um-opt").forEach((b) => (b.onclick = () => ((m = b.dataset.m), R()))),
+      (o.querySelector(".um-ok").onclick = () => {
+        (s.set("updMode", m), s.set("updModeAsked", 1), o.remove(), st("all" === m ? "⚡ תקבלו הודעה על כל עדכון" : "📅 תקבלו הודעה על עדכונים פעם בשבוע", 3e3));
+      }));
+  }
+  window.__updModeAsk = updModeAsk;
+  setTimeout(updModeAsk, 7e3);
   window.__botTip = () => botTip(!0);
   // ===== 🌙 תיקון חצות: מי שנמצא באפליקציה בזמן חצות – הצעה עדינה לקרוא תיקון חצות =====
   // זמן חצות לשיטת רבנו: 6 שעות אחרי צאת הכוכבים, למשך שעתיים. וגם לפי חצות הלילה שבלוח – שעתיים ממנו.
@@ -23768,6 +23793,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-12-01", "📲", "עדכון שבועי או כל עדכון מיד", "מהיום אתם בוחרים מתי תקפוץ ההודעה על גרסה חדשה: פעם בשבוע (עם כל מה שהתחדש), או על כל עדכון. עדכון חשוב – תיקון בטקסט של ספר או תפילה – יקפוץ מיד בכל מקרה. אפשר לשנות בהגדרות ← גרסה ועדכונים."],
       ["2026-11-30c", "🕎", "חנוכיה דולקת בחנוכה", "בימי החנוכה חנוכיה של זהב ויהלומים דולקת בפינת המסך – כל ערב נוסף בה נר. בזמן ההדלקה היא נפתחת בגדול, עם קישור לסדר ההדלקה והברכות, ומגיעה תזכורת להדלקה (בערב שבת – לפני הדלקת נרות שבת, במוצאי שבת – אחרי צאת השבת). החנוכיה דולקת גם בווידג'טים שבמסך הבית. אפשר להסתיר ליום אחד או לכבות בהגדרות. וגם: מ-40 יום לפני פורים – תזכורת יומית \"הצילני מקליפת המן עמלק\", עם המקור."],
       ["2026-11-30", "⚡", "כניסה ישירה בלי פתיח", "כשנכנסים מווידג'ט, מקיצור דרך במסך הבית, מהתראה (קריאת שמע, תפילת הדרך, סדר לימוד, יעדים) או מקישור – האפליקציה מדלגת על הפתיח ונפתחת ישר במקום הנכון, תוך שניות. כניסה רגילה מהאייקון – עם הפתיח כרגיל."],
       ["2026-11-30", "📘", "המדריך המלא והמפורט", "במסך הבית ← ❓ איך משתמשים? ← 📘 המדריך המלא: כל מסך וכל כפתור באפליקציה, עם צילומי מסך והסברים. קוראים ישר בתוך האפליקציה, ואפשר גם להוריד אותו כ-PDF."],
@@ -32541,7 +32567,9 @@ function doGet(e){
           t.addListener("backButton", () => {
             const e = document.getElementById("remModal"),
               gd = document.getElementById("guideOv");
-            document.getElementById("chanOv")
+            document.getElementById("updModeOv")
+              ? void 0
+              : document.getElementById("chanOv")
               ? chanClose()
               : gd
               ? gd.remove()
