@@ -24936,6 +24936,9 @@ function doGet(e){
       w = Ut(
         '<div class="hk-f"><div class="hk-hd">🕯️</div><h3 style="text-align:center">הקדשת הלימוד באפליקציה</h3>' +
           HK_INTRO +
+          (s.get("ghTok", "")
+            ? '<div id="hkAdmBox" style="margin:8px 0 12px;padding:10px;border:1.5px dashed var(--gold,#c9a54a);border-radius:12px"><b>👑 מנהל</b><div class="sh-sub" style="margin:2px 0 8px">רק אתה רואה את זה. כותבים שמות למטה, בוחרים מטרה ומשך – ומפרסמים מיד, בלי תשלום.</div><div class="row2"><button class="btn pri sm" type="button" id="hkAdmNow">✅ פרסום מיד</button><button class="btn sm" type="button" id="hkAdmMng">📋 בקשות וניהול</button></div></div>'
+            : "") +
           '<div class="field"><label>מטרת ההקדשה</label><div class="hk-chips" id="hkTy">' +
           HK_TY.map((t) => '<button data-v="' + t[0] + '"' + ("rf" === t[0] ? ' class="on"' : "") + ">" + t[2] + " " + t[3] + "</button>").join("") +
           "</div></div>" +
@@ -24979,9 +24982,7 @@ function doGet(e){
     // 🔐 כניסת עורך נסתרת: 5 נגיעות מהירות על הנר 🕯️ שבראש הטופס → קוד → פרסום מיד, בלי תשלום
     let tp = 0,
       tt = 0;
-    l(".hk-hd", w).onclick = () => {
-      if ((clearTimeout(tt), (tt = setTimeout(() => (tp = 0), 1500)), ++tp < 5)) return;
-      tp = 0;
+    const admGo = () => {
       const pre = { t: S.t, n: hkParse(l("#hkN", w).value, S.ans).P.map((p) => p.n), p: S.p };
       (Wt(),
         setTimeout(
@@ -24999,6 +25000,18 @@ function doGet(e){
           250,
         ));
     };
+    l(".hk-hd", w).onclick = () => {
+      if ((clearTimeout(tt), (tt = setTimeout(() => (tp = 0), 1500)), ++tp < 5)) return;
+      ((tp = 0), admGo());
+    };
+    // 👑 במכשיר של המנהל (יש בו מפתח הניהול) – כפתורים גלויים: פרסום מיד בלי תשלום, וניהול הבקשות
+    const AB = l("#hkAdmBox", w);
+    AB &&
+      ((l("#hkAdmNow", AB).onclick = () => {
+        if (!hkParse(l("#hkN", w).value, S.ans).P.length) return st("כתבו קודם את השמות למטה", 2500);
+        ((Tf.on = !0), admGo());
+      }),
+      (l("#hkAdmMng", AB).onclick = () => ((Tf.on = !0), Wt(), setTimeout(() => hkQuick(), 250))));
     (l("#hkN", w).addEventListener("input", R),
       [["#hkTy", "t"], ["#hkPer", "p"]].forEach(([id, k]) =>
         a(id + " button", w).forEach(
@@ -25736,6 +25749,7 @@ function doGet(e){
         run(e.target, (i) => (i.hkPay = { bit: b, pb: p }), "💳 קישורי תשלום להקדשות", "✅ נשמר");
       }));
     const ld = l("#hkLoad", t);
+    ld && s.get("inboxKey", "") && setTimeout(() => ld.isConnected && ld.click(), 300);
     ld &&
       (ld.onclick = async () => {
         const c = l("#hkReq", t);
