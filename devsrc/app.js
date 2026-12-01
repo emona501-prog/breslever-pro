@@ -2194,6 +2194,7 @@ function MAIN(t) {
       e("cfgTag", t.tag),
       t.size && (l("#cfgTitle").style.fontSize = t.size + "px"));
     const i = l(".hero");
+    let hLib = !1;
     try {
       !(function () {
         const t = l("#heroArt");
@@ -2204,6 +2205,12 @@ function MAIN(t) {
           })(),
           i = l("#heroStars"),
           c = (ae().hero || {})[oe()] || {};
+        // מסך הספרייה הראשי: תמונת הספרייה המוארת (אם המשתמש לא בחר תמונה משלו)
+        if (null == ee && !c.img && !t.img) {
+          ((hLib = !0), (t.innerHTML = ""), (t.style.display = "none"), i && (i.style.display = "none"), l(".hero").classList.add("art", "hlib"));
+          return;
+        }
+        l(".hero").classList.remove("hlib");
         e && Ee[e] && !c.img
           ? ((t.innerHTML = Ee[e]()), (t.style.display = ""), i && (i.style.display = "none"), l(".hero").classList.add("art"))
           : ((t.innerHTML = ""), (t.style.display = "none"), i && (i.style.display = c.img ? "none" : ""), l(".hero").classList.remove("art"));
@@ -2215,6 +2222,16 @@ function MAIN(t) {
       ((i.style.backgroundImage = t.img ? "linear-gradient(rgba(10,16,34,.45),rgba(10,16,34,.55)),url(" + t.img + ")" : ""),
       (i.style.backgroundSize = t.img ? "cover" : ""),
       (i.style.backgroundPosition = t.img ? "center" : ""));
+    // ✨ תנועה קלה בכל כניסה למסך הספרייה: התקרבות איטית, האור מהספר מתחזק וניצוצות עולים
+    if (i && hLib) {
+      let S = i.querySelector(".hl-sp");
+      S ||
+        ((S = document.createElement("div")),
+        (S.className = "hl-sp"),
+        (S.innerHTML = "<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>"),
+        i.insertBefore(S, i.firstChild));
+      (i.classList.remove("hl-go"), void i.offsetWidth, i.classList.add("hl-go"));
+    }
   }
   function fe(t) {
     const e = s.get("ui", null) || {};
