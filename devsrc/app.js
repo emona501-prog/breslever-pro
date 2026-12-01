@@ -14934,7 +14934,7 @@ function MAIN(t) {
   window.__IC = IC;
   // אימוג'י בתחילת כותרת ← סמל תלת-ממד מתאים (מה שאין לו סמל – נשאר כמו שהוא)
   const EM_IC = {
-    "🔖": "bookmark", "📝": "notes", "📒": "notes", "📚": "books", "📁": "books", "🗂️": "books", "🎯": "target", "✔": "ladder", "📊": "hourglass",
+    "🔖": "bookmark", "🚪": "door", "📊": "chart", "🧘": "glasses", "⏬": "autoscroll", "❔": "question", "❓": "question", "🎭": "megillah", "📝": "notes", "📒": "notes", "📚": "books", "📁": "books", "🗂️": "books", "🎯": "target", "✔": "ladder", "📊": "hourglass",
     "🔊": "speaker", "🔍": "search", "🔎": "search", "🔔": "bell", "🗓️": "calendar", "📅": "calendar", "🎵": "note", "🎶": "note", "⏱️": "hourglass", "⏳": "hourglass",
     "✨": "gear", "⚙️": "gear", "💡": "bulb", "📲": "phone", "📱": "phone", "💾": "key", "🖼️": "frame", "🔐": "key", "📤": "bubble", "📣": "speaker", "⚖️": "scales",
     "🤖": "bubble", "💬": "bubble", "ℹ️": "scroll", "✏️": "quill", "✍️": "quill", "📜": "scroll", "📖": "book", "🕯️": "candle", "🧭": "compass", "🖨": "printer", "🖨️": "printer",
