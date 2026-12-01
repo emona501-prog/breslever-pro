@@ -62,6 +62,11 @@
         <!-- ⏰ תזכורות שעון מעורר (מסך מלא) -->
         <activity android:name=".BpAlarmActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true"
             android:launchMode="singleInstance" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <receiver android:name=".UpdateResultReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".QuietSchedReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -98,6 +103,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- עדכון מתוך האפליקציה -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- מיקום: לזמני היום ולכיוון התפילה (רק אם המשתמש מבקש "המיקום שלי") -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

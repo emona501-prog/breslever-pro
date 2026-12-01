@@ -14611,6 +14611,64 @@ function MAIN(t) {
       }));
   }
   window.__updModeAsk = updModeAsk;
+  // 📲 עדכון ברקע: הורדה (עם המשך אוטומטי אחרי ניתוק), ואז התקנה
+  async function updBg(U, t) {
+    if (document.getElementById("updPill")) return void st("העדכון כבר יורד ברקע…", 2500);
+    const P = document.createElement("button");
+    ((P.id = "updPill"), (P.type = "button"), (P.textContent = "⬇ מוריד עדכון… 0%"), document.body.appendChild(P));
+    P.onclick = () => st("העדכון יורד ברקע – אפשר להמשיך כרגיל. כשיסיים, ההתקנה תיפתח.", 3500);
+    let L1 = null,
+      L2 = null;
+    const done = () => {
+        try {
+          (L1 && L1.remove(), L2 && L2.remove());
+        } catch (t) {}
+        P.remove();
+      },
+      classic = async (path) => {
+        const r = await U.install({ path });
+        if (r && r.needPermission) {
+          ((P.textContent = "📲 לחצו כאן להתקנה"),
+            st('אשרו "התרת התקנה מהמקור הזה" ל־ברסלב PRO, חזרו ולחצו על הבועה', 7e3),
+            (P.onclick = async () => {
+              try {
+                const r = await U.install({ path });
+                r && r.needPermission ? st("צריך לאשר קודם בהגדרות שנפתחו", 4e3) : done();
+              } catch (t) {
+                st("ההתקנה לא נפתחה");
+              }
+            }));
+        } else done();
+      };
+    try {
+      L1 = await U.addListener("progress", (t) => {
+        t && t.pct >= 0 && (P.textContent = "⬇ מוריד עדכון… " + t.pct + "%");
+      });
+    } catch (t) {}
+    try {
+      const i = await U.download({ url: t.url, version: t.v });
+      ((P.textContent = "📲 מתקין…"), s.set("updPending", t.v));
+      // 🤫 התקנה שקטה – בינתיים רק במכשיר המנהל, לבדיקה
+      if (s.get("ghTok", "") && !1 !== s.get("updQuiet", !0)) {
+        let got = !1;
+        try {
+          L2 = await U.addListener("installResult", (r) => {
+            got = !0;
+            const k = r ? r.status : -999;
+            0 === k || -1 === k ? done() : (s.set("updErr", { t: Date.now(), v: t.v, e: "quiet " + k + " " + ((r && r.msg) || "") }), classic(i.path).catch(() => (done(), NAT.openUrl(t.url))));
+          });
+        } catch (t) {}
+        const r = await U.install({ path: i.path, quiet: !0 });
+        if (r && r.needPermission) return void (await classic(i.path));
+        if (r && r.quiet) return (st("📲 העדכון מותקן… האפליקציה תיסגר לרגע – פתחו אותה שוב מההודעה", 6e3), void setTimeout(() => got || classic(i.path).catch(() => (done(), NAT.openUrl(t.url))), 3e4));
+        return void done();
+      }
+      await classic(i.path);
+    } catch (e) {
+      (done(), s.set("updErr", { t: Date.now(), v: t.v, e: String((e && e.message) || e).slice(0, 160) }), st("ההורדה בתוך האפליקציה נכשלה – פותח בדפדפן (" + String((e && e.message) || e).slice(0, 60) + ")", 6e3), NAT.openUrl(t.url));
+    }
+  }
+  window.__updBg = updBg;
   setTimeout(updModeAsk, 7e3);
   window.__botTip = () => botTip(!0);
   // ===== 🌙 תיקון חצות: מי שנמצא באפליקציה בזמן חצות – הצעה עדינה לקרוא תיקון חצות =====
@@ -24126,48 +24184,8 @@ function doGet(e){
               ((l("#updGo", i).onclick = async () => {
                 const e = NAT.on ? NAT.P("Updater") : null;
                 if (!e || !e.download || !/\.apk$/i.test(t.url || "")) return (NAT.openUrl(t.url), void Wt());
-                const c = l("#updGo", i);
-                ((c.disabled = !0), (c.textContent = "⬇ מוריד… 0%"));
-                let a = null;
-                try {
-                  a = await e.addListener("progress", (t) => {
-                    t && t.pct >= 0 && (c.textContent = "⬇ מוריד… " + t.pct + "%");
-                  });
-                } catch (t) {}
-                try {
-                  let i;
-                  try {
-                    i = await e.download({ url: t.url, version: t.v });
-                  } catch (x) {
-                    // ניסיון שני אוטומטי (ניתוק רגעי ברשת) לפני שעוברים לדפדפן
-                    ((c.textContent = "⬇ מנסה שוב…"), await new Promise((t) => setTimeout(t, 1500)), (i = await e.download({ url: t.url, version: t.v })));
-                  }
-                  try {
-                    a && a.remove();
-                  } catch (t) {}
-                  ((c.textContent = "📲 פותח התקנה…"), s.set("updPending", t.v));
-                  let l = await e.install({ path: i.path });
-                  if (l && l.needPermission)
-                    return (
-                      (c.disabled = !1),
-                      (c.textContent = "📲 התקן עכשיו"),
-                      st('אשרו "התרת התקנה מהמקור הזה" ל־ברסלב PRO, חזרו ולחצו "התקן עכשיו"', 7e3),
-                      void (c.onclick = async () => {
-                        try {
-                          const t = await e.install({ path: i.path });
-                          t && t.needPermission && st("צריך לאשר קודם בהגדרות שנפתחו", 4e3);
-                        } catch (t) {
-                          st("ההתקנה לא נפתחה");
-                        }
-                      })
-                    );
-                  Wt();
-                } catch (e) {
-                  try {
-                    a && a.remove();
-                  } catch (t) {}
-                  ((c.disabled = !1), (c.textContent = "📲 עדכן עכשיו"), s.set("updErr", { t: Date.now(), v: t.v, e: String((e && e.message) || e).slice(0, 160) }), st("ההורדה בתוך האפליקציה נכשלה – פותח בדפדפן (" + String((e && e.message) || e).slice(0, 60) + ")", 6e3), NAT.openUrl(t.url));
-                }
+                // ⬇ ההורדה רצה ברקע: החלון נסגר, אפשר להמשיך ללמוד, ובועה קטנה מראה את ההתקדמות
+                (Wt(), window.__updBg(e, t));
               }),
                 (l("#updLater", i).onclick = () => {
                   (l("#updSkip", i).checked && s.set("updSkip", { v: t.v, t: Date.now() }), Wt());
@@ -24700,37 +24718,43 @@ function doGet(e){
     const M = L.filter((t) => t.mine);
     return M.length && Math.random() < 0.4 ? M[Math.floor(Math.random() * M.length)] : L[Math.floor(Math.random() * L.length)];
   }
-  // הפס רץ ברצף: מיד כשסוף הדיבור נכנס למסך – הדיבור הבא כבר מתחיל אחריו, בלי רגע ריק.
-  // prlTick() – התחלה מחדש (מנקה את הפס); prlTick(1) – הוספת הדיבור הבא בשרשרת
+  // הפס רץ ברצף: כשסוף הדיבור כבר בתוך המסך – הדיבור הבא יוצא אחריו ברווח קטן.
+  // ההחלטה לפי המיקום בפועל על המסך (לא לפי שעון) ובמהירות קבועה – כך שדיבור אף פעם לא עולה על דיבור.
+  // prlTick() – התחלה מחדש (מנקה את הפס); prlTick(1) – בדיקה/הוספת הדיבור הבא
   function prlTick(chain) {
     const el = l("#prlTick"),
       c = PRL.cfg();
     if (!el) return;
     clearTimeout(prlT);
     if (!c.on) return void ((el.innerHTML = ""), (el.style.display = "none"));
+    let wn = l(".prl-win", el);
+    if (chain && wn) {
+      prlT = setTimeout(() => prlTick(1), 250);
+      if ("visible" !== document.visibilityState || !wn.clientWidth) return;
+      const last = wn.lastElementChild;
+      // עדיין לא נכנס כולו – מחכים
+      if (last && last.getBoundingClientRect().left - wn.getBoundingClientRect().left < 44) return;
+    }
     const p = prlPick();
     if (!p) return void (el.style.display = "none");
     el.style.display = "";
-    let wn = l(".prl-win", el);
     (chain && wn) || ((el.innerHTML = '<span class="prl-ic"><i class="prl-gem"></i><b class="prl-sp s1">✦</b><b class="prl-sp s2">✧</b></span><div class="prl-win"></div>'), (wn = l(".prl-win", el)));
     const txt = String(p.t).replace(/\s+/g, " ").trim(),
       src = PRL.srcOf(p),
       r = document.createElement("div");
     ((r.className = "prl-run"), (r._p = p), (r.innerHTML = "<b>" + o(txt) + "</b>" + (p.id && y[p.id] ? "<small> (למקור – לחצו כאן)</small>" : src ? "<small> · " + o(src) + "</small>" : "")), (r.style.animationPlayState = "paused"), wn.appendChild(r));
     prlCur = p;
-    // מתחיל מקצה המסך: הטקסט נכנס משמאל ונע ימינה (ראש המשפט ראשון)
-    let next = 9e3;
+    clearTimeout(prlT);
     try {
       if (!wn.clientWidth) return void (r.remove(), (prlT = setTimeout(() => prlTick(chain), 2500)));
       const W = wn.clientWidth || 300,
         RW = r.scrollWidth || 600,
         V = [0, 45, 65, 90][c.sp || 2];
-      (r.style.setProperty("--a", -RW + "px"), r.style.setProperty("--b", W + "px"), (r.style.animationDuration = Math.max(6, (W + RW) / V).toFixed(1) + "s"));
-      // הדיבור הבא יוצא לדרך כשסוף הדיבור הזה כבר בתוך המסך, ברווח קטן אחריו
-      next = Math.max(2500, ((RW + 46) / ((W + RW) / Math.max(6, (W + RW) / V))) * 1e3);
+      // מהירות קבועה לכל הדיבורים (קצר וארוך) – כדי שאחד לא ישיג את קודמו
+      (r.style.setProperty("--a", -RW + "px"), r.style.setProperty("--b", W + "px"), (r.style.animationDuration = ((W + RW) / V).toFixed(2) + "s"));
     } catch (t) {}
     ((r.style.animationPlayState = ""), r.addEventListener("animationend", () => r.remove()));
-    prlT = setTimeout(() => prlTick(1), next);
+    prlT = setTimeout(() => prlTick(1), 400);
   }
   function prlHome() {
     const el = l("#prlTick");
