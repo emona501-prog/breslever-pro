@@ -1,4 +1,4 @@
-# ליקוטי מוהר"ן בעיון: מפתח קישורים לכל תורה (כרגע: תורה א). פלט: www/data/iyun.json
+# ליקוטי מוהר"ן בעיון: מפתח קישורים לכל התורות (חלק א ותנינא). פלט: www/data/iyun.json
 import json,glob,re,sys
 W='/home/claude/breslever-pro/www/data/'
 NK=re.compile(r'[֑-ׇ]')
@@ -72,34 +72,74 @@ def best_verse(book,ch,ctx):
                     if sc>m: m=sc
             if not best or m>best[0]: best=(m,sid,ci,vi)
     return best
+UN=[]
+MAS.update({'כתבות':'Ketubot','מגילה':'Megillah','תענית':'Taanit','בכורות':'Bekhorot','סנהדרין':'Sanhedrin'})
+ABB={"ב''מ":'בבא מציעא',"ב''ב":'בבא בתרא',"ב''ק":'בבא קמא',"ר''ה":'ראש השנה',"ע''ז":'עבודה זרה',"מו''ק":'מועד קטן',"שה''ש":'שיר השירים','ישעיהו':'ישעיה','תהילים':'תהלים','ירמיה':'ירמיהו'}
+SEF.update({'ירמיהו':'Jeremiah','אבות':'Pirkei_Avot'})
+RAB={'בראשית רבה':'Bereishit_Rabbah','שמות רבה':'Shemot_Rabbah','ויקרא רבה':'Vayikra_Rabbah','במדבר רבה':'Bamidbar_Rabbah','דברים רבה':'Devarim_Rabbah'}
+ZAL={'פינחס':'פנחס','שלח':'שלח לך','אחרי':'אחרי מות','ויגש':'ויגש אליו','תצוה':'ואתה תצוה','כי תבוא':'כי תבא','בהעלתך':'בהעלותך','בחוקותי':'בחקותי','חוקת':'חקת','לך':'לך לך'}
+TIK={}
+for s_ in L(60):
+    for ci_,c_ in enumerate(s_['c']):
+        m_=re.match(r'^תיקון ([א-ת]+)(?:–([א-ת]+))?',strip(c_['t']))
+        if m_:
+            for g_ in m_.groups():
+                if g_: TIK.setdefault(gem(g_),(s_['id'],ci_))
+def numtok(x):
+    x=x.replace("'",'').replace('"','')
+    return gem(x) if re.fullmatch('[א-ת]{1,3}',x) and heb(gem(x))==x else None
+def amud(inner0,tok):
+    m=re.search(re.escape(tok)+r"\s*([:.])",inner0)
+    return 'b' if m and m.group(1)==':' else 'a'
 def resolve_refs(T):
     out=[]; seen=set(); refs=[]; last=None
-    for m in re.finditer(r"\(([^()]{3,40})\)",T):
-        raw=m.group(0); inner=norm(m.group(1)); 
+    for m in re.finditer(r"\(([^()]{3,70})\)",T):
+        raw=m.group(0); inner0=strip(m.group(1)); inner=norm(m.group(1))
         if raw in seen: continue
         ctx=T[max(0,m.start()-160):m.end()+160]
         toks=inner.split(' ')
-        # תנ"ך: שם ספר + פרק
         hit=None
-        for k in (2,1):
-            if len(toks)>k:
-                bk=' '.join(toks[:k]); bk=ALT.get(bk,bk); bk={"מו''ק":'מועד קטן'}.get(bk,bk)
-                if bk=='שם' and last: bk=last
-                chs=toks[k].replace("'",'').replace('"','')
-                if re.fullmatch('[א-ת]{1,3}',chs) and heb(gem(chs))==chs:
-                    ch=gem(chs)
-                    if bk in TN and ch in TN[bk]:
-                        b=best_verse(bk,ch,ctx); hit={'w':norm(raw),'in':[b[1],b[2],b[3] if b[0]>=5 else -1],'t':bk+' '+heb(ch)}
-                    elif bk in SEF: hit={'w':norm(raw),'u':'https://www.sefaria.org.il/%s.%d?lang=he'%(SEF[bk],ch),'t':bk+' '+heb(ch)}
-                    elif bk in MAS or bk.replace("''",'"') in MAS:
-                        amud='b' if raw.rstrip(')').rstrip().endswith(':') else 'a'
-                        hit={'w':norm(raw),'u':'https://www.sefaria.org.il/%s.%d%s?lang=he'%(MAS[bk],ch,amud),'t':bk+' '+heb(ch)+(' ע"ב' if amud=='b' else ' ע"א')}
-                    if hit: last=bk; break
+        # מדרש רבה
+        mr=re.search(r"(בראשית|שמות|ויקרא|במדבר|דברים) רבה(?: [א-ת ]{2,12}?)?(?: פרשה| פ)? ([א-ת'\"]{1,5})(?: |$)",inner)
+        if mr and numtok(mr.group(2)):
+            hit={'w':norm(raw),'u':'https://www.sefaria.org.il/%s.%d?lang=he'%(RAB[mr.group(1)+' רבה'],numtok(mr.group(2))),'t':mr.group(1)+' רבה, פרשה '+heb(numtok(mr.group(2)))}
         if not hit:
-            mz=re.match(r"^(?:עין )?(?:זהר|זוהר) (.+?) ([א-ת'\"]{1,6})$",inner)
-            if mz:
-                p=mz.group(1); d=gem(mz.group(2))
-                if p in ZO and d in ZO[p]: hit={'w':norm(raw),'in':[ZO[p][d][0],ZO[p][d][1],-1],'t':'זוהר '+p+' דף '+heb(d)}
+            ma=re.search(r"(?:^| )אבות (?:פרק |פ''|פ )?([א-ו])(?: |$)",inner)
+            if ma: hit={'w':norm(raw),'u':'https://www.sefaria.org.il/Pirkei_Avot.%d?lang=he'%gem(ma.group(1)),'t':'אבות, פרק '+ma.group(1)}
+            elif re.search(r"(?:^| )אבות ",inner): ST['un']+=1; UN.append(raw); continue
+        # זוהר / תיקונים
+        if not hit:
+            for i,tk in enumerate(toks):
+                if tk in('זהר','זוהר','בזהר','בזוהר'):
+                    for k in (2,1):
+                        if len(toks)>i+k+1:
+                            p=' '.join(toks[i+1:i+1+k]); p=ZAL.get(p,p); d=numtok(toks[i+1+k])
+                            if d and p in ZO and d in ZO[p]:
+                                hit={'w':norm(raw),'in':[ZO[p][d][0],ZO[p][d][1],-1],'t':'זוהר '+p+' דף '+heb(d)}; break
+                    break
+                if tk in('תקון','תיקון','בתקון','בתיקון') and len(toks)>i+1:
+                    d=numtok(toks[i+1])
+                    if d and d in TIK: hit={'w':norm(raw),'in':[TIK[d][0],TIK[d][1],-1],'t':'תיקוני זוהר, תיקון '+heb(d)}
+                    break
+        # תנ"ך / גמרא: שם ספר + מספר, גם אחרי מילות פתיחה (עיין, כמו שאמרו וכו')
+        if not hit:
+            for i in range(min(len(toks),9)):
+                for k in (2,1):
+                    if len(toks)>i+k:
+                        bk=' '.join(toks[i:i+k]); bk=ABB.get(bk,bk)
+                        if bk=='שם':
+                            if i==0 and last: bk=last
+                            else: continue
+                        ch=numtok(toks[i+k])
+                        if not ch: continue
+                        if bk in TN and ch in TN[bk]:
+                            b=best_verse(bk,ch,ctx); hit={'w':norm(raw),'in':[b[1],b[2],b[3] if b[0]>=5 else -1],'t':bk+' '+heb(ch)}
+                        elif bk in MAS:
+                            am=amud(inner0,toks[i+k])
+                            hit={'w':norm(raw),'u':'https://www.sefaria.org.il/%s.%d%s?lang=he'%(MAS[bk],ch,am),'t':bk+' '+heb(ch)+(' ע"ב' if am=='b' else ' ע"א')}
+                        elif bk in SEF: hit={'w':norm(raw),'u':'https://www.sefaria.org.il/%s.%d?lang=he'%(SEF[bk],ch),'t':bk+' '+heb(ch)}
+                        if hit: last=bk; break
+                if hit: break
         if hit:
             seen.add(raw); out.append(hit)
             r={'t':hit['t']}
@@ -108,9 +148,8 @@ def resolve_refs(T):
                 r['t']=hit['t']+', '+nn; r['v']=re.sub(r'\s*\((פ|ס)\)\s*$','',vv)
             refs.append(r)
         else:
-            print('  unresolved',raw,file=sys.stderr)
-            inner0=strip(m.group(1))
-            if re.search(r"זהר|זוהר|תקון|תיקון|רש''י|ב''ר|מ''ר|מדרש",inner0): refs.append({'t':re.sub(r'^(עין|עיין) ','',inner0)})
+            ST['un']+=1; UN.append(raw)
+            if re.search(r"זהר|זוהר|תקון|תיקון|רש''י|ב''ר|מ''ר|מדרש|ירושלמי|ספרי|מכילתא|תנחומא",inner0): refs.append({'t':re.sub(r'^(עין|עיין|ועין|ועיין) ','',inner0)})
     return out,refs
 def marks_for(T,chap,key):
     Tw=words(T); out=[]
@@ -127,35 +166,92 @@ def marks_for(T,chap,key):
             if k>best: best=k
         if best>=3: out.append({'w':' '.join(iw[:best]),'k':key,'ii':ii})
     return out
-def find_ch(v,pred):
+
+def num_of(t,pat):
+    m=re.search(pat,t)
+    if not m: return None
+    x=re.sub(r"[^א-ת]",'',m.group(1))
+    return gem(x) if x and heb(gem(x))==x else None
+def index(v,sid,pat):
+    d={}
     for s in L(v):
+        if s['id']!=sid: continue
         for ci,c in enumerate(s['c']):
-            if pred(s,strip(c['t'])): return s['id'],ci,c
-    return None
-OUT={}
-def build(lm_sid,lm_ci,num_heb,title_kw,lh):
+            n=num_of(strip(c.get('t','')),pat)
+            if n and n not in d: d[n]=(s['id'],ci,c)
+    return d
+# ליקוטי הלכות: הלכה -> התורה שעליה היא בנויה (ההפניה הראשונה בפתיחה)
+LHX={}
+SA=re.compile(r"שלחן ערוך|ארח חיים|אורח חיים|יורה דעה|חשן משפט|חושן משפט|אבן העזר|סעיף")
+for s in L(4):
+    sh=strip(s.get('short',''))
+    for ci,c in enumerate(s.get('c',[])):
+        if 'i' not in c: continue
+        t=' '.join(strip(b[1]) for it in c['i'][:3] for b in it['b'] if len(b)>1 and isinstance(b[1],str))
+        if 'יתבאר' in t[:40] and ':' in t[:400]: t=t[t.index(':')+1:]
+        t=t[:420]
+        for m in re.finditer(r"סימן ([א-ת'\"״׳]{1,7})(?=[\s,.)\]:]|$)",t):
+            pre=t[max(0,m.start()-45):m.start()]
+            if SA.search(pre) or SA.search(t[m.end():m.end()+12]): continue
+            if re.search(r"שיחות|הלכות|הלכה|חיי מוהר|ספורי|סיפורי|מדות|מידות",pre[-30:]): continue
+            if not re.search(r"על[- ]?פי|המאמר|התורה|רבינו|רבנו|אדמו\"ר|לקוטי|ליקוטי|בליקו|לקו\"",t[max(0,m.start()-110):m.start()]): continue
+            x=re.sub(r"[^א-ת]",'',m.group(1))
+            if not x or heb(gem(x))!=x: continue
+            part=1 if re.search(r"תנינא|ליקו\"ת|לקו\"ת|חלק ב|ח\"ב|בתרא",t[max(0,m.start()-60):m.start()]) else 0
+            LHX.setdefault((part,gem(x)),[]).append([s['id'],ci,sh+' · '+strip(c['t'])])
+            break
+print('lh halachot mapped',sum(len(v) for v in LHX.values()),'torahs',len(LHX),file=sys.stderr)
+TFX={}
+for part,sid in ((0,'v12g4'),(1,'v12g5')):
+    for s in L(12):
+        if s['id']!=sid: continue
+        for c in s['c']:
+            n=num_of(strip(c.get('t','')),r'^תורה ([א-ת]+)')
+            if n and c.get('refs'): TFX[(part,n)]=c['refs'][0][:2]
+OUT={}; ST={'t':0,'links':0,'verse':0,'un':0,'marks':0}
+def build(part,lm_sid,lm_ci,n,IX):
     lm=[s for s in L(0) if s['id']==lm_sid][0]; c=lm['c'][lm_ci]
     T=' '.join(strip(b[1]) for it in c['i'] for b in it['b'] if len(b)>1 and isinstance(b[1],str))
     tabs=[]; marks=[]
-    kz=find_ch(1,lambda s,t:s['id']=='v1g1' and re.match(r'^תורה %s\b'%num_heb,t))
+    kz=IX['kz'].get(n)
     if kz: tabs.append({'k':'kz','t':'קיצור','r':[kz[0],kz[1]]})
-    tf=find_ch(12,lambda s,t:s['id']=='v12g0' and t=='תפלה '+num_heb)
-    if tf: tabs.append({'k':'tf','t':'תפילה','r':[tf[0],tf[1]]})
-    bi=find_ch(19,lambda s,t:s['id']=='v19g1' and title_kw in t)
+    tf=TFX.get((part,n))
+    if tf: tabs.append({'k':'tf','t':'תפילה','r':tf})
+    bi=IX['bi'].get(n)
     if bi: tabs.append({'k':'bi','t':'ביאור הליקוטים','r':[bi[0],bi[1]]}); marks+=marks_for(T,bi[2],'bi')
-    pp=find_ch(18,lambda s,t:s['id']=='v18g1' and re.match(r'^סימן %s\b'%num_heb,t))
+    pp=IX['pp'].get(n)
     if pp: tabs.append({'k':'pp','t':'פרפראות לחכמה','r':[pp[0],pp[1]]}); marks+=marks_for(T,pp[2],'pp')
+    lh=LHX.get((part,n))
     if lh: tabs.append({'k':'lh','t':'ליקוטי הלכות','list':lh})
-    # סימון אחד לכל מקום: ביאור הליקוטים קודם
     seen=set(); mk=[]
     for m in marks:
         if m['w'] in seen: continue
         seen.add(m['w']); mk.append(m)
     lk,rf=resolve_refs(T)
-    OUT['%s:%d'%(lm_sid,lm_ci)]={'tabs':tabs,'marks':mk,'links':lk,'refs':rf}
-build('v0g0',2,'א','אשרי תמימי דרך',[['v4g135',3,'הלכות פקדון · הלכה ד'],['v4g142',2,'הלכות גנבה · הלכה ג']])
-json.dump(OUT,open(W+'iyun.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-E=OUT['v0g0:2']
-print(json.dumps(E['tabs'],ensure_ascii=False))
-for m in E['marks']: print('MARK',m)
-for l in E['refs']: print('REF',l)
+    ST['t']+=1; ST['links']+=len(lk); ST['verse']+=sum(1 for l in lk if 'in' in l and l['in'][2]>=0); ST['marks']+=len(mk)
+    if tabs or lk: OUT['%s:%d'%(lm_sid,lm_ci)]={'tabs':tabs,'marks':mk,'links':lk,'refs':rf}
+PARTS=[(0,'v0g0',{'kz':index(1,'v1g1',r'^תורה ([א-ת]+)'),'bi':index(19,'v19g1',r"(?:מאמר|סימן) ([א-ת'\"״׳]+)\s*$"),'pp':index(18,'v18g1',r"^סימן ([א-ת'\"״׳]+)")}),
+       (1,'v0g1',{'kz':index(1,'v1g2',r'^תורה ([א-ת]+)'),'bi':index(19,'v19g2',r"(?:מאמר|סימן) ([א-ת'\"״׳]+)\s*$"),'pp':index(18,'v18g2',r"^סימן ([א-ת'\"״׳]+)")})]
+ONLY=sys.argv[1] if len(sys.argv)>1 else None
+for part,sid,IX in PARTS:
+    print(sid,{k:len(v) for k,v in IX.items()},file=sys.stderr)
+    lm=[s for s in L(0) if s['id']==sid][0]
+    for ci,c in enumerate(lm['c']):
+        n=num_of(strip(c['t']),r'^תורה ([א-ת]+)')
+        if not n: continue
+        if ONLY and '%s:%d'%(sid,n)!=ONLY: continue
+        build(part,sid,ci,n,IX)
+if not ONLY:
+    json.dump(OUT,open(W+'iyun.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+print(ST,len(OUT),file=sys.stderr)
+if ONLY:
+    for k,E in OUT.items():
+        print(json.dumps(E['tabs'],ensure_ascii=False))
+        for m in E['marks']: print('MARK',m)
+        for l in E['links']: print('LINK',l)
+        for l in E['refs']: print('REF',l)
+if not ONLY:
+    import collections
+    cc=collections.Counter(norm(u.strip('()')).split(' ')[0] for u in UN)
+    print(cc.most_common(45),file=sys.stderr)
+    print(UN[100:130],file=sys.stderr)
