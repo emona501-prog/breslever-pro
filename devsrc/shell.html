@@ -522,6 +522,21 @@ body.clean #chanFab{display:none}
 .pcard .s{font:400 16px/1.7 var(--text-font);margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .pcard .note{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14.5px}
 .pcard .acts2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.siy-top{margin:10px 14px 2px;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}.siy-top span{font-size:13px;font-weight:400;color:var(--muted)}
+.siy-g{margin:8px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.siy-gh{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-weight:700;color:var(--gold);border-bottom:1px solid var(--line);user-select:none;-webkit-user-select:none}.siy-gh span{font-size:12.5px;color:var(--muted);font-weight:400}
+.siy-r{display:flex;align-items:center;gap:11px;width:100%;padding:11px 14px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:right;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .15s}
+.siy-r:last-child{border-bottom:0}.siy-r.done{background:color-mix(in srgb,var(--ok,#2e7d32) 9%,transparent)}
+.siy-press{background:color-mix(in srgb,var(--gold) 22%,transparent)!important}
+.siy-ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px}
+.done>.siy-ck{background:var(--ok,#2e7d32);border-color:var(--ok,#2e7d32)}
+.siy-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.siy-t b{font-size:15.5px;font-weight:600}.siy-t small{font-size:12px;color:var(--muted)}
+.siy-bar{height:5px;border-radius:4px;background:var(--bg2);overflow:hidden}.siy-bar i{display:block;height:100%;background:linear-gradient(to left,var(--gold),var(--gold2))}
+.siy-p{flex:none;font-size:12.5px;color:var(--muted);min-width:34px;text-align:left}.done .siy-p{color:var(--ok,#2e7d32);font-weight:700}
+.siy-nav{display:flex;align-items:center;gap:10px;margin:10px 14px 4px}.siy-nav b{font-size:17px}
+.siy-items{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.siy-i{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg,#fff);color:inherit;font:inherit;font-size:14px;cursor:pointer}.siy-i .siy-ck{width:20px;height:20px;border-radius:6px;font-size:13px}
+.siy-i.done{border-color:var(--ok,#2e7d32)}
 .prog{margin:8px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .prog .r{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 4px}
 .prog .bar{height:7px;border-radius:5px;background:var(--bg2);overflow:hidden}
@@ -1488,12 +1503,12 @@ body.hk-sp:not(.clean) #asBar{bottom:calc(104px + var(--safe-b))}
     <button class="ibtn" data-go="settings" title="הגדרות"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button></div>
   <div class="itabs" id="mTabs">
     <button class="pill" data-mt="goals">🎯 יעדים</button>
+    <button class="pill" data-mt="prog">🏁 הסיומים שלי</button>
     <button class="pill on" data-mt="bm">🔖 סימניות</button>
     <button class="pill" data-mt="notes">📝 הערות</button>
     <button class="pill" data-mt="basket">📚 החוברת שלי</button>
     <button class="pill" data-mt="mybooks">📁 הספרים שלי</button>
     <button class="pill" data-mt="tbk">📒 חוברות לפי תורה</button>
-    <button class="pill" data-mt="prog">✔ התקדמות</button>
     <button class="pill" data-mt="stats">📊 סטטיסטיקה</button>
   </div>
   <div id="mBody"></div>

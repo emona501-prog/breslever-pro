@@ -18482,6 +18482,168 @@ function doGet(e){
   }
   let mineLz = null,
     mineT = 0;
+  // 🏁 הסיומים שלי – ספר ← פרקים ← סעיפים. לחיצה ארוכה מסמנת הכול, לחיצה רגילה נכנסת פנימה
+  let SIY = { lv: 0 };
+  const siyIds = (secs, ci) => {
+      const r = [];
+      secs.forEach((sc) => sc.c.forEach((c, k) => (null == ci || ci === k) && c.i.forEach((x) => r.push(x.id))));
+      return r;
+    },
+    siyCnt = (ids) => {
+      let d = 0;
+      ids.forEach((x) => tt.read[x] && d++);
+      return { d: d, t: ids.length, all: ids.length > 0 && d === ids.length, pct: ids.length ? Math.round((100 * d) / ids.length) : 0 };
+    },
+    siySecs = (v) => n.filter((e) => e.g === "V" + v && !e.dup && "tikkun" !== e.id),
+    siyName = (v) => (($t[v] || {}).title || VOLS[v] || "").replace(/<[^>]*>/g, "");
+  function siySet(ids, on, label) {
+    const before = {};
+    (ids.forEach((x) => (before[x] = !!tt.read[x])),
+      ids.forEach((x) => (on ? (tt.read[x] = tt.read[x] || Date.now()) : delete tt.read[x])),
+      at("read"),
+      on && Xt("read"));
+    st(on ? "✔ " + label + " – סומן כנקרא" : "הסימון של " + label + " הוסר", 1800);
+    return before;
+  }
+  function siyToggle(ids, label) {
+    if (!ids.length) return;
+    const c = siyCnt(ids);
+    if (c.all) {
+      if (!confirm("להסיר את סימון \"קראתי\" מכל " + label + "?")) return;
+      siySet(ids, !1, label);
+    } else {
+      siySet(ids, !0, label);
+      if (SIY.lv === 0 || ids.length > 30) st("🎉 מזל טוב! סיימת את " + label, 2600);
+    }
+    siyRender();
+  }
+  function siyLong(el, fn) {
+    let T = 0,
+      x = 0,
+      y0 = 0;
+    const stop = () => (clearTimeout(T), (T = 0), el.classList.remove("siy-press"));
+    (el.addEventListener("pointerdown", (e) => {
+      ((x = e.clientX), (y0 = e.clientY), stop(), el.classList.add("siy-press"));
+      T = setTimeout(() => {
+        (stop(), (el._siyL = 1));
+        try {
+          navigator.vibrate && navigator.vibrate(35);
+        } catch (t) {}
+        fn();
+      }, 650);
+    }),
+      el.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x, e.clientY - y0) > 10 && stop()),
+      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.addEventListener(t, stop)),
+      el.addEventListener("contextmenu", (e) => e.preventDefault()),
+      el.addEventListener(
+        "click",
+        (e) => {
+          el._siyL && ((el._siyL = 0), e.preventDefault(), e.stopImmediatePropagation());
+        },
+        !0,
+      ));
+  }
+  function siyRow(attr, name, c, sub) {
+    return (
+      '<button class="siy-r' + (c.all ? " done" : "") + '" ' + attr + '><span class="siy-ck">' + (c.all ? "✓" : "") + '</span><span class="siy-t"><b>' + name + "</b>" +
+      (sub ? "<small>" + sub + "</small>" : "") +
+      '<span class="siy-bar"><i style="width:' + c.pct + '%"></i></span></span><span class="siy-p">' + (c.all ? "סיום" : c.pct + "%") + "</span></button>"
+    );
+  }
+  function siyRender() {
+    const box = l("#siyBox");
+    if (!box) return;
+    let h = "";
+    const hint = (t) => '<div class="pv-note" style="margin:6px 14px 10px">' + t + "</div>";
+    if (SIY.lv === 0) {
+      h += hint("לחיצה רגילה – פותחת את הפרקים לסימון. <b>לחיצה ארוכה – מסמנת את כל הספר</b> (לחיצה ארוכה נוספת מבטלת).");
+      let tot = 0;
+      (BOOK.libTabs || []).forEach((tb) => {
+        const vs = VOLS.map((t, i) => i).filter((i) => !ce(i) && "hidden" !== ($t[i] || {}).cat && Re(i) === tb.id && "birkat" !== ($t[i] || {}).special && siySecs(i).length);
+        if (!vs.length) return;
+        let rows = "",
+          done = 0;
+        (vs.forEach((v) => {
+          const c = siyCnt(siyIds(siySecs(v)));
+          (c.all && (done++, tot++), (rows += siyRow('data-sv="' + v + '"', o(siyName(v)), c, c.d && !c.all ? c.d + " מתוך " + c.t : "")));
+        }),
+          (h += '<div class="siy-g"><div class="siy-gh">' + o(tb.t || tb.name || "") + "<span>" + done + " / " + vs.length + "</span></div>" + rows + "</div>"));
+      });
+      if (u.tikkun) {
+        const c = siyCnt(siyIds([u.tikkun]));
+        h += '<div class="siy-g">' + siyRow('data-stk="1"', "תיקון הכללי", c, "") + "</div>";
+      }
+      h = '<div class="siy-top">🏁 הסיומים שלי<span>' + tot + " ספרים הושלמו</span></div>" + h;
+    } else if (SIY.lv === 1) {
+      const v = SIY.v,
+        secs = siySecs(v),
+        all = siyIds(secs),
+        c = siyCnt(all);
+      h += '<div class="siy-nav"><button class="btn sm" data-sback>→ כל הספרים</button><b>' + o(siyName(v)) + "</b></div>";
+      h += '<div class="siy-g">' + siyRow('data-sall="1"', "כל הספר", c, c.d + " מתוך " + c.t + " – לחיצה ארוכה מסמנת הכול") + "</div>";
+      h += hint("לחיצה על פרק – פותחת את הסעיפים שלו. <b>לחיצה ארוכה – מסמנת את כל הפרק.</b>");
+      secs.forEach((sc) => {
+        let rows = "";
+        sc.c.forEach((ch, k) => {
+          const cc = siyCnt(ch.i.map((x) => x.id));
+          if (!cc.t) return;
+          const nm = m(g(ch.t || "")).trim() || "פרק " + (k + 1);
+          rows += siyRow('data-sc="' + sc.si + ":" + k + '"', o(nm), cc, cc.t > 1 && cc.d && !cc.all ? cc.d + " מתוך " + cc.t : "");
+        });
+        if (!rows) return;
+        const sc2 = siyCnt(siyIds([sc]));
+        h += '<div class="siy-g">' + (secs.length > 1 ? '<div class="siy-gh" data-ssec="' + sc.si + '">' + o(m(g(sc.short || sc.name || ""))) + "<span>" + (sc2.all ? "✓ סיום" : sc2.pct + "%") + "</span></div>" : "") + rows + "</div>";
+      });
+    } else {
+      const sc = n[SIY.si],
+        ch = sc && sc.c[SIY.ci];
+      if (!ch) return ((SIY.lv = 0), siyRender());
+      const ids = ch.i.map((x) => x.id),
+        c = siyCnt(ids),
+        nm = m(g(ch.t || "")).trim() || "פרק " + (SIY.ci + 1);
+      h += '<div class="siy-nav"><button class="btn sm" data-sback>→ ' + o(siyName(SIY.v)) + "</button><b>" + o(nm) + "</b></div>";
+      h += '<div class="siy-g">' + siyRow('data-sall="1"', "כל " + o(nm), c, c.d + " מתוך " + c.t) + "</div>";
+      h += '<div style="padding:0 14px 8px"><button class="btn sm" data-sopen>📖 לפתוח לקריאה</button></div>';
+      h += '<div class="siy-g siy-items">' + ch.i.map((x, k) => '<button class="siy-i' + (tt.read[x.id] ? " done" : "") + '" data-si="' + x.id + '"><span class="siy-ck">' + (tt.read[x.id] ? "✓" : "") + "</span>" + o(String(null != x.n && "" !== x.n ? x.n : k + 1)) + "</button>").join("") + "</div>";
+    }
+    box.innerHTML = h;
+    const go = (t) => ((SIY = t), siyRender(), window.scrollTo(0, 0));
+    a("[data-sback]", box).forEach((b) => (b.onclick = () => go(SIY.lv === 2 ? { lv: 1, v: SIY.v } : { lv: 0 })));
+    a("[data-sv]", box).forEach((b) => {
+      const v = +b.dataset.sv;
+      ((b.onclick = () => go({ lv: 1, v: v })), siyLong(b, () => siyToggle(siyIds(siySecs(v)), "הספר " + siyName(v))));
+    });
+    a("[data-stk]", box).forEach((b) => {
+      ((b.onclick = () => It("sec", { s: "tikkun" })), siyLong(b, () => siyToggle(siyIds([u.tikkun]), "התיקון הכללי")));
+    });
+    a("[data-sc]", box).forEach((b) => {
+      const [si, ci] = b.dataset.sc.split(":").map(Number),
+        ids = n[si].c[ci].i.map((x) => x.id),
+        nm = b.querySelector("b").textContent;
+      ((b.onclick = () => (1 === ids.length ? siyToggle(ids, nm) : go({ lv: 2, v: SIY.v, si: si, ci: ci }))), siyLong(b, () => siyToggle(ids, nm)));
+    });
+    a("[data-ssec]", box).forEach((b) => {
+      const sc = n[+b.dataset.ssec];
+      siyLong(b, () => siyToggle(siyIds([sc]), m(g(sc.short || ""))));
+    });
+    a("[data-sall]", box).forEach((b) => {
+      const ids = SIY.lv === 1 ? siyIds(siySecs(SIY.v)) : n[SIY.si].c[SIY.ci].i.map((x) => x.id),
+        lb = SIY.lv === 1 ? "הספר " + siyName(SIY.v) : b.querySelector("b").textContent.replace(/^כל /, "");
+      ((b.onclick = () => siyToggle(ids, lb)), siyLong(b, () => siyToggle(ids, lb)));
+    });
+    a("[data-si]", box).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const x = b.dataset.si,
+            on = !tt.read[x];
+          (on ? ((tt.read[x] = Date.now()), Xt("read")) : delete tt.read[x], at("read"));
+          const c = siyCnt(n[SIY.si].c[SIY.ci].i.map((t) => t.id));
+          (c.all && on && st("🎉 סיימת את הפרק!", 2000), siyRender());
+        }),
+    );
+    const op = l("[data-sopen]", box);
+    op && (op.onclick = () => We(SIY.si, SIY.ci));
+  }
   Ft.mine = function (t) {
     (t && t.tab && (qa = t.tab),
       a("#mTabs .pill").forEach((t) => {
@@ -18713,36 +18875,7 @@ function doGet(e){
               );
             })())
           : "prog" === qa
-            ? (i =
-                '<div class="prog">' +
-                VOLS.map((t, e) => {
-                  if (ce(e)) return "";
-                  const i = ye(e);
-                  return (
-                    '<div class="r"><span>' +
-                    t +
-                    "</span><span>" +
-                    i.rd +
-                    "/" +
-                    i.tot +
-                    '</span></div><div class="bar"><i style="width:' +
-                    i.pct +
-                    '%"></i></div>'
-                  );
-                }).join("") +
-                (() => {
-                  const t = Jt(u.tikkun);
-                  return (
-                    '<div class="r"><span>תיקון הכללי</span><span>' +
-                    t.rd +
-                    "/" +
-                    t.tot +
-                    '</span></div><div class="bar"><i style="width:' +
-                    t.pct +
-                    '%"></i></div>'
-                  );
-                })() +
-                '</div><div class="pv-note" style="margin:10px 14px">סימון "נקרא" נעשה דרך ⋯ ← "סמן כנקרא". האותיות שנקראו נצבעות בזהב במסכי הפרקים.</div>')
+            ? (i = '<div id="siyBox"></div>')
             : "stats" === qa &&
               (i = (function () {
                 const t = [];
@@ -18790,6 +18923,7 @@ function doGet(e){
               })());
     (("tbk" !== qa && "basket" !== qa) || (i = Tn() + i),
       (e.innerHTML = i),
+      "prog" === qa && siyRender(),
       ("tbk" !== qa && "basket" !== qa) || An(e, null),
       "tbk" === qa &&
         (function (t) {
