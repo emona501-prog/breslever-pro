@@ -111,6 +111,28 @@ public class BpWidget extends AppWidgetProvider {
         }
     }
 
+    /** חלון שבת / יום טוב שבתוכו נמצאים עכשיו (null – לא) */
+    static JSONObject holyNow(JSONObject d, long now) {
+        try {
+            JSONArray c = d == null ? null : d.optJSONArray("holy");
+            if (c != null) for (int k = 0; k < c.length(); k++) { JSONObject x = c.getJSONObject(k); if (now >= x.optLong("a", 0) && now < x.optLong("b", 0)) return x; }
+        } catch (Exception e) { }
+        return null;
+    }
+
+    /** המעבר הבא: כניסת שבת/חג או יציאתם */
+    static long holyNext(JSONObject d, long now) {
+        long n = 0;
+        try {
+            JSONArray c = d == null ? null : d.optJSONArray("holy");
+            if (c != null) for (int k = 0; k < c.length(); k++) {
+                JSONObject x = c.getJSONObject(k);
+                for (long t : new long[]{x.optLong("a", 0), x.optLong("b", 0)}) if (t > now + 3000 && (n == 0 || t < n)) n = t;
+            }
+        } catch (Exception e) { }
+        return n;
+    }
+
     static long skyNext(JSONObject d, long now) {
         try {
             JSONArray c = d == null ? null : d.optJSONArray("sky");
@@ -170,6 +192,31 @@ public class BpWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis();
         JSONObject d = data(ctx);
         try { rv.setInt(R.id.w_root, "setBackgroundResource", skyBg(d, now)); } catch (Exception e) { }
+        // 🕯️ שבת ויום טוב: הווידג'ט שקט – רק ברכה, בלי ספירה, בלי דיבורים מתחלפים ובלי זמנים
+        JSONObject hw = holyNow(d, now);
+        if (hw != null) {
+            try {
+                rv.setInt(R.id.w_root, "setBackgroundResource", R.drawable.widget_bg_chatzot);
+                rv.setTextViewText(R.id.w_heb, hw.optString("g", "שבת שלום"));
+                rv.setTextViewText(R.id.w_zl, "עם ישראל עם קדוש · האפליקציה אינה פעילה " + hw.optString("m", "בשבת קודש"));
+                rv.setViewVisibility(R.id.w_cd, View.GONE);
+                rv.setViewVisibility(R.id.w_zwarn, View.GONE);
+                rv.setViewVisibility(R.id.w_flip, View.GONE);
+                rv.setViewVisibility(R.id.w_chan, View.GONE);
+                if (size >= 1) {
+                    rv.setTextViewText(R.id.w_par, "");
+                    rv.setViewVisibility(R.id.w_quote, View.GONE);
+                    rv.setViewVisibility(R.id.b_qsh, View.GONE);
+                }
+                if (size == 2) {
+                    rv.setViewVisibility(R.id.w_aly, View.GONE);
+                    rv.setViewVisibility(R.id.w_cont, View.GONE);
+                    rv.setViewVisibility(R.id.w_dir, View.GONE);
+                }
+            } catch (Exception e) { }
+            mgr.updateAppWidget(id, rv);
+            return;
+        }
         try {
             if (d == null) {
                 rv.setTextViewText(R.id.w_heb, "ברסלב PRO");
@@ -328,6 +375,10 @@ public class BpWidget extends AppWidgetProvider {
                 if (cn > 0) next = Math.min(next, cn + 2000);
                 long sn = skyNext(d, now);
                 if (sn > 0) next = Math.min(next, sn + 2000);
+                long hn = holyNext(d, now);
+                if (hn > 0) next = Math.min(next, hn + 2000);
+                // בתוך שבת/חג – אין צורך ברענון תכוף (רק ביציאה)
+                if (holyNow(d, now) != null && hn > 0) next = hn + 2000;
             }
             Intent i = new Intent(ctx, BpWidget.class); i.setAction(TICK);
             PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

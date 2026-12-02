@@ -24648,7 +24648,7 @@ function doGet(e){
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
       ["2026-12-02", '<img class="ch-ic" src="ic/torah.webp" alt="">', "הפטרה בסוף כל פרשה", "בחומש, בשניים מקרא ואחד תרגום ובמקראות גדולות: בסוף כל פרשה – הפטרת הפרשה לפי מנהג ארץ ישראל, בשלוש לשוניות: עדות המזרח, תימנים ואשכנזים. הנוסח שבוחרים נשמר לפעם הבאה."],
-      ["2026-12-02", '<img class="ch-ic" src="ic/shabbat.webp" alt="">', "שבת קודש", "מחמש דקות לפני השקיעה בערב שבת ועד צאת השבת האפליקציה נסגרת. על המסך: שבת שלום – עם ישראל עם קדוש, ודיבורים על מעלת השבת שרצים בכתב גדול."],
+      ["2026-12-02", '<img class="ch-ic" src="ic/shabbat.webp" alt="">', "שבת קודש וימים טובים", "מחמש דקות לפני השקיעה בערב שבת ויום טוב ועד צאת השבת או החג האפליקציה נסגרת. על המסך: שבת שלום / חג שמח – עם ישראל עם קדוש, ודיבורים על מעלת השבת ועל אותו מועד שרצים בכתב גדול. גם ההתראות והווידג'ט שקטים בזמן הזה."],
       ["2026-12-02", '<img class="ch-ic" src="ic/wx/rain.webp" alt="">', "דיבורים לפי מזג האוויר והזמן", "ביום גשמים, בסערה, בשלג, בזמן חצות, בלילה, בעלות השחר ובבוקר, בזמן ברכת הלבנה ובראש חודש – רצים בפס ובווידג'ט דיבורים מספרי רבנו ותלמידיו שמתאימים לאותה שעה, וגם בכרטיס התחזית. והווידג'ט מקבל תאורה לפי זמני היום: עלות השחר, בוקר, יום, שקיעה, לילה וזמן חצות."],
       ["2026-12-02", '<img class="ch-ic" src="ic/sunrise.webp" alt="">', "תחזית מזג אוויר ושמיים חיים", "בראש המסך הראשי: פס קטן עם מזג האוויר של היום בעיר שלך. לחיצה עליו פותחת את התחזית המלאה – לחיצה על יום מציגה אותו שעה אחר שעה, ולחיצה על שעה מציגה גשם, רוח ולחות. ובהגדרות ← מצב הרקע ← \"שמיים חיים\": הרקע של האפליקציה חי לפי השעה – עלות השחר, זריחה, יום, שקיעה ולילה עם כוכבים – ולפי מזג האוויר עכשיו: עננים, גשם, שלג וברקים."],
       ["2026-12-02", '<img class="ch-ic" src="ic/moon.webp" alt="">', "חצות לשיטת רבנו", "בזמני היום, בתזכורת לתיקון חצות ובווידג'ט: זמן חצות לפי שיטת רבנו (ליקוטי מוהר\"ן קמט) – שש שעות אחרי צאת הכוכבים, בקיץ ובחורף, ונמשך שעתיים. כתוב גם עד מתי. לצידו מופיע גם חצות הלילה לשיטת הרש\"ש."],
@@ -25533,23 +25533,59 @@ function doGet(e){
   window.__wxs = { ctx: wxCtx, list: wxSea };
   // 🕯️ שבת קודש: מחמש דקות לפני השקיעה בערב שבת ועד צאת השבת – האפליקציה סגורה, ורצים דיבורים על מעלת השבת
   const SHABSAY = [["עלידי שמירת שבת זוכין לאמונה. וכל הצדקה שעושין, אין לה שלמות אור כי אם עלידי שבת שהוא בחינת אמונה. וכל הברכות וההשפעות הנמשכין עלידי הצדקה, אין להם שלמות כי אם בשבת, שהיא בחינת אמונה, שהיא מקור הברכות, והיא בחינת שלמות כל הדברים שבעולם, שכלם הם חסרים ואין להם שלמות כי אם בשבת קדש שהיא בחינת אמונה. וכן הדעת והתורה, כל שלמותם הוא רק עלידי שבת ואמונה:", "ליקוטי עצות, שבת ב"], ["אכילת שבת יקרה וקדושה מאד. כי אכילת שבת נעשה קדשה ואלהות גמור בלא תערבת סיגים כלל, ואין חלק להסטרא אחרא מאכילת שבת כלל וכלל, כי אכילת שבת קדש הוא. ועלידי אכילת שבת נכנע ונתבטל הכעס כנ\"ל, וכל שולטנא רוגזין כלהו ערקין ואתעברו, ואז כלא אהבה ושלום:", "ליקוטי עצות, שבת ו"], ["בשבת נמשך עלידי הצדיק בחינת לחם משנה, הינו משנה תורה, ועלידי זה זוכין לחדש חדושין דאוריתא בשבת על חד תרין, ושבת משפיע לכל העולמות ומשלח הארותיו לכל המדרגות, ומרפא רפואות הנפש ורפואות הגוף:", "ליקוטי עצות, שבת ח"], ["עלידי הארת שבת נתעורר העולם לתשובה מאהבה, ואז כל הכשרים שבדור נתרפאים מהיסורים שסבלו מקדם, ונעשים מכבדים בעיני הבריות ונתיפים ונתכבדים בעיני כל. וכל אחד לפי כשרותו כן מקבל יפי והדר ונתגדל כן בעיני הבריות. ולפי הגדלה והכבוד שיש לו לפי כשרותו כנ\"ל, כן יכול לקבל התחדשות התורה שהשפיע צדיק הדור ביום השבת:", "ליקוטי עצות, שבת ט"], ["שבת היא בחינת עולם הבא, בחינת אמת, ועלידי זה נמשך מפלה לרשעים ונתגלה גדלות הצדיקים והכשרים האמתיים, ועלידי זה חוזרים ושבים הכל אל השם יתברך לקרא כלם בשם ה'. ועלידי זה נשלם הדבור דקדשה ועלידי זה התפלה בשלמות:", "ליקוטי עצות, שבת יא"], ["בשבת נמשך על כל אחד דעת, ועלידי זה מתגבר בו מדת הרחמנות לרחם על הבריות, כי הרחמים תלוי בדעת. ועלידי שיש לו רחמנות מרחמין עליו מן השמים:", "ליקוטי עצות, שבת יג"], ["אכילת שבת אינה בשביל שביעה כלל רק בגין דיתברכון כל שתא יומין:", "ליקוטי עצות, שבת יד"], ["עקר כבוד שבת היא האכילה של שבת. כי אכילת שבת יקרה מאד, כי הוא כלו אלהות כלו קדש. ועלכן מצוה גדולה להרבות באכילת שבת והוא תקון לחלול שבת:", "ליקוטי עצות, שבת טו"], ["כל המצוות שעושין בימי החל אין להם כח לילך לפני השם יתברך כי אם בשבת, אז עולין והולכין לפני השם יתברך, והשם יתברך משתעשע בהם אף אם נעשים עלידי קטן שבקטנים ובלי כונה ושלמות הראוי להמצוה. והם עושין דרך כבושה ורחבה להתקרב להשם יתברך. וכל זה נעשה עלידי אכילת שבת, שהיא עקר כבוד שבת כנ\"ל:", "ליקוטי עצות, שבת טז"], ["עלידי השמחה של שבת זוכה לחרות, ואז הדעת בשלמות ואינו מבלבל. ועלידי זה יזכה ליראה עם דעת בלי כסילות. ומעלה כל היראות הנפולות, שלא יהיה מתירא משום דבר, לא מאיזה שר ואדון וכיוצא, רק מהשם יתברך לבדו:", "ליקוטי עצות, שבת יח"], ["קדשת שבת היא תכלית הידיעה, הינו תכלית הידיעה שלא נדע. עין ברית [אות ס\"ו]:", "ליקוטי עצות, שבת כ"], ["שבת הוא שמא דקדשא בריך הוא, והוא בחינת אור העינים המאירין לבית המקדש ולכל העולם כלו. עלכן עלידי שמירת שבת זוכה שיפתחו עיניו, ויסתכל על עצמו איך הוא אוחז בכל המדות, ולשוב בתשובה על כל הפגמים שפגם בכל המדות, ולהסתכל בגדלת הבורא יתברך, ולהסתכל בכל העולם. וזוכה להתקרב אל נקדת האמת, שהם הצדיקים ויראים והכשרים האמתיים. ונפתח מחו ודעתו, ונחשב כאלו עוסק בבנין בית המקדש ותקונו. גם עלידי שבת נצולין דירות ישראל משרפות רחמנא לצלן:", "ליקוטי עצות, שבת כא"], ["שבת הוא בחינת בן, בחינת נח, ניחא דעלאין ותתאין שהוא מנחם ומשמח הכל מן העצבות, ואז נתרוממין ונתעלין כל המצוות של ששת ימי החל מן העצבות ונמשך עליהם שמחה. ועלידי הלל והודאה להשם יתברך ועלידי למוד הלכות, זוכין להמשיך הקדשה והשמחה של שבת לששת ימי החל, שנזכה גם בימי החל לשמחה של שבת, לשמח בו יתברך ולעשות כל המצוות בשמחה גם בימי החל.", "ליקוטי עצות, שבת יז"], ["וצריך לזהר מאד מאד להיות אך שמח וטוב לב בשבת, כי מעלות וקדשת שבת גדולה ויקרה מאד", "ליקוטי עצות, שבת יט"], ["עלידי שמירת שבת ממשיך על עצמו אור של משיח גם עלידי תשובה.", "ספר המידות"], ["עלידי שמירת שבת הוא כבן המתחטא לפני אביו והוא ממלא שאלותיו, גם הוא גוזר והקדושברוךהוא מקימה, גם הקרן של המעשים טובים שלו קימים לעולם הבא, ואינו אוכל אלא מפרותיהם.", "ספר המידות"], ["נרות של שבת מרבין שלום.", "ספר המידות"], ["שבת וראשחדש יותר מסגל להעלות התפלה.", "ספר המידות"], ["כל האומר \"ויכלו\" בכונה ומתפלל בכונה, מלאכי השרת מבקשין מהשם יתברך שיכפר לו.", "ספר המידות"], ["מי שמחזיר רשעים בתשובה, יזכה לשמירת שבת.", "ספר המידות"], ["התורה והמעשר והשבת הם נותנים חיים גשמיים גםכן.", "ספר המידות"]];
+  // ימים טובים בארץ ישראל
+  function ytName(h) {
+    if (!h) return "";
+    const m_ = h.mon, d_ = h.day;
+    if ("Tishri" === m_ && (1 === d_ || 2 === d_)) return "ראש השנה";
+    if ("Tishri" === m_ && 10 === d_) return "יום הכיפורים";
+    if ("Tishri" === m_ && 15 === d_) return "סוכות";
+    if ("Tishri" === m_ && 22 === d_) return "שמיני עצרת";
+    if ("Nisan" === m_ && 15 === d_) return "פסח";
+    if ("Nisan" === m_ && 21 === d_) return "שביעי של פסח";
+    if ("Sivan" === m_ && 6 === d_) return "שבועות";
+    return "";
+  }
+  // 🕯️ חלונות שבת ויום טוב: מחמש דקות לפני השקיעה בערב ועד צאת השבת/החג. ימים צמודים מתחברים לחלון אחד
+  function holyWins(from, days) {
+    const W = [];
+    for (let d = from; d <= days; d++) {
+      try {
+        const z = ms(d),
+          yt = ytName(xs(d)),
+          sh = 6 === z.wd;
+        if (!sh && !yt) continue;
+        const a_ = gs(ms(d - 1).v.set) - 3e5,
+          b_ = gs(z.v.tzeitShabat || z.v.tzeit),
+          last = W[W.length - 1];
+        last && a_ <= last.b + 6e4 ? ((last.b = b_), sh && (last.sh = 1), yt && last.yt.push(yt)) : W.push({ a: a_, b: b_, sh: sh ? 1 : 0, yt: yt ? [yt] : [] });
+      } catch (t) {}
+    }
+    return W;
+  }
+  function holyGreet(w) {
+    const y = w.yt || [];
+    const g = y.includes("יום הכיפורים") ? "גמר חתימה טובה" : y.includes("ראש השנה") ? "שנה טובה ומתוקה" : y.length ? "חג שמח" : "";
+    return w.sh && g ? "שבת שלום · " + g : w.sh ? "שבת שלום" : g;
+  }
   function shabWin(at) {
     const now = at || Date.now();
-    try {
-      const z0 = ms(0),
-        wd = z0.wd;
-      if (5 === wd) {
-        const st_ = gs(z0.v.set) - 3e5;
-        if (now >= st_) { const z1 = ms(1); return { on: !0, end: gs(z1.v.tzeitShabat || z1.v.tzeit) }; }
-      } else if (6 === wd) {
-        const e = gs(z0.v.tzeitShabat || z0.v.tzeit);
-        if (now < e) return { on: !0, end: e };
-      }
-    } catch (t) {}
-    return { on: !1 };
+    const w = holyWins(-1, 2).find((x) => now >= x.a && now < x.b);
+    return w ? { on: !0, end: w.b, w } : { on: !1 };
   }
   let shabEl = null,
     shabPrev = 0;
+  function shabSay(W) {
+    const w = W.w || { sh: 1, yt: [] };
+    let A = [];
+    if (w.yt && w.yt.length) {
+      try {
+        A = seaList().filter((x) => x && x.t && String(x.t).length < 700).map((x) => [String(x.t).replace(/<[^>]+>/g, ""), x.src || PRL.srcOf(x) || x.sea || ""]);
+      } catch (t) {}
+      try { LZ.on && !LZ.readyAll(SEA_V) && LZ.ensure(SEA_V).then(() => shabEl && "none" !== shabEl.style.display && !shabEl._re && ((shabEl._re = 1), shabShow(W, shabEl._test))).catch(() => {}); } catch (t) {}
+    }
+    return (w.sh || A.length < 4 ? SHABSAY.concat(A) : A).slice(0, 80);
+  }
   function shabShow(W, test) {
     if (!shabEl) {
       shabEl = document.createElement("div");
@@ -25557,16 +25593,17 @@ function doGet(e){
       document.body.appendChild(shabEl);
       ["click", "touchstart", "keydown", "contextmenu"].forEach((ev) => shabEl.addEventListener(ev, (e) => e.stopPropagation()));
     }
-    const L = SHABSAY.slice().sort(() => Math.random() - 0.5),
+    const w0 = W.w || { sh: 1, yt: [] },
+      L = shabSay(W).sort(() => Math.random() - 0.5),
       L2 = L.slice(Math.ceil(L.length / 2)).concat(L.slice(0, Math.ceil(L.length / 2))),
       mk = (A) => A.map((x) => '<span class="sb-q">' + o(x[0].replace(/:$/, "")) + '<small> · ' + o(x[1]) + "</small></span>").join('<b class="sb-st">✦</b>'),
       run2 = mk(L2),
       run = L.map((x) => '<span class="sb-q">' + o(x[0].replace(/:$/, "")) + '<small> · ' + o(x[1]) + "</small></span>").join('<b class="sb-st">✦</b>'),
       len = L.reduce((a_, x) => a_ + x[0].length, 0);
     shabEl.innerHTML =
-      '<div class="sb-sky"></div><div class="sb-top"><img src="ic/shabbat.webp" alt="" class="sb-ic"><h1>שבת שלום</h1><div class="sb-am">עם ישראל עם קדוש</div><div class="sb-msg">האפליקציה אינה זמינה בשבת קודש</div>' +
-      (W.end ? '<div class="sb-end">צאת השבת: ' + bs(W.end, "up") + "</div>" : "") +
-      (test ? '<button type="button" class="sb-x" id="sbX">סגירת התצוגה (רק אצלך)</button>' : "") +
+      '<div class="sb-sky"></div><div class="sb-top"><img src="ic/shabbat.webp" alt="" class="sb-ic"><h1>' + o(holyGreet(w0)) + '</h1><div class="sb-am">עם ישראל עם קדוש</div><div class="sb-msg">האפליקציה אינה זמינה ' + (w0.sh && w0.yt.length ? "בשבת וביום טוב" : w0.yt.length ? "ביום טוב – " + o(w0.yt[0]) : "בשבת קודש") + "</div>" +
+      (W.end ? '<div class="sb-end">' + (w0.yt.length && !w0.sh ? "צאת החג: " : "צאת השבת: ") + bs(W.end, "up") + "</div>" : "") +
+      (test || moedOff() ? '<button type="button" class="sb-x" id="sbX">סגירת התצוגה (רק אצלך)</button>' : "") +
       '</div><div class="sb-band"><div class="sb-run" style="animation-duration:' + Math.round(len / 9) + 's">' + run + '<b class="sb-st">✦</b>' + run + "</div></div>" +
       '<div class="sb-card"><div class="sb-ct"></div><small class="sb-cs"></small></div>' +
       '<div class="sb-band b2"><div class="sb-run rev" style="animation-duration:' + Math.round(len / 7) + 's">' + run2 + '<b class="sb-st">✦</b>' + run2 + "</div></div>";
@@ -25596,10 +25633,10 @@ function doGet(e){
   function shabCheck() {
     if (!s.get("shabLock", !0)) return void (shabEl && shabEl.style.display !== "none" && !shabEl._test && shabHide());
     const W = shabWin();
-    W.on ? (shabEl && "none" !== shabEl.style.display) || shabShow(W) : shabEl && "none" !== shabEl.style.display && !shabEl._test && shabHide();
+    W.on ? (shabEl && "none" !== shabEl.style.display) || ((shabEl && (shabEl._re = 0)), shabShow(W)) : shabEl && "none" !== shabEl.style.display && !shabEl._test && shabHide();
   }
   (setTimeout(shabCheck, 1500), setInterval(shabCheck, 2e4), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && shabCheck()));
-  window.__shab = { win: shabWin, test: () => (shabShow({ end: Date.now() + 864e5 }, 1), (shabEl._test = 1)), hide: () => ((shabEl && (shabEl._test = 0)), shabHide()) };
+  window.__shab = { win: shabWin, wins: holyWins, test: (yt) => (shabShow({ end: Date.now() + 864e5, w: { sh: yt ? 0 : 1, yt: yt ? [yt] : [] } }, 1), (shabEl._test = 1)), hide: () => ((shabEl && (shabEl._test = 0)), shabHide()) };
   function prlPick() {
     // 🗓️ קודם – דיבור לפי הזמן (חג / מועד / הילולה), בערך פעם בשתיים
     if (s.get("seaOn", !0)) {
@@ -32703,7 +32740,7 @@ function doGet(e){
     async function c() {
       try {
         const e = ((await t.getPending()).notifications || [])
-          .filter((t) => (t.id >= 100 && t.id < 300) || (t.id >= 1e3 && t.id < 3400))
+          .filter((t) => (t.id >= 100 && t.id < 300) || (t.id >= 1e3 && t.id < 3400) || (t.id >= 3600 && t.id < 5000))
           .map((t) => ({ id: t.id }));
         e.length && (await t.cancel({ notifications: e }));
         const i = [],
@@ -32906,6 +32943,26 @@ function doGet(e){
           !i.length)
         )
           return;
+        // 🕯️ בשבת וביום טוב לא קופצת שום התראה: מדלגים על זמנים בתוך החלון, והתראות יומיות נפרשות לשבועיים בלי השבתות והחגים
+        try {
+          const HW = holyWins(-1, 16),
+            inH = (x) => HW.some((w) => x >= w.a && x < w.b),
+            out = [];
+          let nid = 3600;
+          i.forEach((x) => {
+            const sc = x.schedule || {};
+            if (sc.on) {
+              for (let k = 0; k < 15 && nid < 5e3; k++) {
+                const d = new Date();
+                (d.setDate(d.getDate() + k), d.setHours(sc.on.hour, sc.on.minute || 0, 0, 0));
+                +d > Date.now() + 3e4 && !inH(+d) && out.push(Object.assign({}, x, { id: nid++, schedule: { at: d, allowWhileIdle: !0 } }));
+              }
+            } else if (sc.at) inH(+new Date(sc.at)) || out.push(x);
+            else out.push(x);
+          });
+          ((i.length = 0), out.forEach((x) => i.push(x)));
+          if (!i.length) return;
+        } catch (t) {}
         // ⏰ מצב "שעון מעורר" – מסך מלא עם צליל שעון מעורר (תוסף BpAlarm באפליקציה)
         const AL = NAT.P("BpAlarm");
         if ("alarm" === s.get("ntfMode", "snd") && AL) {
@@ -33258,7 +33315,11 @@ function doGet(e){
       }
       sky.sort((x, y_) => x.t - y_.t);
     } catch (t) {}
-    return { v: 2, ts: t, days: e, zm: i.slice(0, 30), rem: c.slice(0, 12), cont: l, dir: a, cfg: wdgCfg(), quotes: q, yt: ht(), goals: gl, wk, chan: chanWdg(), sky: sky.filter((x) => x.t > t - 864e5) };
+    let holy = [];
+    try {
+      holy = holyWins(-1, 16).map((w) => ({ a: Math.round(w.a), b: Math.round(w.b), g: holyGreet(w), m: w.sh && w.yt.length ? "בשבת וביום טוב" : w.yt.length ? "ביום טוב" : "בשבת קודש" }));
+    } catch (t) {}
+    return { v: 2, ts: t, days: e, zm: i.slice(0, 30), rem: c.slice(0, 12), cont: l, dir: a, cfg: wdgCfg(), quotes: q, yt: ht(), goals: gl, wk, chan: chanWdg(), sky: sky.filter((x) => x.t > t - 864e5), holy };
   }
   window.__wdgData = () => Xd();
   const WDG_DEF = { tGoals: !0, tHal: !0, yt: !0, quote: !0, quoteMed: !1, aly: !0, cont: !0, dir: !0, row1: !0, row2: !0, tHil: !0, tRem: !0, tAly: !0, tEv: !0, tZm: !0, qmin: 10, zwarn: 10, qv: null };
