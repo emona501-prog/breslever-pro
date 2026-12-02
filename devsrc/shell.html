@@ -623,6 +623,46 @@ body.clean #chanFab{display:none}
 .beta{margin-top:12px;padding:10px 12px;border:1px dashed var(--gold);border-radius:12px;font-size:13.5px;line-height:1.7;text-align:right}.beta p{margin:4px 0}
 .fold-m{position:absolute;left:50%;width:0;height:5mm;border-left:.4pt solid #999}
 #appBg{position:fixed;inset:0;z-index:-1;pointer-events:none;background-size:cover;background-position:center}
+#liveSky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#liveSky>*{position:absolute;inset:0}
+.ls-sky{transition:background 3s,filter 3s}
+.ls-stars{width:100%;height:100%;transition:opacity 3s}
+.ls-sun,.ls-moon{inset:auto;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;transition:left 60s linear,top 60s linear,opacity 3s}
+.ls-sun{background:radial-gradient(circle,#fff6cf 0,#ffe08a 22%,rgba(255,214,110,.55) 38%,rgba(255,214,110,0) 70%);animation:lsPulse 6s ease-in-out infinite}
+.ls-moon{width:70px;height:70px;margin:-35px 0 0 -35px;background:radial-gradient(circle at 38% 38%,#fffbe8 0,#efe3b8 32%,rgba(239,227,184,.35) 44%,rgba(239,227,184,0) 70%)}
+@keyframes lsPulse{50%{transform:scale(1.08)}}
+.ls-clouds i{position:absolute;left:-45%;width:220px;height:70px;transform:scale(var(--s));animation:lsDrift linear infinite;filter:blur(1.5px)}
+.ls-clouds i::before,.ls-clouds i::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.ls-clouds i{background:rgba(255,255,255,.85);border-radius:40px}
+.ls-clouds i::before{width:110px;height:90px;left:30px;top:-40px}
+.ls-clouds i::after{width:80px;height:70px;left:110px;top:-28px}
+#liveSky[data-k=cloud] .ls-clouds i,#liveSky[data-k=drizzle] .ls-clouds i,#liveSky[data-k=snow] .ls-clouds i{background:rgba(226,231,240,.9)}
+#liveSky[data-k=rain] .ls-clouds i{background:rgba(160,170,188,.92)}
+#liveSky[data-k=storm] .ls-clouds i{background:rgba(95,104,124,.95)}
+#liveSky.nt .ls-clouds i{background:rgba(70,82,112,.75)}
+@keyframes lsDrift{from{transform:translateX(0) scale(var(--s))}to{transform:translateX(190vw) scale(var(--s))}}
+.ls-fog{background:linear-gradient(180deg,rgba(235,238,244,0) 10%,rgba(235,238,244,.9) 75%);transition:opacity 3s}
+.ls-flash{background:#fff;opacity:0}
+.ls-flash.go{animation:lsFlash 1.1s ease-out}
+@keyframes lsFlash{0%,100%{opacity:0}6%{opacity:.75}12%{opacity:.1}18%{opacity:.55}40%{opacity:0}}
+.ls-veil{background:linear-gradient(180deg,rgba(247,242,231,0) 0%,rgba(247,242,231,.18) 45%,rgba(247,242,231,.5) 100%)}
+#liveSky.nt .ls-veil{background:linear-gradient(180deg,rgba(10,16,36,0) 0%,rgba(10,16,36,.15) 60%,rgba(10,16,36,.35) 100%)}
+@media (prefers-reduced-motion:reduce){.ls-clouds i,.ls-sun{animation:none}}
+html.live-sky.sky-dark .datebar,html.live-sky.sky-dark .datebar *{color:#ece2c4}html.live-sky.sky-dark #cfgGroupsTitle{color:#f2d98e}
+.zm-wx{font-weight:500;color:var(--ink2);font-size:.92em}
+.wx-card{background:linear-gradient(160deg,#16244a,#24386e);color:#f4ecd4;border-radius:16px;padding:12px 12px 8px;margin:10px 0;box-shadow:0 4px 14px rgba(20,30,60,.25)}
+.wx-empty{display:flex;align-items:center;gap:10px;font-size:14px}
+.wx-now{display:flex;align-items:center;gap:10px}
+.wx-t{font-size:38px;line-height:1;color:#ffd978}
+.wx-nd div{font-size:16px;font-weight:600}.wx-nd small{opacity:.8}
+.wx-hs,.wx-ds{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.wx-hs::-webkit-scrollbar,.wx-ds::-webkit-scrollbar{display:none}
+.wx-h,.wx-d{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:46px;padding:4px 2px;border-radius:10px;background:rgba(255,255,255,.07);font-size:13px}
+.wx-d{min-width:54px}.wx-d.sh{background:rgba(242,194,48,.18);outline:1px solid rgba(242,194,48,.5)}
+.wx-d span small{opacity:.7}
+.wx-p{color:#8fc4ff}
+.wx-shb{font-size:13.5px;margin:4px 2px;color:#ffd978}
+.wx-src{display:block;opacity:.6;font-size:11px;margin-top:2px}
 body.has-bg,html.has-bg{background:transparent!important}
 html.has-bg{background:var(--bg)!important}
 #splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(120% 90% at 50% 0%,#2f4373 0%,#1d2a44 55%,#121a2d 100%);color:#f6efdc;text-align:center;padding:20px}

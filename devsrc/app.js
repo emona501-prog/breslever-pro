@@ -1385,6 +1385,7 @@ function MAIN(t) {
     ["book", "🖼️ לפי ספר", "כל ספר עם האיור שבחרת לו, בלי החלפה לפי תפילה"],
     ["tones", "🌈 גוונים מגוונים", "בלי ציורים — כל ספר בגוון חלק אחר (אפשר לבחור גוון לכל ספר)"],
     ["one", "📌 רקע אחד לכולם", "רקע אחד קבוע לכל האפליקציה"],
+    ["live", "🌤️ שמיים חיים", "הרקע חי לפי השעה – עלות השחר, זריחה, יום, שקיעה ולילה – ולפי מזג האוויר עכשיו בעיר שלך: עננים, גשם, שלג וסערה"],
   ];
   function F() {
     const t = s.get("bgMode", "ctx");
@@ -1456,6 +1457,15 @@ function MAIN(t) {
   function $() {
     const t = document.getElementById("appBg");
     if (!t) return;
+    {
+      const pg = _()[X()];
+      if ("live" === F() && !(pg && (q[pg] || "custom" === pg))) {
+        ((t._sig = "live"), (t.style.display = "none"));
+        try { skyOn(); } catch (e) {}
+        return;
+      }
+      try { skyOff(); } catch (e) {}
+    }
     const e = J(),
       i = "night" === O.theme;
     let c = "";
@@ -22779,6 +22789,275 @@ function doGet(e){
     } catch (t) {}
   }
   (setTimeout(locAuto, 5e3), document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(locAuto, 2e3)));
+  // ☀️🌧️ מזג אוויר (Open-Meteo, בלי מפתח) + "שמיים חיים": רקע לפי שעות השמש ומזג האוויר עכשיו
+  const WX = { d: null, busy: null, sim: null };
+  function wxKind(c) {
+    c = +c;
+    if (c === 0) return ["clear", "בהיר"];
+    if (c === 1) return ["clear", "בהיר ברובו"];
+    if (c === 2) return ["pcloud", "מעונן חלקית"];
+    if (c === 3) return ["cloud", "מעונן"];
+    if (c === 45 || c === 48) return ["fog", "ערפל"];
+    if (c >= 51 && c <= 57) return ["drizzle", "טפטוף"];
+    if (c === 61 || c === 80) return ["rain", "גשם קל"];
+    if ((c >= 62 && c <= 67) || c === 81) return ["rain", "גשם"];
+    if (c === 82) return ["rain", "גשם חזק"];
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ["snow", "שלג"];
+    if (c >= 95) return ["storm", "סופת רעמים"];
+    return ["cloud", "מעונן"];
+  }
+  function wxIcon(k, night, sz) {
+    sz = sz || 30;
+    const cl = (f) => '<path d="M9 23h15a5 5 0 0 0 0-10 7 7 0 0 0-13.4-1.6A5.3 5.3 0 0 0 9 23z" fill="' + f + '" stroke="#2c3e66" stroke-width="1.3"/>',
+      sun = (x, y, r) => '<g><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#wxg)"/>' + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = (a * Math.PI) / 180; return '<line x1="' + (x + Math.cos(t) * (r + 2)).toFixed(1) + '" y1="' + (y + Math.sin(t) * (r + 2)).toFixed(1) + '" x2="' + (x + Math.cos(t) * (r + 5)).toFixed(1) + '" y2="' + (y + Math.sin(t) * (r + 5)).toFixed(1) + '" stroke="#d9a520" stroke-width="2" stroke-linecap="round"/>'; }).join("") + "</g>",
+      moon = (x, y) => '<path d="M' + (x + 4) + " " + (y - 8) + "a8 8 0 1 0 6 12 7 7 0 0 1-6-12z\" fill=\"url(#wxg)\" stroke=\"#a77d12\" stroke-width=\".8\"/>",
+      sky = (x, y, r) => (night ? moon(x, y) : sun(x, y, r));
+    let b = "";
+    if ("clear" === k) b = night ? moon(14, 16) : sun(16, 16, 7);
+    else if ("pcloud" === k) b = sky(12, 11, 5) + cl("#f4f6fb");
+    else if ("cloud" === k) b = cl("#e3e8f2");
+    else if ("fog" === k) b = cl("#e3e8f2") + '<path d="M6 27h20M9 30h16" stroke="#7d8aa6" stroke-width="2" stroke-linecap="round"/>';
+    else if ("drizzle" === k || "rain" === k) b = cl("#d5dcea") + [10, 16, 22].map((x) => '<line x1="' + x + '" y1="25.5" x2="' + (x - 2) + '" y2="30.5" stroke="#2f7fd0" stroke-width="2" stroke-linecap="round"/>').join("");
+    else if ("snow" === k) b = cl("#eef2f8") + [10, 16, 22].map((x, i) => '<circle cx="' + x + '" cy="' + (27 + (i % 2) * 2) + '" r="1.6" fill="#7fb0e6"/>').join("");
+    else if ("storm" === k) b = cl("#b9c2d4") + '<path d="M17 22l-4 6h4l-2 5 6-8h-4l2-3z" fill="#f2c230" stroke="#a77d12" stroke-width=".7"/>';
+    return '<svg class="wx-i" viewBox="0 0 32 34" width="' + sz + '" height="' + sz + '" aria-hidden="true"><defs><radialGradient id="wxg" cx=".35" cy=".35"><stop offset="0" stop-color="#fff2b8"/><stop offset=".6" stop-color="#f2c230"/><stop offset="1" stop-color="#c8920e"/></radialGradient></defs>' + b + "</svg>";
+  }
+  function wxLoad(force) {
+    const L = ps();
+    if (!L || null == L.lat) return Promise.resolve(null);
+    const key = (+L.lat).toFixed(2) + "," + (+L.lon).toFixed(2),
+      c = s.get("wx", null),
+      fresh = c && c.k === key && Date.now() - c.at < 36e5;
+    if (c && c.k === key) WX.d = c;
+    if (fresh && !force) return Promise.resolve(c);
+    if (WX.busy) return WX.busy;
+    const u =
+      "https://api.open-meteo.com/v1/forecast?latitude=" + L.lat + "&longitude=" + L.lon +
+      "&current=temperature_2m,apparent_temperature,weather_code,cloud_cover,precipitation,wind_speed_10m" +
+      "&hourly=temperature_2m,weather_code,precipitation_probability" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJerusalem&forecast_days=7";
+    WX.busy = fetch(u)
+      .then((r) => { if (!r.ok) throw new Error("wx " + r.status); return r.json(); })
+      .then((j) => {
+        if (!j || !j.current) throw new Error("wx");
+        const d = { k: key, at: Date.now(), c: j.current, h: j.hourly, dl: j.daily };
+        try { s.set("wx", d); } catch (t) {}
+        return ((WX.d = d), (WX.busy = null), wxApply(), d);
+      })
+      .catch(() => ((WX.busy = null), (WX.err = 1), wxApply(), WX.d));
+    return WX.busy;
+  }
+  function wxCur() {
+    if (WX.sim) return WX.sim;
+    const d = WX.d;
+    if (!d || !d.c || Date.now() - d.at > 216e5) return null;
+    return { code: d.c.weather_code, t: d.c.temperature_2m, f: d.c.apparent_temperature, cc: d.c.cloud_cover, p: d.c.precipitation, w: d.c.wind_speed_10m };
+  }
+  function wxShort() {
+    const c = wxCur();
+    return c && null != c.t ? " · " + Math.round(c.t) + "° " + wxKind(c.code)[1] : "";
+  }
+  const WXD = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "שבת"];
+  function wxCard() {
+    const d = WX.d,
+      c = wxCur();
+    if (!d || !c)
+      return '<div class="wx-card wx-empty">' + wxIcon("pcloud", 0, 26) + "<span>" + (navigator.onLine === !1 ? "התחזית תוצג כשתהיה רשת" : WX.err ? "התחזית לא זמינה כרגע" : "טוען תחזית…") + "</span></div>";
+    const now = Date.now(),
+      night = skyPhase().night,
+      k = wxKind(c.code),
+      tm = (s_) => new Date(s_.length === 16 ? s_ + ":00+02:00" : s_),
+      hrs = [];
+    try {
+      d.h.time.forEach((t, i) => {
+        const x = +new Date(t + ":00");
+        x > now - 18e5 && hrs.length < 12 && hrs.push(i);
+      });
+    } catch (t) {}
+    const hh = hrs
+        .map((i) => {
+          const t = d.h.time[i].slice(11, 16),
+            hr = +t.slice(0, 2),
+            pp = d.h.precipitation_probability[i],
+            nk = wxKind(d.h.weather_code[i])[0];
+          return '<div class="wx-h"><small>' + t + "</small>" + wxIcon(nk, hr < 6 || hr >= 18, 24) + "<b>" + Math.round(d.h.temperature_2m[i]) + "°</b>" + (pp >= 20 ? '<small class="wx-p">' + pp + "%</small>" : "<small>&nbsp;</small>") + "</div>";
+        })
+        .join(""),
+      dd = (d.dl.time || [])
+        .map((t, i) => {
+          const dt = new Date(t + "T12:00:00"),
+            wd = dt.getDay(),
+            pp = d.dl.precipitation_probability_max[i];
+          return '<div class="wx-d' + (6 === wd ? " sh" : "") + '"><b>' + (0 === i ? "היום" : WXD[wd]) + "</b>" + wxIcon(wxKind(d.dl.weather_code[i])[0], 0, 26) + "<span>" + Math.round(d.dl.temperature_2m_max[i]) + "° <small>" + Math.round(d.dl.temperature_2m_min[i]) + "°</small></span>" + (pp >= 20 ? '<small class="wx-p">' + pp + "%</small>" : "<small>&nbsp;</small>") + "</div>";
+        })
+        .join("");
+    let shb = "";
+    try {
+      const i = (d.dl.time || []).findIndex((t) => 6 === new Date(t + "T12:00:00").getDay());
+      i > 0 && (shb = '<div class="wx-shb">בשבת: ' + wxKind(d.dl.weather_code[i])[1] + ", " + Math.round(d.dl.temperature_2m_min[i]) + "°–" + Math.round(d.dl.temperature_2m_max[i]) + "°" + (d.dl.precipitation_probability_max[i] >= 30 ? " · סיכוי לגשם " + d.dl.precipitation_probability_max[i] + "%" : "") + "</div>");
+    } catch (t) {}
+    return (
+      '<div class="wx-card"><div class="wx-now">' + wxIcon(k[0], night, 46) +
+      '<b class="wx-t">' + Math.round(c.t) + '°</b><div class="wx-nd"><div>' + k[1] + "</div><small>מרגיש כמו " + Math.round(c.f) + "° · רוח " + Math.round(c.w) + ' קמ"ש</small></div></div>' +
+      '<div class="wx-hs">' + hh + '</div><div class="wx-ds">' + dd + "</div>" + shb +
+      '<small class="wx-src">תחזית: Open-Meteo · עודכן ' + us.format(new Date(d.at)) + "</small></div>"
+    );
+  }
+  // שלב השמיים לפי זמני היום בעיר
+  function skyPhase(at) {
+    const t = at || (WX.sim && WX.sim.at) || Date.now();
+    let z, z1, z0;
+    try { z = ms(0).v; z1 = ms(1).v; z0 = ms(-1).v; } catch (e) { return { ph: "day", night: !1, f: 0.5 }; }
+    const g = (x) => gs(x),
+      alos = g(z.alos), rise = g(z.rise), set = g(z.set), tz = g(z.tzeit);
+    if (t >= rise && t <= set) {
+      const f = (t - rise) / (set - rise);
+      return { ph: t < rise + 36e5 ? "morning" : t > set - 36e5 ? "golden" : "day", night: !1, f, sun: 1 };
+    }
+    if (t >= alos && t < rise) return { ph: "dawn", night: !1, f: 0, sun: 0 };
+    if (t > set && t <= tz) return { ph: "dusk", night: !0, f: 1, sun: 0 };
+    const s0 = t > tz ? set : g(z0.set),
+      r1 = t > tz ? g(z1.rise) : rise;
+    return { ph: "night", night: !0, f: (t - s0) / (r1 - s0), moon: 1 };
+  }
+  const SKY = {
+    night: "linear-gradient(180deg,#081028 0%,#13224d 55%,#24366a 100%)",
+    dawn: "linear-gradient(180deg,#26305e 0%,#7b5f8f 45%,#e7a98c 80%,#f6d39a 100%)",
+    morning: "linear-gradient(180deg,#6fa8dc 0%,#a9d0ee 55%,#f7dfb2 100%)",
+    day: "linear-gradient(180deg,#4f97d9 0%,#8cc3ec 55%,#d7ecf8 100%)",
+    golden: "linear-gradient(180deg,#5d8fc8 0%,#c9a6a0 55%,#f4b878 100%)",
+    dusk: "linear-gradient(180deg,#1d2452 0%,#5b3f74 45%,#c06a6e 78%,#eb9a62 100%)",
+  };
+  let skyEl = null, skyFx = null;
+  function skyBuild() {
+    if (skyEl) return skyEl;
+    skyEl = document.createElement("div");
+    skyEl.id = "liveSky";
+    let st_ = "";
+    for (let i = 0; i < 70; i++) st_ += '<circle cx="' + (Math.random() * 400).toFixed(1) + '" cy="' + (Math.random() * 520).toFixed(1) + '" r="' + (Math.random() * 1.2 + 0.3).toFixed(2) + '" fill="#fff" opacity="' + (Math.random() * 0.6 + 0.3).toFixed(2) + '"/>';
+    skyEl.innerHTML =
+      '<div class="ls-sky"></div><svg class="ls-stars" viewBox="0 0 400 800" preserveAspectRatio="xMidYMin slice">' + st_ +
+      '</svg><div class="ls-sun"></div><div class="ls-moon"></div><div class="ls-clouds"></div><canvas class="ls-fx"></canvas><div class="ls-fog"></div><div class="ls-flash"></div><div class="ls-veil"></div>';
+    const bg = document.getElementById("appBg");
+    (bg ? bg.parentNode.insertBefore(skyEl, bg) : document.body.prepend(skyEl));
+    return skyEl;
+  }
+  function skyOn() {
+    const E = skyBuild();
+    E.style.display = "";
+    document.documentElement.classList.add("has-bg", "live-sky");
+    document.body.classList.add("has-bg");
+    (skyPaint(), wxLoad());
+  }
+  function skyOff() {
+    skyEl && ((skyEl.style.display = "none"), skyFxStop());
+    document.documentElement.classList.remove("live-sky", "sky-dark");
+  }
+  function skyPaint() {
+    if (!skyEl || "none" === skyEl.style.display) return;
+    const P = skyPhase(),
+      c = wxCur(),
+      k = c ? wxKind(c.code)[0] : "clear",
+      cc = c && null != c.cc ? c.cc : { clear: 5, pcloud: 45, cloud: 90, fog: 100, drizzle: 85, rain: 95, snow: 95, storm: 100 }[k],
+      dark = "storm" === k ? 0.55 : "rain" === k ? 0.72 : "cloud" === k || "fog" === k || "drizzle" === k || "snow" === k ? 0.84 : 1;
+    const sky = skyEl.querySelector(".ls-sky");
+    sky.style.background = SKY[P.ph];
+    sky.style.filter = cc > 60 ? "saturate(" + (1 - cc / 180).toFixed(2) + ") brightness(" + dark + ")" : "";
+    skyEl.dataset.ph = P.ph;
+    skyEl.dataset.k = k;
+    skyEl.classList.toggle("nt", !!P.night || "dawn" === P.ph);
+    document.documentElement.classList.toggle("sky-dark", !!P.night || "dawn" === P.ph || "storm" === k);
+    const sun = skyEl.querySelector(".ls-sun"),
+      mo = skyEl.querySelector(".ls-moon"),
+      pos = (el, f) => {
+        el.style.left = (6 + 80 * f).toFixed(1) + "%";
+        el.style.top = (34 - Math.sin(Math.PI * Math.min(1, Math.max(0, f))) * 26).toFixed(1) + "%";
+      };
+    (P.sun && pos(sun, P.f), P.moon && pos(mo, P.f));
+    sun.style.opacity = P.sun ? (cc > 80 ? 0.25 : cc > 50 ? 0.65 : 1) : 0;
+    mo.style.opacity = P.moon ? (cc > 80 ? 0.2 : 0.95) : 0;
+    skyEl.querySelector(".ls-stars").style.opacity = P.ph === "night" ? (cc > 70 ? 0.08 : 0.9) : P.ph === "dusk" || P.ph === "dawn" ? 0.35 : 0;
+    // עננים
+    const n_ = cc < 15 ? 0 : cc < 40 ? 2 : cc < 70 ? 4 : 7,
+      box = skyEl.querySelector(".ls-clouds");
+    if (+box.dataset.n !== n_ || box.dataset.k !== k) {
+      box.dataset.n = n_;
+      box.dataset.k = k;
+      let h = "";
+      for (let i = 0; i < n_; i++) {
+        const dur = 110 + Math.random() * 120,
+          sc = 0.6 + Math.random() * 0.9;
+        h += '<i style="top:' + (2 + Math.random() * 34).toFixed(1) + "%;--s:" + sc.toFixed(2) + ";animation-duration:" + dur.toFixed(0) + "s;animation-delay:-" + (Math.random() * dur).toFixed(0) + 's"></i>';
+      }
+      box.innerHTML = h;
+    }
+    skyEl.querySelector(".ls-fog").style.opacity = "fog" === k ? 0.55 : 0;
+    skyFxSet(k, c ? c.p || 0 : 0);
+  }
+  function skyFxStop() {
+    skyFx && (cancelAnimationFrame(skyFx.raf), clearTimeout(skyFx.lt), (skyFx = null));
+    if (skyEl) { const cv = skyEl.querySelector(".ls-fx"), x = cv.getContext("2d"); x && x.clearRect(0, 0, cv.width, cv.height); }
+  }
+  function skyFxSet(k, p) {
+    const mode = "rain" === k || "drizzle" === k || "storm" === k ? "rain" : "snow" === k ? "snow" : "";
+    const red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!mode || red) return void skyFxStop();
+    const cnt = mode === "snow" ? 90 : Math.round(Math.min(260, 70 + ("drizzle" === k ? 0 : 45) * Math.max(1, p))) + ("storm" === k ? 60 : 0);
+    if (skyFx && skyFx.mode === mode && skyFx.cnt === cnt) return;
+    skyFxStop();
+    const cv = skyEl.querySelector(".ls-fx"),
+      x = cv.getContext("2d");
+    if (!x) return;
+    const F = (skyFx = { mode, cnt, ps: [] }),
+      W = () => ((cv.width = innerWidth), (cv.height = innerHeight));
+    W();
+    for (let i = 0; i < cnt; i++) F.ps.push({ x: Math.random() * cv.width, y: Math.random() * cv.height, v: mode === "snow" ? 0.4 + Math.random() * 0.9 : 9 + Math.random() * 7, r: mode === "snow" ? 1 + Math.random() * 2.4 : 9 + Math.random() * 10, a: Math.random() * 6.28 });
+    const step = () => {
+      if (skyFx !== F) return;
+      if (document.hidden) return void (F.raf = requestAnimationFrame(step));
+      (cv.width !== innerWidth || cv.height !== innerHeight) && W();
+      x.clearRect(0, 0, cv.width, cv.height);
+      if (mode === "rain") {
+        x.strokeStyle = "rgba(200,220,245,.55)";
+        x.lineWidth = 1.2;
+        x.beginPath();
+        F.ps.forEach((q_) => {
+          x.moveTo(q_.x, q_.y);
+          x.lineTo(q_.x - 2, q_.y + q_.r);
+          ((q_.y += q_.v), (q_.x -= 0.6), q_.y > cv.height && ((q_.y = -20), (q_.x = Math.random() * (cv.width + 40))));
+        });
+        x.stroke();
+      } else {
+        x.fillStyle = "rgba(255,255,255,.9)";
+        F.ps.forEach((q_) => {
+          x.beginPath();
+          x.arc(q_.x, q_.y, q_.r, 0, 6.28);
+          x.fill();
+          ((q_.a += 0.02), (q_.y += q_.v), (q_.x += Math.sin(q_.a) * 0.5), q_.y > cv.height && ((q_.y = -6), (q_.x = Math.random() * cv.width)));
+        });
+      }
+      F.raf = requestAnimationFrame(step);
+    };
+    F.raf = requestAnimationFrame(step);
+    if ("storm" === k) {
+      const fl = skyEl.querySelector(".ls-flash"),
+        bolt = () => {
+          if (skyFx !== F) return;
+          (fl.classList.remove("go"), void fl.offsetWidth, document.hidden || fl.classList.add("go"));
+          F.lt = setTimeout(bolt, 6e3 + Math.random() * 9e3);
+        };
+      F.lt = setTimeout(bolt, 2500);
+    }
+  }
+  function wxApply() {
+    try { const b = document.getElementById("wxBox"); b && (b.innerHTML = wxCard()); } catch (t) {}
+    try { const z = document.querySelector("#zmOpen .zm-wx"); z && (z.textContent = wxShort()); } catch (t) {}
+    skyPaint();
+  }
+  (setTimeout(() => wxLoad(), 4e3),
+    setInterval(() => { skyPaint(); Date.now() - ((WX.d || {}).at || 0) > 36e5 && wxLoad(); }, 6e4),
+    document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && (skyPaint(), wxLoad())),
+    (window.__wx = { load: wxLoad, sim: (o_) => ((WX.sim = o_), skyPaint(), wxApply()), phase: skyPhase, get d() { return WX.d; }, set d(v) { WX.d = v; wxApply(); } }));
   function bn() {
     const t = l("#zmBox");
     if (!t) return;
@@ -22796,6 +23075,7 @@ function doGet(e){
     ((t.innerHTML =
       '<button class="zm-card" id="zmOpen"><span class="zm-ic">' + IC("clock") + '</span><span class="zm-b"><span class="zm-t">זמני היום · ' +
       o(e.name) +
+      '<span class="zm-wx">' + o(wxShort()) + "</span>" +
       '</span><span class="zm-n">' +
       o(i.t) +
       ": <b>" +
@@ -22898,6 +23178,7 @@ function doGet(e){
           (g.length ? "<div>✨ " + g.join(" · ") + "</div>" : "") +
           "</div>"
         : "") +
+      (0 === ds.off ? '<div id="wxBox">' + wxCard() + "</div>" : "") +
       '<div class="zm-note">' +
       fs +
       '</div><div class="field"><label>עיר</label><div class="row2"><select id="zmCity" style="flex:1">' +
@@ -24294,6 +24575,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
+      ["2026-12-02", '<img class="ch-ic" src="ic/sunrise.webp" alt="">', "תחזית מזג אוויר ושמיים חיים", "בזמני היום: תחזית מזג אוויר לעיר שלך – עכשיו, שעה אחר שעה, לשבוע הקרוב ולשבת. ובהגדרות ← מצב הרקע ← \"שמיים חיים\": הרקע של האפליקציה חי לפי השעה – עלות השחר, זריחה, יום, שקיעה ולילה עם כוכבים – ולפי מזג האוויר עכשיו: עננים, גשם, שלג וברקים."],
       ["2026-12-02", '<img class="ch-ic" src="ic/moon.webp" alt="">', "חצות לשיטת רבנו", "בזמני היום, בתזכורת לתיקון חצות ובווידג'ט: זמן חצות לפי שיטת רבנו (ליקוטי מוהר\"ן קמט) – שש שעות אחרי צאת הכוכבים, בקיץ ובחורף, ונמשך שעתיים. כתוב גם עד מתי. לצידו מופיע גם חצות הלילה לשיטת הרש\"ש."],
       ["2026-12-02", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "ליקוטי מוהר\"ן בעיון", "חדש בליקוטי מוהר\"ן: כפתור \"לימוד בעיון\" בראש כל תורה, בחלק א ובתנינא. לחיצה פותחת לשוניות עם הקיצור, התפילה מליקוטי תפילות, ביאור הליקוטים, פרפראות לחכמה וההלכות מליקוטי הלכות שנבנו על אותה תורה. מקום בתורה שיש עליו ביאור מסומן בצבע, ולחיצה עליו מראה מה כתבו עליו כל המפרשים. מראי המקומות שבתוך התורה נעשים קישורים: פסוק נפתח במקום, ואפשר לעבור למקור ולחזור בדיוק לאותה נקודה. ובסוף כל תורה – רשימת מראי מקומות להעתקה."],
       ["2026-12-01", '<img class="ch-ic" src="ic/books.webp" alt="">', "עיצוב חדש", "תמונה חדשה למסך הספרייה – ספריית ספרי רבנו וספר פתוח שיוצא ממנו אור, עם תנועה עדינה בכל כניסה. וסמלים חדשים בתלת־ממד בכל האפליקציה."],
@@ -30511,7 +30793,9 @@ function doGet(e){
                 '<div style="font-size:13.5px;font-weight:600;margin:10px 0 6px">בחירת ' +
                 (e ? "הרקע לכל האפליקציה" : VOLS.length > 1 ? "הרקע ל" + (null != ee ? "ספר שבו אתה נמצא" : "מסך הספרים") : "הרקע") +
                 "</div>"),
+              "live" === t && (f = f.replace(/<div style="font-size:13.5px;font-weight:600;margin:10px 0 6px">[\s\S]*$/, "")),
               "tones" !== t &&
+                "live" !== t &&
                 (f +=
                   '<div class="bg-sub">איורים</div><div class="bg-grid" id="bgSeg">' +
                   a.map(c).join("") +
@@ -30519,8 +30803,8 @@ function doGet(e){
                   '</div><div class="bg-sub">איורי תפילות</div><div class="bg-grid" id="bgSeg2">' +
                   o.map(c).join("") +
                   "</div>"),
-              (f += '<div class="bg-sub">גוונים חלקים</div><div class="bg-grid tones" id="bgSeg3">' + n.map(c).join("") + "</div>"),
-              (f +=
+              "live" !== t && (f += '<div class="bg-sub">גוונים חלקים</div><div class="bg-grid tones" id="bgSeg3">' + n.map(c).join("") + "</div>"),
+              "live" !== t && (f +=
                 "tones" === t
                   ? '<div class="row2"><button class="btn sm" id="toneAuto">↺ גוון אוטומטי לספר זה</button></div>'
                   : '<div class="row2"><label class="btn sm" style="text-align:center">📷 העלה תמונה משלך<input type="file" id="bgFile" accept="image/*" hidden></label>' +
