@@ -18522,19 +18522,24 @@ function doGet(e){
       x = 0,
       y0 = 0;
     const stop = () => (clearTimeout(T), (T = 0), el.classList.remove("siy-press"));
+    // באנדרואיד לחיצה ארוכה מפעילה contextmenu/pointercancel לפני הטיימר – לכן גם contextmenu מפעיל את הסימון
+    const fire = () => {
+      if (!T) return;
+      (stop(), (el._siyL = 1), setTimeout(() => (el._siyL = 0), 900));
+      try {
+        navigator.vibrate && navigator.vibrate(35);
+      } catch (t) {}
+      fn();
+    };
+    ((el.style.webkitTouchCallout = "none"), (el.style.userSelect = "none"), (el.style.webkitUserSelect = "none"));
     (el.addEventListener("pointerdown", (e) => {
       ((x = e.clientX), (y0 = e.clientY), stop(), el.classList.add("siy-press"));
-      T = setTimeout(() => {
-        (stop(), (el._siyL = 1));
-        try {
-          navigator.vibrate && navigator.vibrate(35);
-        } catch (t) {}
-        fn();
-      }, 650);
+      T = setTimeout(fire, 550);
     }),
-      el.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x, e.clientY - y0) > 10 && stop()),
-      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.addEventListener(t, stop)),
-      el.addEventListener("contextmenu", (e) => e.preventDefault()),
+      el.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x, e.clientY - y0) > 14 && stop()),
+      ["pointerup", "pointerleave"].forEach((t) => el.addEventListener(t, stop)),
+      el.addEventListener("pointercancel", () => setTimeout(() => T && stop(), 120)),
+      el.addEventListener("contextmenu", (e) => (e.preventDefault(), fire())),
       el.addEventListener(
         "click",
         (e) => {
@@ -18556,7 +18561,7 @@ function doGet(e){
     let h = "";
     const hint = (t) => '<div class="pv-note" style="margin:6px 14px 10px">' + t + "</div>";
     if (SIY.lv === 0) {
-      h += hint("לחיצה רגילה – פותחת את הפרקים לסימון. <b>לחיצה ארוכה – מסמנת את כל הספר</b> (לחיצה ארוכה נוספת מבטלת).");
+      h += hint("לחיצה רגילה – פותחת את הספר, ושם <b>\"כל הספר\"</b> מסמן את כולו בלחיצה אחת. <b>לחיצה ארוכה</b> על ספר כאן – מסמנת אותו ישר (לחיצה ארוכה נוספת מבטלת).");
       let tot = 0;
       (BOOK.libTabs || []).forEach((tb) => {
         const vs = VOLS.map((t, i) => i).filter((i) => !ce(i) && "hidden" !== ($t[i] || {}).cat && Re(i) === tb.id && "birkat" !== ($t[i] || {}).special && siySecs(i).length);
@@ -18580,7 +18585,7 @@ function doGet(e){
         all = siyIds(secs),
         c = siyCnt(all);
       h += '<div class="siy-nav"><button class="btn sm" data-sback>→ כל הספרים</button><b>' + o(siyName(v)) + "</b></div>";
-      h += '<div class="siy-g">' + siyRow('data-sall="1"', "כל הספר", c, c.d + " מתוך " + c.t + " – לחיצה ארוכה מסמנת הכול") + "</div>";
+      h += '<div class="siy-g">' + siyRow('data-sall="1"', "כל הספר", c, c.d + " מתוך " + c.t + " – לחיצה כאן מסמנת את כל הספר") + "</div>";
       h += hint("לחיצה על פרק – פותחת את הסעיפים שלו. <b>לחיצה ארוכה – מסמנת את כל הפרק.</b>");
       secs.forEach((sc) => {
         let rows = "";
