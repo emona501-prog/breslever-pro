@@ -649,7 +649,8 @@ body.clean #chanFab{display:none}
 #liveSky.nt .ls-veil{background:linear-gradient(180deg,rgba(10,16,36,0) 0%,rgba(10,16,36,.15) 60%,rgba(10,16,36,.35) 100%)}
 @media (prefers-reduced-motion:reduce){.ls-clouds i,.ls-sun{animation:none}}
 html.live-sky.sky-dark .datebar,html.live-sky.sky-dark .datebar *{color:#ece2c4}html.live-sky.sky-dark #cfgGroupsTitle{color:#f2d98e}
-.wx-row{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:8px 14px;border:0;border-radius:16px;background:linear-gradient(135deg,#16244a,#2a4078);color:#f4ecd4;font:inherit;text-align:right;box-shadow:0 3px 10px rgba(20,30,60,.22)}.wx-row .wr-b{flex:1;font-size:15px}.wx-row .wr-b b{font-size:19px;color:#ffd978}.wx-row .wr-b small{display:block;font-size:12.5px;opacity:.85}.wx-row .wr-m{font-size:12.5px;color:#ffd978}.wx-row .chv{border-color:#ffd978}
+.wx-row{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:8px 14px 0;padding:4px 12px;min-height:38px;border:0;border-radius:12px;background:linear-gradient(135deg,#16244a,#2a4078);color:#f4ecd4;font:inherit;font-size:14px;text-align:right;box-shadow:0 2px 8px rgba(20,30,60,.2)}.wx-row .wr-b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wx-row .wr-b b{font-size:16px;color:#ffd978}.wx-row .wr-b small{opacity:.8;font-size:12.5px}.wx-row .chv{border-color:#ffd978}
+.wx-h,.wx-d{cursor:pointer;border:1px solid transparent}.wx-h.on,.wx-d.on{border-color:#ffd978;background:rgba(255,217,120,.16)}.wx-det{margin:4px 2px 2px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);font-size:13.5px;line-height:1.6}.wx-det b{color:#ffd978}.wx-dl{font-size:13px;opacity:.85;margin:6px 2px 0}
 .zm-wx{font-weight:500;color:var(--ink2);font-size:.92em}
 .wx-card{background:linear-gradient(160deg,#16244a,#24386e);color:#f4ecd4;border-radius:16px;padding:12px 12px 8px;margin:10px 0;box-shadow:0 4px 14px rgba(20,30,60,.25)}
 .wx-empty{display:flex;align-items:center;gap:10px;font-size:14px}
@@ -1260,6 +1261,7 @@ body.hk-sp:not(.clean) #asBar{bottom:calc(104px + var(--safe-b))}
 <section class="view active" id="homeView">
   <div id="prlTick" class="prl-tick prl-top" style="display:none"></div>
   <div class="datebar"><span class="db-r"><button class="hb-back" id="homeBack" data-back aria-label="חזרה צעד אחד"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>חזרה</button><span id="hebDate"></span></span><span id="gregDate"></span></div>
+  <div id="wxSlot"></div>
   <div id="hilBox"></div>
   <div id="thmHome"></div>
   <div id="zmBox"></div>

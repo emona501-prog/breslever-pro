@@ -22822,19 +22822,37 @@ function doGet(e){
     else if ("storm" === k) b = cl("#b9c2d4") + '<path d="M17 22l-4 6h4l-2 5 6-8h-4l2-3z" fill="#f2c230" stroke="#a77d12" stroke-width=".7"/>';
     return '<svg class="wx-i" viewBox="0 0 32 34" width="' + sz + '" height="' + sz + '" aria-hidden="true"><defs><radialGradient id="wxg" cx=".35" cy=".35"><stop offset="0" stop-color="#fff2b8"/><stop offset=".6" stop-color="#f2c230"/><stop offset="1" stop-color="#c8920e"/></radialGradient></defs>' + b + "</svg>";
   }
+  function wxDet(d, i) {
+    if (i < 0 || !d.h || null == d.h.time[i]) return "";
+    const H = d.h,
+      f = (a, s_) => (H[a] && null != H[a][i] ? s_(H[a][i]) : "");
+    return (
+      '<div class="wx-det"><b>' + H.time[i].slice(11, 16) + "</b> · " + wxKind(H.weather_code[i])[1] + " · " + Math.round(H.temperature_2m[i]) + "°" +
+      f("apparent_temperature", (v) => " (מרגיש " + Math.round(v) + "°)") +
+      "<br>" + f("precipitation_probability", (v) => "סיכוי לגשם " + v + "%") + f("precipitation", (v) => (v > 0 ? " · " + v + ' מ"מ' : "")) +
+      f("wind_speed_10m", (v) => " · רוח " + Math.round(v) + ' קמ"ש') + f("relative_humidity_2m", (v) => " · לחות " + v + "%") + "</div>"
+    );
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-wd],[data-wh]");
+    if (!t || !t.closest("#wxBox")) return;
+    t.dataset.wd != null ? (wxSel = { d: +t.dataset.wd, h: -1 }) : (wxSel.h = wxSel.h === +t.dataset.wh ? -1 : +t.dataset.wh);
+    const b = document.getElementById("wxBox");
+    b && (b.innerHTML = wxCard());
+  });
   function wxLoad(force) {
     const L = ps();
     if (!L || null == L.lat) return Promise.resolve(null);
     const key = (+L.lat).toFixed(2) + "," + (+L.lon).toFixed(2),
       c = s.get("wx", null),
-      fresh = c && c.k === key && Date.now() - c.at < 36e5;
+      fresh = c && c.k === key && c.h && c.h.wind_speed_10m && Date.now() - c.at < 36e5;
     if (c && c.k === key) WX.d = c;
     if (fresh && !force) return Promise.resolve(c);
     if (WX.busy) return WX.busy;
     const u =
       "https://api.open-meteo.com/v1/forecast?latitude=" + L.lat + "&longitude=" + L.lon +
       "&current=temperature_2m,apparent_temperature,weather_code,cloud_cover,precipitation,wind_speed_10m" +
-      "&hourly=temperature_2m,weather_code,precipitation_probability" +
+      "&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,precipitation,wind_speed_10m,relative_humidity_2m" +
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJerusalem&forecast_days=7";
     WX.busy = fetch(u)
       .then((r) => { if (!r.ok) throw new Error("wx " + r.status); return r.json(); })
@@ -22858,6 +22876,7 @@ function doGet(e){
     return c && null != c.t ? " · " + Math.round(c.t) + "° " + wxKind(c.code)[1] : "";
   }
   const WXD = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "שבת"];
+  let wxSel = { d: 0, h: -1 };
   function wxCard() {
     const d = WX.d,
       c = wxCur();
@@ -22868,10 +22887,11 @@ function doGet(e){
       k = wxKind(c.code),
       tm = (s_) => new Date(s_.length === 16 ? s_ + ":00+02:00" : s_),
       hrs = [];
+    const selDay = (d.dl.time || [])[wxSel.d] || "";
     try {
       d.h.time.forEach((t, i) => {
         const x = +new Date(t + ":00");
-        x > now - 18e5 && hrs.length < 12 && hrs.push(i);
+        0 === wxSel.d ? x > now - 18e5 && hrs.length < 24 && hrs.push(i) : t.slice(0, 10) === selDay && hrs.push(i);
       });
     } catch (t) {}
     const hh = hrs
@@ -22880,7 +22900,7 @@ function doGet(e){
             hr = +t.slice(0, 2),
             pp = d.h.precipitation_probability[i],
             nk = wxKind(d.h.weather_code[i])[0];
-          return '<div class="wx-h"><small>' + t + "</small>" + wxIcon(nk, hr < 6 || hr >= 18, 24) + "<b>" + Math.round(d.h.temperature_2m[i]) + "°</b>" + (pp >= 20 ? '<small class="wx-p">' + pp + "%</small>" : "<small>&nbsp;</small>") + "</div>";
+          return '<div class="wx-h' + (wxSel.h === i ? " on" : "") + '" data-wh="' + i + '"><small>' + t + "</small>" + wxIcon(nk, hr < 6 || hr >= 18, 24) + "<b>" + Math.round(d.h.temperature_2m[i]) + "°</b>" + (pp >= 20 ? '<small class="wx-p">' + pp + "%</small>" : "<small>&nbsp;</small>") + "</div>";
         })
         .join(""),
       dd = (d.dl.time || [])
@@ -22888,7 +22908,7 @@ function doGet(e){
           const dt = new Date(t + "T12:00:00"),
             wd = dt.getDay(),
             pp = d.dl.precipitation_probability_max[i];
-          return '<div class="wx-d' + (6 === wd ? " sh" : "") + '"><b>' + (0 === i ? "היום" : WXD[wd]) + "</b>" + wxIcon(wxKind(d.dl.weather_code[i])[0], 0, 26) + "<span>" + Math.round(d.dl.temperature_2m_max[i]) + "° <small>" + Math.round(d.dl.temperature_2m_min[i]) + "°</small></span>" + (pp >= 20 ? '<small class="wx-p">' + pp + "%</small>" : "<small>&nbsp;</small>") + "</div>";
+          return '<div class="wx-d' + (6 === wd ? " sh" : "") + (wxSel.d === i ? " on" : "") + '" data-wd="' + i + '"><b>' + (0 === i ? "היום" : WXD[wd]) + "</b>" + wxIcon(wxKind(d.dl.weather_code[i])[0], 0, 26) + "<span>" + Math.round(d.dl.temperature_2m_max[i]) + "° <small>" + Math.round(d.dl.temperature_2m_min[i]) + "°</small></span>" + (pp >= 20 ? '<small class="wx-p">' + pp + "%</small>" : "<small>&nbsp;</small>") + "</div>";
         })
         .join("");
     let shb = "";
@@ -22899,7 +22919,8 @@ function doGet(e){
     return (
       '<div class="wx-card"><div class="wx-now">' + wxIcon(k[0], night, 46) +
       '<b class="wx-t">' + Math.round(c.t) + '°</b><div class="wx-nd"><div>' + k[1] + "</div><small>מרגיש כמו " + Math.round(c.f) + "° · רוח " + Math.round(c.w) + ' קמ"ש</small></div></div>' +
-      '<div class="wx-hs">' + hh + '</div><div class="wx-ds">' + dd + "</div>" + shb +
+      '<div class="wx-dl">' + (0 === wxSel.d ? "השעות הקרובות" : "שעה אחר שעה · " + (function () { const dt = new Date(selDay + "T12:00:00"); return WXDN[dt.getDay()]; })()) + " – לחצו על שעה לפרטים</div>" +
+      '<div class="wx-hs">' + hh + "</div>" + wxDet(d, wxSel.h) + '<div class="wx-dl">השבוע – לחצו על יום</div><div class="wx-ds">' + dd + "</div>" + shb +
       '<small class="wx-src">תחזית: Open-Meteo · עודכן ' + us.format(new Date(d.at)) + "</small></div>"
     );
   }
@@ -23049,9 +23070,11 @@ function doGet(e){
       F.lt = setTimeout(bolt, 2500);
     }
   }
+  const WXDN = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת קודש"];
   function wxRow() {
     const d = WX.d,
-      c = wxCur();
+      c = wxCur(),
+      dn = WXDN[new Date().getDay()];
     let tx;
     if (d && c) {
       const k = wxKind(c.code),
@@ -23059,22 +23082,23 @@ function doGet(e){
         mx = dl.temperature_2m_max ? Math.round(dl.temperature_2m_max[0]) : null,
         mn = dl.temperature_2m_min ? Math.round(dl.temperature_2m_min[0]) : null,
         pp = dl.precipitation_probability_max ? dl.precipitation_probability_max[0] : 0;
-      tx =
-        wxIcon(k[0], skyPhase().night, 30) +
-        '<span class="wr-b"><b>' + Math.round(c.t) + "°</b> " + k[1] +
-        '<small>היום ' + (null != mn ? mn + "°–" + mx + "°" : "") + (pp >= 20 ? " · סיכוי לגשם " + pp + "%" : "") + "</small></span>";
-    } else tx = wxIcon("pcloud", 0, 30) + '<span class="wr-b">תחזית מזג אוויר<small>' + (navigator.onLine === !1 ? "תוצג כשתהיה רשת" : WX.err ? "לא זמינה כרגע – לחצו לנסות שוב" : "טוען…") + "</small></span>";
-    return '<button class="wx-row" id="wxRow" type="button">' + tx + '<span class="wr-m">לכל השבוע</span><i class="chv chl"></i></button>';
+      tx = wxIcon(k[0], skyPhase().night, 26) + '<span class="wr-b">' + dn + " · <b>" + Math.round(c.t) + "°</b> " + k[1] + " <small>· " + (null != mn ? mn + "°–" + mx + "°" : "") + (pp >= 30 ? " · גשם " + pp + "%" : "") + "</small></span>";
+    } else tx = wxIcon("pcloud", 0, 26) + '<span class="wr-b">' + dn + " · מזג האוויר <small>· " + (navigator.onLine === !1 ? "יוצג כשתהיה רשת" : WX.err ? "לא זמין כרגע" : "טוען…") + "</small></span>";
+    return '<button class="wx-row" id="wxRow" type="button" aria-label="תחזית מזג האוויר">' + tx + '<i class="chv chl"></i></button>';
+  }
+  function wxSlot() {
+    const t = document.getElementById("wxSlot");
+    t && (t.innerHTML = wxRow());
   }
   function wxOpen() {
-    WX.d || ((WX.err = 0), wxLoad(!0));
+    ((wxSel = { d: 0, h: -1 }), WX.d || ((WX.err = 0), wxLoad(!0)));
     const w = Ut('<h3 style="margin:0 0 4px">מזג האוויר · ' + o(ps().name) + '</h3><div id="wxBox">' + wxCard() + '</div><div class="row2" style="margin-top:10px"><button class="btn" id="wxCl">סגירה</button></div>');
     l("#wxCl", w).onclick = () => Wt();
   }
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#wxRow"); b && wxOpen(); });
   function wxApply() {
     try { const b = document.getElementById("wxBox"); b && (b.innerHTML = wxCard()); } catch (t) {}
-    try { const z = document.getElementById("wxRow"); z && (z.outerHTML = wxRow()); } catch (t) {}
+    try { wxSlot(); } catch (t) {}
     skyPaint();
   }
   (setTimeout(() => wxLoad(), 4e3),
@@ -23111,7 +23135,7 @@ function doGet(e){
         return Math.floor(e / 60) + " שע׳" + (i ? " ו־" + i + " דק׳" : "");
       })(gs(i.v)) +
       ')</span></span></span><span class="ch"><i class="chv chl"></i></span></button>'),
-      t.insertAdjacentHTML("beforeend", wxRow()),
+      wxSlot(),
       t.insertAdjacentHTML(
         "beforeend",
         '<button class="zm-card dir-card" id="dirOpen"><span class="zm-ic">' + IC("compass") + '</span><span class="zm-b"><span class="zm-t">כיוון התפילה</span><span class="zm-n">להר הבית · <b>' +
@@ -24599,7 +24623,7 @@ function doGet(e){
     v: "2026-11-17b",
     items: [
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
-      ["2026-12-02", '<img class="ch-ic" src="ic/sunrise.webp" alt="">', "תחזית מזג אוויר ושמיים חיים", "במסך הבית, מתחת לזמני היום: שורת מזג האוויר של היום בעיר שלך. לחיצה עליה פותחת את התחזית המלאה – שעה אחר שעה, לשבוע הקרוב ולשבת. ובהגדרות ← מצב הרקע ← \"שמיים חיים\": הרקע של האפליקציה חי לפי השעה – עלות השחר, זריחה, יום, שקיעה ולילה עם כוכבים – ולפי מזג האוויר עכשיו: עננים, גשם, שלג וברקים."],
+      ["2026-12-02", '<img class="ch-ic" src="ic/sunrise.webp" alt="">', "תחזית מזג אוויר ושמיים חיים", "בראש המסך הראשי: פס קטן עם מזג האוויר של היום בעיר שלך. לחיצה עליו פותחת את התחזית המלאה – לחיצה על יום מציגה אותו שעה אחר שעה, ולחיצה על שעה מציגה גשם, רוח ולחות. ובהגדרות ← מצב הרקע ← \"שמיים חיים\": הרקע של האפליקציה חי לפי השעה – עלות השחר, זריחה, יום, שקיעה ולילה עם כוכבים – ולפי מזג האוויר עכשיו: עננים, גשם, שלג וברקים."],
       ["2026-12-02", '<img class="ch-ic" src="ic/moon.webp" alt="">', "חצות לשיטת רבנו", "בזמני היום, בתזכורת לתיקון חצות ובווידג'ט: זמן חצות לפי שיטת רבנו (ליקוטי מוהר\"ן קמט) – שש שעות אחרי צאת הכוכבים, בקיץ ובחורף, ונמשך שעתיים. כתוב גם עד מתי. לצידו מופיע גם חצות הלילה לשיטת הרש\"ש."],
       ["2026-12-02", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "ליקוטי מוהר\"ן בעיון", "חדש בליקוטי מוהר\"ן: כפתור \"לימוד בעיון\" בראש כל תורה, בחלק א ובתנינא. לחיצה פותחת לשוניות עם הקיצור, התפילה מליקוטי תפילות, ביאור הליקוטים, פרפראות לחכמה וההלכות מליקוטי הלכות שנבנו על אותה תורה. מקום בתורה שיש עליו ביאור מסומן בצבע, ולחיצה עליו מראה מה כתבו עליו כל המפרשים. מראי המקומות שבתוך התורה נעשים קישורים: פסוק נפתח במקום, ואפשר לעבור למקור ולחזור בדיוק לאותה נקודה. ובסוף כל תורה – רשימת מראי מקומות להעתקה."],
       ["2026-12-01", '<img class="ch-ic" src="ic/books.webp" alt="">', "עיצוב חדש", "תמונה חדשה למסך הספרייה – ספריית ספרי רבנו וספר פתוח שיוצא ממנו אור, עם תנועה עדינה בכל כניסה. וסמלים חדשים בתלת־ממד בכל האפליקציה."],
