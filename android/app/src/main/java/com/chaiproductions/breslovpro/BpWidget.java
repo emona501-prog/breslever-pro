@@ -92,6 +92,33 @@ public class BpWidget extends AppWidgetProvider {
         } catch (Exception e) { return null; }
     }
 
+    /** 🌅 תאורה לפי זמני היום: השלב הנוכחי מתוך לוח המעברים שהאפליקציה שלחה */
+    static int skyBg(JSONObject d, long now) {
+        String p = "";
+        try {
+            JSONArray c = d == null ? null : d.optJSONArray("sky");
+            if (c != null) for (int k = 0; k < c.length(); k++) { JSONObject x = c.getJSONObject(k); if (x.optLong("t", 0) <= now) p = x.optString("p", ""); }
+        } catch (Exception e) { }
+        switch (p) {
+            case "dawn": return R.drawable.widget_bg_dawn;
+            case "morning": return R.drawable.widget_bg_morning;
+            case "day": return R.drawable.widget_bg_day;
+            case "golden": return R.drawable.widget_bg_golden;
+            case "dusk": return R.drawable.widget_bg_dusk;
+            case "chatzot": return R.drawable.widget_bg_chatzot;
+            case "night": return R.drawable.widget_bg_night;
+            default: return R.drawable.widget_bg;
+        }
+    }
+
+    static long skyNext(JSONObject d, long now) {
+        try {
+            JSONArray c = d == null ? null : d.optJSONArray("sky");
+            if (c != null) for (int k = 0; k < c.length(); k++) { long t = c.getJSONObject(k).optLong("t", 0); if (t > now + 3000) return t; }
+        } catch (Exception e) { }
+        return 0;
+    }
+
     /** 🕎 חנוכה: כמה נרות דולקים עכשיו (0 – אין), לפי לוח המעברים שהאפליקציה שלחה */
     static int chanN(JSONObject d, long now) {
         int n = 0;
@@ -142,6 +169,7 @@ public class BpWidget extends AppWidgetProvider {
         rv.setOnClickPendingIntent(R.id.w_root, act(ctx, "home", 1));
         long now = System.currentTimeMillis();
         JSONObject d = data(ctx);
+        try { rv.setInt(R.id.w_root, "setBackgroundResource", skyBg(d, now)); } catch (Exception e) { }
         try {
             if (d == null) {
                 rv.setTextViewText(R.id.w_heb, "ברסלב PRO");
@@ -298,6 +326,8 @@ public class BpWidget extends AppWidgetProvider {
                 if (days != null) for (int k = 0; k < days.length(); k++) { long t = days.getJSONObject(k).optLong("from", 0); if (t > now + 5000) { next = Math.min(next, t + 3000); break; } }
                 long cn = chanNext(d, now);
                 if (cn > 0) next = Math.min(next, cn + 2000);
+                long sn = skyNext(d, now);
+                if (sn > 0) next = Math.min(next, sn + 2000);
             }
             Intent i = new Intent(ctx, BpWidget.class); i.setAction(TICK);
             PendingIntent pi = PendingIntent.getBroadcast(ctx, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
