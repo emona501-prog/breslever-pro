@@ -167,6 +167,50 @@ def marks_for(T,chap,key):
         if best>=3: out.append({'w':' '.join(iw[:best]),'k':key,'ii':ii})
     return out
 
+
+STOP=set('את של על כי זה הוא היא הם וזה וכו כנ"ל כנל שהוא דהינו הינו בחינת ועל ידי עלידי כן אז גם לא אם כל עם אל מה שם וזהו'.split())
+def toks_of(t):
+    return [w for w in norm(t).split(' ') if w]
+def align(T,srcs):
+    tw=toks_of(T); n=len(tw)
+    ok=[bool(re.fullmatch('[א-ת]+',w)) for w in tw]
+    G={}
+    for i in range(n-2): G.setdefault(tuple(tw[i:i+3]),[]).append(i)
+    cand=[]
+    for k,lab,sid,ci,ch,minw in srcs:
+        for ii,it in enumerate(ch['i']):
+            if not isinstance(it.get('b'),list): continue
+            cw=toks_of(' '.join(strip(b[1]) for b in it['b'] if len(b)>1 and isinstance(b[1],str)))
+            best=(0,0,0)
+            for j in range(len(cw)-2):
+                for i in G.get(tuple(cw[j:j+3]),()):
+                    L_=3
+                    while i+L_<n and j+L_<len(cw) and tw[i+L_]==cw[j+L_]: L_+=1
+                    sc=sum(len(x) for x in tw[i:i+L_] if x not in STOP)
+                    if L_>=minw and sc>best[0]: best=(sc,i,L_)
+            if best[0]>=10: cand.append((best[1],best[2],best[0],[lab,sid,ci,ii]))
+    # קיבוץ לפי מקום בתורה: מקורות שנוגעים באותו קטע מתאחדים לסימון אחד
+    cand.sort()
+    groups=[]
+    for i,L_,sc,src in cand:
+        if groups and i<groups[-1]['e']+2:
+            g=groups[-1]; g['e']=max(g['e'],i+L_)
+            if src not in g['s']: g['s'].append(src)
+        else: groups.append({'b':i,'e':i+L_,'s':[src]})
+    out=[]
+    for g in groups:
+        b=g['b']
+        while b<g['e'] and not ok[b]: b+=1
+        e=b
+        while e<g['e'] and ok[e] and e-b<8: e+=1
+        if e-b<3: continue
+        # להאריך עד שהביטוי יחיד בתורה (כדי שיסומן במקום הנכון)
+        Ts=' '+' '.join(tw)+' '
+        while e<n and ok[e] and e-b<12 and Ts.count(' '+' '.join(tw[b:e])+' ')>1: e+=1
+        w=' '.join(tw[b:min(e,b+6) if Ts.count(' '+' '.join(tw[b:min(e,b+6)])+' ')==1 else e])
+        if Ts.count(' '+w+' ')!=1: continue
+        out.append({'w':w,'s':g['s'][:12]})
+    return out
 def num_of(t,pat):
     m=re.search(pat,t)
     if not m: return None
@@ -223,12 +267,15 @@ def build(part,lm_sid,lm_ci,n,IX):
     if pp: tabs.append({'k':'pp','t':'פרפראות לחכמה','r':[pp[0],pp[1]]}); marks+=marks_for(T,pp[2],'pp')
     lh=LHX.get((part,n))
     if lh: tabs.append({'k':'lh','t':'ליקוטי הלכות','list':lh})
-    seen=set(); mk=[]
-    for m in marks:
-        if m['w'] in seen: continue
-        seen.add(m['w']); mk.append(m)
+    srcs=[]
+    for k,lab,ref in (('bi','ביאור הליקוטים',bi),('pp','פרפראות לחכמה',pp),('kz','קיצור ליקוטי מוהר"ן',kz)):
+        if ref: srcs.append((k,lab,ref[0],ref[1],ref[2],3 if k!='kz' else 4))
+    for sid_,ci_,lab_ in (lh or []):
+        c_=[x for x in L(4) if x['id']==sid_][0]['c'][ci_]
+        srcs.append(('lh','ליקוטי הלכות · '+lab_,sid_,ci_,c_,4))
+    mk=align(T,srcs)
     lk,rf=resolve_refs(T)
-    ST['t']+=1; ST['links']+=len(lk); ST['verse']+=sum(1 for l in lk if 'in' in l and l['in'][2]>=0); ST['marks']+=len(mk)
+    ST['t']+=1; ST['links']+=len(lk); ST['verse']+=sum(1 for l in lk if 'in' in l and l['in'][2]>=0); ST['marks']+=len(mk); ST['msrc']=ST.get('msrc',0)+sum(len(m['s']) for m in mk)
     if tabs or lk: OUT['%s:%d'%(lm_sid,lm_ci)]={'tabs':tabs,'marks':mk,'links':lk,'refs':rf}
 PARTS=[(0,'v0g0',{'kz':index(1,'v1g1',r'^תורה ([א-ת]+)'),'bi':index(19,'v19g1',r"(?:מאמר|סימן) ([א-ת'\"״׳]+)\s*$"),'pp':index(18,'v18g1',r"^סימן ([א-ת'\"״׳]+)")}),
        (1,'v0g1',{'kz':index(1,'v1g2',r'^תורה ([א-ת]+)'),'bi':index(19,'v19g2',r"(?:מאמר|סימן) ([א-ת'\"״׳]+)\s*$"),'pp':index(18,'v18g2',r"^סימן ([א-ת'\"״׳]+)")})]
