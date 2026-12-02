@@ -22800,27 +22800,17 @@ function doGet(e){
     if (c === 45 || c === 48) return ["fog", "ערפל"];
     if (c >= 51 && c <= 57) return ["drizzle", "טפטוף"];
     if (c === 61 || c === 80) return ["rain", "גשם קל"];
+    if (c === 65 || c === 67 || c === 82) return ["heavy", "גשם חזק"];
     if ((c >= 62 && c <= 67) || c === 81) return ["rain", "גשם"];
-    if (c === 82) return ["rain", "גשם חזק"];
     if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ["snow", "שלג"];
     if (c >= 95) return ["storm", "סופת רעמים"];
     return ["cloud", "מעונן"];
   }
+  // אייקוני מזג אוויר בתלת־ממד (ic/wx)
   function wxIcon(k, night, sz) {
     sz = sz || 30;
-    const cl = (f) => '<path d="M9 23h15a5 5 0 0 0 0-10 7 7 0 0 0-13.4-1.6A5.3 5.3 0 0 0 9 23z" fill="' + f + '" stroke="#2c3e66" stroke-width="1.3"/>',
-      sun = (x, y, r) => '<g><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#wxg)"/>' + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = (a * Math.PI) / 180; return '<line x1="' + (x + Math.cos(t) * (r + 2)).toFixed(1) + '" y1="' + (y + Math.sin(t) * (r + 2)).toFixed(1) + '" x2="' + (x + Math.cos(t) * (r + 5)).toFixed(1) + '" y2="' + (y + Math.sin(t) * (r + 5)).toFixed(1) + '" stroke="#d9a520" stroke-width="2" stroke-linecap="round"/>'; }).join("") + "</g>",
-      moon = (x, y) => '<path d="M' + (x + 4) + " " + (y - 8) + "a8 8 0 1 0 6 12 7 7 0 0 1-6-12z\" fill=\"url(#wxg)\" stroke=\"#a77d12\" stroke-width=\".8\"/>",
-      sky = (x, y, r) => (night ? moon(x, y) : sun(x, y, r));
-    let b = "";
-    if ("clear" === k) b = night ? moon(14, 16) : sun(16, 16, 7);
-    else if ("pcloud" === k) b = sky(12, 11, 5) + cl("#f4f6fb");
-    else if ("cloud" === k) b = cl("#e3e8f2");
-    else if ("fog" === k) b = cl("#e3e8f2") + '<path d="M6 27h20M9 30h16" stroke="#7d8aa6" stroke-width="2" stroke-linecap="round"/>';
-    else if ("drizzle" === k || "rain" === k) b = cl("#d5dcea") + [10, 16, 22].map((x) => '<line x1="' + x + '" y1="25.5" x2="' + (x - 2) + '" y2="30.5" stroke="#2f7fd0" stroke-width="2" stroke-linecap="round"/>').join("");
-    else if ("snow" === k) b = cl("#eef2f8") + [10, 16, 22].map((x, i) => '<circle cx="' + x + '" cy="' + (27 + (i % 2) * 2) + '" r="1.6" fill="#7fb0e6"/>').join("");
-    else if ("storm" === k) b = cl("#b9c2d4") + '<path d="M17 22l-4 6h4l-2 5 6-8h-4l2-3z" fill="#f2c230" stroke="#a77d12" stroke-width=".7"/>';
-    return '<svg class="wx-i" viewBox="0 0 32 34" width="' + sz + '" height="' + sz + '" aria-hidden="true"><defs><radialGradient id="wxg" cx=".35" cy=".35"><stop offset="0" stop-color="#fff2b8"/><stop offset=".6" stop-color="#f2c230"/><stop offset="1" stop-color="#c8920e"/></radialGradient></defs>' + b + "</svg>";
+    const f = { clear: night ? "moon" : "sun", pcloud: night ? "moonc" : "sunc", cloud: "cloud", fog: "fog", drizzle: "drizzle", rain: "rain", heavy: "heavy", snow: "snow", storm: "storm", wind: "wind" }[k] || "cloud";
+    return '<img class="wx-i" src="ic/wx/' + f + '.webp" width="' + sz + '" height="' + sz + '" alt="" decoding="async">';
   }
   function wxDet(d, i) {
     if (i < 0 || !d.h || null == d.h.time[i]) return "";
@@ -22978,7 +22968,8 @@ function doGet(e){
     if (!skyEl || "none" === skyEl.style.display) return;
     const P = skyPhase(),
       c = wxCur(),
-      k = c ? wxKind(c.code)[0] : "clear",
+      k0 = c ? wxKind(c.code)[0] : "clear",
+      k = "heavy" === k0 ? "rain" : k0,
       cc = c && null != c.cc ? c.cc : { clear: 5, pcloud: 45, cloud: 90, fog: 100, drizzle: 85, rain: 95, snow: 95, storm: 100 }[k],
       dark = "storm" === k ? 0.55 : "rain" === k ? 0.72 : "cloud" === k || "fog" === k || "drizzle" === k || "snow" === k ? 0.84 : 1;
     const sky = skyEl.querySelector(".ls-sky");
@@ -23013,7 +23004,7 @@ function doGet(e){
       box.innerHTML = h;
     }
     skyEl.querySelector(".ls-fog").style.opacity = "fog" === k ? 0.55 : 0;
-    skyFxSet(k, c ? c.p || 0 : 0);
+    skyFxSet(k, c ? Math.max(c.p || 0, "heavy" === k0 ? 5 : 0) : 0);
   }
   function skyFxStop() {
     skyFx && (cancelAnimationFrame(skyFx.raf), clearTimeout(skyFx.lt), (skyFx = null));
