@@ -19583,6 +19583,7 @@ function doGet(e){
         fs: 12.5,
         lh: 1.6,
         margin: 13,
+        kMg: 15.5,
         cols: 1,
         font: "frank",
         header: !0,
@@ -19699,6 +19700,9 @@ function doGet(e){
         );
     } catch (t) {}
     (Ja !== t && (io = null), (Ja = t));
+    const KMGP = [10, 12.5, 15.5, 19],
+      mgN = (id, v, on) =>
+        '<div class="mgN" style="display:' + (on ? "flex" : "none") + ';align-items:center;gap:8px;margin-top:6px"><input type="number" id="' + id + '" inputmode="decimal" min="3" max="40" step="0.5" value="' + v + '" style="width:90px;padding:6px 8px;border-radius:8px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit;font:inherit"><span>מ״מ מכל צד</span></div>';
     const e = (t, e, i) =>
         '<div class="seg" id="' +
         t +
@@ -19784,16 +19788,31 @@ function doGet(e){
             ],
             Ya.lh,
           ) +
-          '</div><div class="field"><label>שוליים</label>' +
+          '</div><div class="field" id="pMgF"><label>שוליים</label>' +
           e(
             "pMg",
             [
               [8, "צרים"],
               [13, "רגילים"],
               [18, "רחבים"],
+              ["c", "מספר"],
             ],
-            Ya.margin,
+            [8, 13, 18].includes(+Ya.margin) ? Ya.margin : "c",
           ) +
+          mgN("pMgN", Ya.margin, ![8, 13, 18].includes(+Ya.margin)) +
+          '</div><div class="field" id="pKMgF"><label>שוליים בקונטרס – שווים בשני צידי כל עמוד</label>' +
+          e(
+            "pKMg",
+            [
+              [10, "צרים"],
+              [12.5, "בינוניים"],
+              [15.5, "רגילים"],
+              [19, "רחבים"],
+              ["c", "מספר"],
+            ],
+            KMGP.includes(+Ya.kMg) ? Ya.kMg : "c",
+          ) +
+          mgN("pKMgN", Ya.kMg, !KMGP.includes(+Ya.kMg)) +
           '</div><div class="field"><label>טורים</label>' +
           e(
             "pCols",
@@ -19842,6 +19861,8 @@ function doGet(e){
           two: "שני עמודים זה לצד זה על דף A4 שוכב, לפי סדר הקריאה (הראשון מימין). לחיתוך או לקריאה.",
         }[Ya.layout];
         l("#pLayNote", c).innerHTML = t;
+        const k = "booklet" === Ya.layout;
+        (l("#pMgF", c).style.display = k ? "none" : ""), (l("#pKMgF", c).style.display = k ? "" : "none");
       };
     n();
     const r = (t, e, i) =>
@@ -19875,7 +19896,29 @@ function doGet(e){
       r("pDup", "duplex"),
       r("pFs", "fs", 1),
       r("pLh", "lh", 1),
-      r("pMg", "margin", 1),
+      [
+        ["pMg", "pMgN", "margin"],
+        ["pKMg", "pKMgN", "kMg"],
+      ].forEach(([sg, inp, key]) => {
+        const box = l("#" + inp, c),
+          wrap = box.parentNode;
+        a("#" + sg + " button", c).forEach(
+          (b) =>
+            (b.onclick = () => {
+              a("#" + sg + " button", c).forEach((x) => x.classList.toggle("on", x === b));
+              if ("c" === b.dataset.v) return (wrap.style.display = "flex"), box.focus(), void box.select();
+              ((wrap.style.display = "none"), (Ya[key] = +b.dataset.v), (box.value = Ya[key]), s.set("print", Ya));
+            }),
+        );
+        box.oninput = () => {
+          const v = parseFloat(String(box.value).replace(",", "."));
+          isFinite(v) && v >= 3 && v <= 40 && ((Ya[key] = Math.round(2 * v) / 2), s.set("print", Ya));
+        };
+        box.onchange = () => {
+          const v = parseFloat(String(box.value).replace(",", "."));
+          ((Ya[key] = isFinite(v) ? Math.min(40, Math.max(3, Math.round(2 * v) / 2)) : "kMg" === key ? 15.5 : 13), (box.value = Ya[key]), s.set("print", Ya));
+        };
+      }),
       r("pCols", "cols", 1),
       r("pFont", "font"),
       [
@@ -20116,8 +20159,8 @@ function doGet(e){
     } catch (t) {}
     const i = Z[Ya.font] || Z.frank,
       c = "width:" + t.pw + "mm;height:" + t.ph + "mm;--pf:" + i + ";font-size:" + Ya.fs + "pt;line-height:" + Ya.lh + ";",
-      a = Ya.margin,
-      aH = t.booklet ? { 8: 12, 13: 15.5, 18: 19 }[Ya.margin] || 15.5 : Ya.margin,
+      aH = t.booklet ? +Ya.kMg || 15.5 : +Ya.margin || 13,
+      a = t.booklet ? Math.round(1.68 * aH) / 2 : aH,
       s = Ya.header ? 8 : 0,
       n = Ya.nums ? 7 : 0,
       r = BOOK.titleNiqud || BOOK.title,
