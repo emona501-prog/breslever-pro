@@ -5866,11 +5866,12 @@ function MAIN(t) {
     const a = $t[t] || {};
     if ("birkat" === a.special) return (It("birkat", {}), void window.scrollTo(0, 0));
     const e = n.filter((e) => e.g === "V" + t && !e.dup && "tikkun" !== e.id);
-    if (1 === e.length && 1 === e[0].c.length && !a.intro && !Tf.on) {
+    // ספר עם חלק אחד בלבד – נכנסים ישר אליו, בלי מסך "חלקי הספר"
+    if (1 === e.length && !a.intro && !Tf.on) {
       try {
         history.replaceState({ v: "home", p: { b: null } }, "");
       } catch (t) {}
-      return (le(t), void We(e[0].si, 0));
+      return (le(t), void (1 === e[0].c.length ? We(e[0].si, 0) : (It("sec", { s: e[0].id }), window.scrollTo(0, 0))));
     }
     (It("home", { b: t }), window.scrollTo(0, 0));
   }
