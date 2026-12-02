@@ -20117,6 +20117,7 @@ function doGet(e){
     const i = Z[Ya.font] || Z.frank,
       c = "width:" + t.pw + "mm;height:" + t.ph + "mm;--pf:" + i + ";font-size:" + Ya.fs + "pt;line-height:" + Ya.lh + ";",
       a = Ya.margin,
+      aH = t.booklet ? { 8: 12, 13: 15.5, 18: 19 }[Ya.margin] || 15.5 : Ya.margin,
       s = Ya.header ? 8 : 0,
       n = Ya.nums ? 7 : 0,
       r = BOOK.titleNiqud || BOOK.title,
@@ -20205,11 +20206,11 @@ function doGet(e){
         ((h = document.createElement("div")), (h.className = "pp"), (h.style.cssText = c));
         const t = 0.85 * a;
         (Ya.header &&
-          (h.innerHTML += '<div class="ph" style="top:' + t + "mm;left:" + a + "mm;right:" + a + 'mm"><span class="c"></span><span>' + r + "</span></div>"),
+          (h.innerHTML += '<div class="ph" style="top:' + t + "mm;left:" + aH + "mm;right:" + aH + 'mm"><span class="c"></span><span>' + r + "</span></div>"),
           Ya.nums && (h.innerHTML += '<div class="pf" style="bottom:' + 0.8 * t + 'mm"></div>'),
           (y = document.createElement("div")),
           (y.className = "pb"),
-          (y.style.cssText = "top:" + (a + s) + "mm;bottom:" + (a + n) + "mm;left:" + a + "mm;right:" + a + "mm;flex-direction:column;direction:rtl"),
+          (y.style.cssText = "top:" + (a + s) + "mm;bottom:" + (a + n) + "mm;left:" + aH + "mm;right:" + aH + "mm;flex-direction:column;direction:rtl"),
           Ya.frame && "none" !== Ya.frame && h.insertAdjacentHTML("beforeend", '<div class="pfr pfr-' + Ya.frame + '" style="inset:' + 0.55 * a + 'mm"></div>'),
           Ja.cover &&
             Ja.cover.on &&
@@ -20461,7 +20462,7 @@ function doGet(e){
       P = P.map((t) => t.slice().reverse());
     }
     e.innerHTML = "";
-    const F = t.booklet ? Math.min(2.5, 0.2 * Ya.margin) : 0,
+    const F = 0,
       G = P.map((e) => {
         if (1 === e.length) return e[0];
         const i = document.createElement("div");
@@ -20548,10 +20549,10 @@ function doGet(e){
         ? (d =
             '<div style="background:var(--card);margin:0 10px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7;max-width:760px"><b>הדפסה דו־צדדית ידנית:</b><ol class="steps"><li>לחץ "הדפס צד א׳" — יודפסו ' +
             Math.ceil(t.sides.length / 2) +
-            ' דפים.</li><li>קח את הערימה שיצאה, <b>בלי לשנות את הסדר</b>, הפוך אותה והחזר למגש.</li><li>לחץ "הדפס צד ב׳" (מודפס בסדר הפוך כדי שיתאים).</li><li>מומלץ לנסות קודם על 2–3 דפים — כיוון ההזנה משתנה בין מדפסות.</li></ol><div class="row2"><button class="btn pri" id="ppA">🖨 הדפס צד א׳</button><button class="btn pri" id="ppB">🖨 הדפס צד ב׳</button></div></div>')
+            ' דפים.</li><li>קח את הערימה שיצאה, <b>בלי לשנות את הסדר</b>, הפוך אותה והחזר למגש.</li><li>לחץ "הדפס צד ב׳" (מודפס בסדר הפוך כדי שיתאים).</li><li>בחלון ההדפסה לוודא שגודל הנייר הוא <b>A4</b> ולא Letter – אחרת השוליים יוצאים עקומים.</li><li>מומלץ לנסות קודם על 2–3 דפים — כיוון ההזנה משתנה בין מדפסות.</li></ol><div class="row2"><button class="btn pri" id="ppA">🖨 הדפס צד א׳</button><button class="btn pri" id="ppB">🖨 הדפס צד ב׳</button></div></div>')
         : e.booklet &&
           (d =
-            '<div style="background:var(--card);margin:0 10px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7;max-width:760px"><b>הוראות לקונטרס:</b> בחלון ההדפסה בחר נייר <b>A4</b>, כיוון <b>לרוחב</b>, הדפסה <b>דו־צדדית — היפוך בצד הקצר</b>. אחרי ההדפסה: מקפלים את כל הערימה יחד באמצע (סימני הקיפול הקטנים למעלה ולמטה מראים בדיוק איפה), ומהדקים 2 סיכות בקפל.<div style="margin-top:6px">💡 <b>שימו לב:</b> בתצוגת ההדפסה, על כל צד של דף מופיעים שני עמודים <b>שאינם סמוכים</b> (למשל עמוד 2 ליד אחד העמודים האחרונים). זה תקין ומכוון – אחרי הקיפול כל העמודים מסתדרים לפי הסדר. לבדיקת התוכן ברצף בחרו "לפי סדר קריאה".</div><div class="seg" id="ppView" style="margin-top:8px"><button data-v="0" class="' +
+            '<div style="background:var(--card);margin:0 10px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7;max-width:760px"><b>הוראות לקונטרס:</b> בחלון ההדפסה בחר נייר <b>A4</b> (אם כתוב שם Letter – לשנות ל־A4, אחרת השוליים יוצאים עקומים), קנה מידה 100%, כיוון <b>לרוחב</b>, הדפסה <b>דו־צדדית — היפוך בצד הקצר</b>. אחרי ההדפסה: מקפלים את כל הערימה יחד באמצע (סימני הקיפול הקטנים למעלה ולמטה מראים בדיוק איפה), ומהדקים 2 סיכות בקפל.<div style="margin-top:6px">💡 <b>שימו לב:</b> בתצוגת ההדפסה, על כל צד של דף מופיעים שני עמודים <b>שאינם סמוכים</b> (למשל עמוד 2 ליד אחד העמודים האחרונים). זה תקין ומכוון – אחרי הקיפול כל העמודים מסתדרים לפי הסדר. לבדיקת התוכן ברצף בחרו "לפי סדר קריאה".</div><div class="seg" id="ppView" style="margin-top:8px"><button data-v="0" class="' +
             (to ? "" : "on") +
             '">🖨 סידור להדפסה</button><button data-v="1" class="' +
             (to ? "on" : "") +
