@@ -2015,6 +2015,9 @@ function MAIN(t) {
     }
     return "vol" === e ? { v: "home", p: { b: i.v } } : { v: "home", p: {} };
   }
+  try {
+    history.scrollRestoration = "manual";
+  } catch (t) {}
   let Rt = 0;
   window.addEventListener("popstate", (t) => {
     if (Rt) return void Rt--;
@@ -7782,12 +7785,23 @@ function MAIN(t) {
           Xt("read");
         } catch (t) {}
       st(a ? "✓ סומן כנקרא" : "הסימון הוסר", 1300);
-      const o = window.scrollY,
-        s = "reader" === Bt.v ? Object.assign({}, Bt.p, { keep: 1 }) : Bt.p;
-      (Pt(Bt.v, s), window.scrollTo(0, o));
+      // בקורא: מעדכנים במקום, בלי לבנות את הדף מחדש – כדי שהמסך לא יקפוץ
+      if ("reader" === Bt.v) {
+        (a$("[data-chck='" + e + "']").forEach((x) => ((x.checked = a), x.closest(".ch-ck") && x.closest(".ch-ck").classList.toggle("on", a))),
+          l.forEach((id) => {
+            a$("[data-rd='" + id + "']").forEach((x) => (x.checked = a));
+            const c = document.getElementById(Ke(id)),
+              m = c && c.querySelector(".item-h .marks");
+            m && (m.innerHTML = (tt.bm[id] ? "🔖" : "") + (tt.read[id] ? '<span style="color:var(--ok)">✔</span>' : ""));
+          }));
+        return;
+      }
+      const o = window.scrollY;
+      (Pt(Bt.v, Bt.p), window.scrollTo(0, o));
     },
     !0,
   );
+  const a$ = (q) => Array.from(document.querySelectorAll(q));
   document.addEventListener(
     "click",
     (t) => {
