@@ -1506,6 +1506,12 @@ function MAIN(t) {
   function shortPr(v) {
     return null != v && !isNaN(v) && "misc" === ($t[v] || {}).cat;
   }
+  // ציורים לסיפורים: מספר הציורים לכל חלק (img/sm/<id>_<ci>.webp)
+  const STIMG = { v2g3: 30 };
+  const stImg = (si, ci) => {
+    const S = n[si];
+    return S && STIMG[S.id] > ci && ci >= 0 ? "img/sm/" + S.id + "_" + ci + ".webp" : "";
+  };
   function lt(t, e) {
     if (!et() || (n[t] && shortPr(+String(n[t].g || "").slice(1)))) return "";
     const i = ct(t, e);
@@ -6128,6 +6134,7 @@ function MAIN(t) {
             i +
             '">' +
             lt(e.si, i) +
+            (stImg(e.si, i) ? '<img class="st-th" src="' + stImg(e.si, i) + '" alt="" loading="lazy">' : "") +
             '<span class="t">' +
             t.t +
             "<small>" +
@@ -7428,7 +7435,9 @@ function MAIN(t) {
       '<div class="r-chap-title"><div class="k">' +
       (e.vol && VOLS.length > 1 ? o(e.vol) + " · " : "") +
       L(e) +
-      "</div><h2>" +
+      "</div>" +
+      (stImg(t.si, t.ci) ? '<img class="st-img" src="' + stImg(t.si, t.ci) + '" alt="">' : "") +
+      "<h2>" +
       i.t +
       "</h2>" +
       bi +
