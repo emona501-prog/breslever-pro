@@ -1986,6 +1986,14 @@ function MAIN(t) {
     } catch (t) {}
     const o = t + JSON.stringify(e);
     i && null != qt[o] ? window.scrollTo(0, qt[o]) : ("reader" === t && e.focus) || window.scrollTo(0, 0);
+    // כניסה לפרק בלי יעד מסוים: לוודא שנשארים בראש הפרק (עם הכותרת) גם אחרי שהדף מסיים להיבנות
+    if (!i && "reader" === t && !e.focus && !e.keep) {
+      let moved = !1;
+      const stop = () => (moved = !0);
+      (window.addEventListener("touchstart", stop, { once: !0, passive: !0 }), window.addEventListener("wheel", stop, { once: !0, passive: !0 }));
+      const top = () => moved || Bt.p !== e || window.scrollTo(0, 0);
+      (requestAnimationFrame(top), [120, 400, 900].forEach((ms) => setTimeout(top, ms)));
+    }
   }
   function Ht(t) {
     const e = t.v,
