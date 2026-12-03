@@ -2702,7 +2702,9 @@ function MAIN(t) {
                         (y[t.id] ? lt(y[t.id].si, y[t.id].ci) : "") +
                         '<span class="sty-n">' +
                         (e + 1) +
-                        '</span><span class="sty-b"><b>' +
+                        "</span>" +
+                        (y[t.id] && stImg(y[t.id].si, y[t.id].ci) ? '<img class="st-th sty-th" src="' + stImg(y[t.id].si, y[t.id].ci) + '" alt="" loading="lazy">' : "") +
+                        '<span class="sty-b"><b>' +
                         o(t.t) +
                         "</b><small>📖 " +
                         o(t.s) +
