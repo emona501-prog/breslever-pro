@@ -1912,10 +1912,11 @@ function MAIN(t) {
       random: "home",
     };
   let Bt = { v: "home", p: {} };
-  const qt = {};
+  const qt = {},
+    qk = (v, p) => v + JSON.stringify(p || {}, (k, x) => (null == x ? void 0 : x));
   function It(t, e = {}, i = !0) {
     if (
-      ((qt[Bt.v + JSON.stringify(Bt.p)] = window.scrollY),
+      ((qt[qk(Bt.v, Bt.p)] = window.scrollY),
       "reader" === Bt.v && "reader" !== t && window.TTS && mf.stop(),
       void 0 !== ld && ld.on && t !== Bt.v && ld.stop(),
       Gt)
@@ -1990,8 +1991,17 @@ function MAIN(t) {
     try {
       $();
     } catch (t) {}
-    const o = t + JSON.stringify(e);
+    const o = qk(t, e);
     i && null != qt[o] ? window.scrollTo(0, qt[o]) : ("reader" === t && e.focus) || window.scrollTo(0, 0);
+    // חזרה אחורה: אם הדף עוד נבנה ולא הגיע לגובה הקודם – מחזירים שוב למקום שבו היינו
+    if (i && null != qt[o] && qt[o] > 0) {
+      const want = qt[o];
+      let moved = !1;
+      const stop = () => (moved = !0);
+      (window.addEventListener("touchstart", stop, { once: !0, passive: !0 }), window.addEventListener("wheel", stop, { once: !0, passive: !0 }));
+      const back = () => moved || Bt.p !== e || Math.abs(window.scrollY - want) < 4 || window.scrollTo(0, want);
+      (requestAnimationFrame(back), [100, 300, 700, 1200].forEach((ms) => setTimeout(back, ms)));
+    }
     // כניסה לפרק בלי יעד מסוים: לוודא שנשארים בראש הפרק (עם הכותרת) גם אחרי שהדף מסיים להיבנות
     if (!i && "reader" === t && !e.focus && !e.keep) {
       let moved = !1;
@@ -2673,7 +2683,7 @@ function MAIN(t) {
                   '<details class="sty-g" data-g="' +
                   t +
                   '"' +
-                  (ke.q ? " open" : "") +
+                  (ke.q || (ke.open && ke.open[t]) ? " open" : "") +
                   "><summary>" +
                   xe[t] +
                   ' <span class="sty-c">(' +
@@ -2732,6 +2742,7 @@ function MAIN(t) {
                     ((ke.k = e.dataset.k), a("#styK button", t).forEach((t) => t.classList.toggle("on", t === e)), s());
                   }),
               ),
+              a(".sty-g", t).forEach((d) => d.addEventListener("toggle", () => ((ke.open = ke.open || {}), (ke.open[d.dataset.g] = d.open)))),
               a(".sty-it", t).forEach((t) => (t.onclick = () => Ye(t.dataset.id))),
               s());
           })(i);
@@ -6219,7 +6230,11 @@ function MAIN(t) {
   }
   function Ye(t, e) {
     const i = y[t];
-    i && ("tikkun" !== i.s.id ? We(i.si, i.ci, t, e) : It("tikkun", { focus: t }));
+    if (!i) return;
+    if ("tikkun" === i.s.id) return It("tikkun", { focus: t });
+    // סיפור שמתחיל בקטע הזה: פותחים מראש הפרק (עם הציור והכותרת), בלי לגלול לקטע
+    const c0 = n[i.si] && n[i.si].c[i.ci];
+    c0 && c0.i[0] && c0.i[0].id === t && !e ? We(i.si, i.ci) : We(i.si, i.ci, t, e);
   }
   function Ke(t) {
     return "it-" + t.replace(/\./g, "-");
