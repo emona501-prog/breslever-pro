@@ -2131,17 +2131,24 @@ function MAIN(t) {
   } catch (t) {}
   const ce = (t) => !!($t[t] || {}).hidden;
   // כריכת עור לספר – תמונה אחת לכל הספרים, הכיתוב נכתב על ידי האפליקציה
-  const COVERS = { 0: { a: "רבי נחמן מברסלב", t: "לִקּוּטֵי<br>מוֹהֲרַ״ן", s: "חלק א׳ · תנינא" } };
+  const COVERS = { 0: { a: "רבי נחמן מברסלב", t: "לִקּוּטֵי<br>מוֹהֲרַ״ן", s: "ב׳ חלקים" } };
+  // שורת המשנה: מספר החלקים בלבד, ורק בספר שיש בו יותר מחלק אחד
+  const cvParts = (v) => {
+    const k = n.filter((t) => t.g === "V" + v && !t.dup && "tikkun" !== t.id).length,
+      H = ["", "", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ז׳", "ח׳", "ט׳", "י׳"];
+    return k > 1 ? (H[k] || k) + " חלקים" : "";
+  };
   function bkCover(v) {
     const box = document.getElementById("bkCover"),
       hero = box && box.parentNode,
       c = null == v ? null : COVERS[v];
     if (!box) return;
     if (!c) return ((box.innerHTML = ""), void hero.classList.remove("cv-on"));
+    const sub = null != c.s ? c.s : cvParts(v);
     (hero.classList.add("cv-on"),
       (box.innerHTML =
         '<div class="cvx"><img src="cover_book.webp" alt=""><svg class="cvx-rs" viewBox="0 0 1220 1760" preserveAspectRatio="none" aria-hidden="true"><path id="cvxArc" d="M 340,450 Q 640,290 940,450" fill="none"/><g class="cvx-arc" fill="#4a2a0e" font-size="56" font-weight="700" stroke="rgba(255,236,170,.45)" stroke-width="1.5" style="paint-order:stroke"></g></svg><div class="cvx-b">בס״ד</div><div class="cvx-p"><span class="cvx-s">ספר</span><span class="cvx-t">' +
-        c.t + "</span>" + (c.s ? '<span class="cvx-s2">' + c.s + "</span>" : "") + "</div></div>"));
+        c.t + "</span>" + (sub ? '<span class="cvx-s2">' + sub + "</span>" : "") + "</div></div>"));
     const draw = () => {
       const g = box.querySelector(".cvx-arc"),
         pa = box.querySelector("#cvxArc");
