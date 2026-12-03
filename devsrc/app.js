@@ -15180,6 +15180,362 @@ function MAIN(t) {
       () => st("לא הצלחתי לטעון את הספר", 3e3),
     );
   }
+  // 📖 חוברות עיון: קריאה כספר מדפדף, גלילה כמו PDF, והדפסה (A4 או קונטרס מקופל)
+  const KUN = {
+    "v0g0:2": { f: "t1", t: 'ליקוטי מוהר"ן, תורה א' },
+    "v0g0:53": { f: "t52", t: 'ליקוטי מוהר"ן, תורה נב' },
+    "v0g1:1": { f: "t2b", t: 'ליקוטי מוהר"ן תנינא, תורה ב' },
+  };
+  async function kunLib() {
+    window.pdfjsLib ||
+      (await new Promise((t, e) => {
+        const i = document.createElement("script");
+        ((i.src = "lib/pdf.min.js"), (i.onload = t), (i.onerror = () => e(new Error("nolib"))), document.head.appendChild(i));
+      }),
+      (window.pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf.worker.min.js"));
+    return window.pdfjsLib;
+  }
+  const kunDocs = {};
+  async function kunDoc(name) {
+    if (kunDocs[name]) return kunDocs[name];
+    const L = await kunLib(),
+      r = await fetch("kuntres/" + name + ".pdf");
+    if (!r.ok) throw new Error("nofile");
+    const d = await L.getDocument({ data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: !1 }).promise;
+    return (kunDocs[name] = d);
+  }
+  async function kunRender(doc, num, cssW) {
+    const pg = await doc.getPage(num),
+      v1 = pg.getViewport({ scale: 1 }),
+      dpr = Math.min(3, window.devicePixelRatio || 1),
+      sc = (cssW / v1.width) * dpr,
+      vp = pg.getViewport({ scale: sc }),
+      cv = document.createElement("canvas");
+    ((cv.width = Math.round(vp.width)), (cv.height = Math.round(vp.height)), (cv.style.width = cssW + "px"), (cv.style.height = (cssW * v1.height) / v1.width + "px"));
+    await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    return cv;
+  }
+  function kunOpen(key) {
+    const K = KUN[key];
+    if (!K) return;
+    l("#kunV") && l("#kunV").remove();
+    const V = document.createElement("div");
+    ((V.id = "kunV"),
+      (V.innerHTML =
+        '<div class="kv-top"><button class="kv-x" data-kx aria-label="סגירה">✕</button><b>' + o(K.t) + '</b><span class="kv-sp"></span>' +
+        '<div class="kv-seg"><button data-km="book" class="on">📖 ספר</button><button data-km="scroll">📜 גלילה</button></div>' +
+        '<button class="kv-b" data-kz="-1" aria-label="הקטנה">−</button><button class="kv-b" data-kz="1" aria-label="הגדלה">+</button>' +
+        '<button class="kv-b kv-pr" data-kp>🖨 הדפסה</button></div><div class="kv-body"></div><div class="kv-msg">⏳ פותח את החוברת…</div>'),
+      document.body.appendChild(V),
+      document.body.classList.add("kv-open"));
+    const BODY = l(".kv-body", V),
+      MSG = l(".kv-msg", V);
+    let doc = null,
+      N = 0,
+      mode = "book",
+      pos = 1,
+      zoom = 1,
+      busy = !1;
+    const close = () => {
+      (V.remove(), document.body.classList.remove("kv-open"), window.removeEventListener("resize", onRs));
+      try {
+        history.state && history.state.kun && history.back();
+      } catch (t) {}
+    };
+    try {
+      history.pushState({ kun: 1 }, "");
+    } catch (t) {}
+    const onPop = () => (l("#kunV") === V && (V.remove(), document.body.classList.remove("kv-open"), window.removeEventListener("resize", onRs)), window.removeEventListener("popstate", onPop));
+    window.addEventListener("popstate", onPop);
+    l("[data-kx]", V).onclick = close;
+    const spread = () => window.innerWidth > window.innerHeight * 1.05;
+    // ---- מצב ספר ----
+    async function bookPage(num, w) {
+      const d = document.createElement("div");
+      if (((d.className = "kv-pg"), num >= 1 && num <= N)) d.appendChild(await kunRender(doc, num, w));
+      else d.classList.add("kv-blank");
+      return d;
+    }
+    function bookDims() {
+      const W = BODY.clientWidth - 16,
+        H = BODY.clientHeight - 16,
+        r = 595 / 420,
+        two = spread();
+      let w = two ? Math.min(W / 2, H / r) : Math.min(W, H / r);
+      return { w: Math.floor(w), h: Math.floor(w * r), two: two };
+    }
+    function pagesAt(p, two) {
+      // ספר עברי: בשני עמודים – הזוגי מימין והאי-זוגי משמאל; עמוד 1 (שער) לבד
+      if (!two) return [p];
+      if (p <= 1) return [null, 1];
+      const ev = p % 2 ? p - 1 : p;
+      return [ev, ev + 1];
+    }
+    async function drawBook() {
+      const D = bookDims(),
+        ps = pagesAt(pos, D.two);
+      BODY.className = "kv-body kv-book" + (D.two ? " two" : "");
+      const st0 = document.createElement("div");
+      ((st0.className = "kv-stage"), (st0.style.width = (D.two ? 2 * D.w : D.w) + "px"), (st0.style.height = D.h + "px"));
+      for (const p of ps) {
+        const el = await bookPage(null == p ? 0 : p, D.w);
+        (null == p && el.classList.add("kv-none"), st0.appendChild(el));
+      }
+      ((BODY.innerHTML = ""), BODY.appendChild(st0), kvNav());
+      return st0;
+    }
+    function kvNav() {
+      const D = bookDims(),
+        ps = pagesAt(pos, D.two).filter((t) => t),
+        f = ps[0],
+        z = ps[ps.length - 1];
+      let nv = l(".kv-nav", V);
+      nv || ((nv = document.createElement("div")), (nv.className = "kv-nav"), V.appendChild(nv));
+      nv.innerHTML = '<button data-kn="-1">› הקודם</button><span>עמוד <bdi dir="ltr">' + (f === z ? f : f + "–" + z) + "</bdi> מתוך " + N + '</span><button data-kn="1">הבא ‹</button>';
+      a("[data-kn]", nv).forEach((b) => (b.onclick = () => turn(+b.dataset.kn)));
+      nv.style.display = "book" === mode ? "" : "none";
+    }
+    async function turn(dir) {
+      if (busy || "book" !== mode) return;
+      const D = bookDims(),
+        step = D.two ? (pos <= 1 ? (dir > 0 ? 1 : 0) : 2) : 1;
+      let np = D.two ? (dir > 0 ? (pos <= 1 ? 2 : (pos % 2 ? pos - 1 : pos) + 2) : pos <= 3 ? 1 : (pos % 2 ? pos - 1 : pos) - 2) : pos + dir;
+      if (np < 1 || np > N || !step) return;
+      busy = !0;
+      const stage = l(".kv-stage", BODY);
+      try {
+        const nps = pagesAt(np, D.two),
+          leaf = document.createElement("div");
+        leaf.className = "kv-leaf " + (dir > 0 ? "fwd" : "back");
+        const fr = document.createElement("div"),
+          bk = document.createElement("div");
+        ((fr.className = "kv-face"), (bk.className = "kv-face kv-bk"));
+        if (D.two) {
+          // הבא: הדף השמאלי מתהפך ימינה. הקודם: הדף הימני מתהפך שמאלה
+          const cur = pagesAt(pos, !0),
+            frontP = dir > 0 ? cur[1] : cur[0],
+            backP = dir > 0 ? nps[0] : nps[1];
+          (fr.appendChild(await bookPage(frontP || 0, D.w)), bk.appendChild(await bookPage(backP || 0, D.w)));
+          ((leaf.style.width = D.w + "px"), (leaf.style.height = D.h + "px"), (leaf.style.left = dir > 0 ? "0" : D.w + "px"));
+          // מתחת לדף המתהפך: העמוד החדש באותו צד
+          const under = await bookPage((dir > 0 ? nps[1] : nps[0]) || 0, D.w);
+          ((under.style.position = "absolute"), (under.style.top = "0"), (under.style.left = dir > 0 ? "0" : D.w + "px"), stage.appendChild(under));
+        } else {
+          (fr.appendChild(await bookPage(dir > 0 ? pos : np, D.w)), (bk.className += " kv-paper"));
+          ((leaf.style.width = D.w + "px"), (leaf.style.height = D.h + "px"), (leaf.style.left = "0"));
+          if (dir > 0) {
+            const under = await bookPage(np, D.w);
+            ((under.style.position = "absolute"), (under.style.top = "0"), (under.style.left = "0"), stage.appendChild(under));
+          } else leaf.classList.add("in");
+        }
+        (leaf.appendChild(fr), leaf.appendChild(bk), stage.appendChild(leaf));
+        (await new Promise((t) => requestAnimationFrame(() => requestAnimationFrame(t))), leaf.classList.add("go"));
+        await new Promise((t) => setTimeout(t, 560));
+        ((pos = np), await drawBook());
+      } catch (t) {}
+      busy = !1;
+    }
+    // החלקה ונגיעה
+    let tx = 0,
+      ty = 0,
+      tt0 = 0,
+      lastTap = 0;
+    BODY.addEventListener(
+      "touchstart",
+      (e) => {
+        1 === e.touches.length && ((tx = e.touches[0].clientX), (ty = e.touches[0].clientY), (tt0 = Date.now()));
+      },
+      { passive: !0 },
+    );
+    BODY.addEventListener("touchend", (e) => {
+      if ("book" !== mode || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - tx,
+        dy = e.changedTouches[0].clientY - ty;
+      // בספר עברי מושכים את הדף ימינה כדי להתקדם
+      if (Math.abs(dx) > 45 && Math.abs(dx) > 1.4 * Math.abs(dy)) return void turn(dx > 0 ? 1 : -1);
+    });
+    BODY.addEventListener("click", (e) => {
+      if ("book" !== mode) return;
+      const now = Date.now();
+      if (now - lastTap < 330) return ((lastTap = 0), void setMode("scroll", 2));
+      lastTap = now;
+      const x = e.clientX / window.innerWidth;
+      setTimeout(() => {
+        lastTap && now === lastTap && (x < 0.3 ? turn(1) : x > 0.7 && turn(-1));
+      }, 340);
+    });
+    // ---- מצב גלילה ----
+    let io = null;
+    async function drawScroll(keepPage) {
+      BODY.className = "kv-body kv-scroll";
+      const W0 = Math.min(BODY.clientWidth - 20, 900),
+        w = Math.round(W0 * zoom),
+        h = Math.round((w * 595) / 420);
+      (io && io.disconnect(), (BODY.innerHTML = ""));
+      const wrap = document.createElement("div");
+      ((wrap.className = "kv-col"), (wrap.style.width = w + "px"));
+      for (let i = 1; i <= N; i++) {
+        const d = document.createElement("div");
+        ((d.className = "kv-sp-pg"), (d.style.height = h + "px"), (d.dataset.p = i), wrap.appendChild(d));
+      }
+      BODY.appendChild(wrap);
+      io = new IntersectionObserver(
+        (es) =>
+          es.forEach(async (en) => {
+            const d = en.target;
+            if (!en.isIntersecting || d.dataset.r) return;
+            d.dataset.r = 1;
+            try {
+              d.appendChild(await kunRender(doc, +d.dataset.p, w));
+            } catch (t) {}
+          }),
+        { root: BODY, rootMargin: "600px 0px" },
+      );
+      a(".kv-sp-pg", wrap).forEach((t) => io.observe(t));
+      const tg = l('.kv-sp-pg[data-p="' + (keepPage || pos) + '"]', wrap);
+      tg && (BODY.scrollTop = tg.offsetTop - 8);
+      ((BODY.scrollLeft = 0), kvNav());
+    }
+    function curScrollPage() {
+      const ps = a(".kv-sp-pg", BODY);
+      for (const p of ps) if (p.offsetTop + p.offsetHeight / 2 > BODY.scrollTop) return +p.dataset.p;
+      return pos;
+    }
+    // צביטה להגדלה בגלילה
+    let pin = null;
+    BODY.addEventListener(
+      "touchstart",
+      (e) => {
+        "scroll" === mode && 2 === e.touches.length && (pin = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), s: 1 });
+      },
+      { passive: !0 },
+    );
+    BODY.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!pin || 2 !== e.touches.length) return;
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        pin.s = Math.max(0.5, Math.min(3, d / pin.d));
+        const c = l(".kv-col", BODY);
+        c && ((c.style.transformOrigin = "50% " + BODY.scrollTop + "px"), (c.style.transform = "scale(" + pin.s + ")"));
+      },
+      { passive: !0 },
+    );
+    BODY.addEventListener("touchend", () => {
+      if (!pin) return;
+      const s = pin.s;
+      ((pin = null), Math.abs(s - 1) > 0.05 && ((pos = curScrollPage()), (zoom = Math.max(0.6, Math.min(4, zoom * s))), drawScroll(pos)));
+    });
+    function setMode(m, z) {
+      "scroll" === mode && (pos = curScrollPage());
+      ((mode = m), a("[data-km]", V).forEach((b) => b.classList.toggle("on", b.dataset.km === m)), V.classList.toggle("kv-isbook", "book" === m));
+      "scroll" === m ? ((zoom = z || zoom), drawScroll(pos)) : drawBook();
+    }
+    a("[data-km]", V).forEach((b) => (b.onclick = () => setMode(b.dataset.km)));
+    a("[data-kz]", V).forEach(
+      (b) =>
+        (b.onclick = () => {
+          "book" === mode ? setMode("scroll", +b.dataset.kz > 0 ? 1.6 : 1) : ((pos = curScrollPage()), (zoom = Math.max(0.6, Math.min(4, zoom * (+b.dataset.kz > 0 ? 1.25 : 0.8)))), drawScroll(pos));
+        }),
+    );
+    let rsT = 0;
+    const onRs = () => (clearTimeout(rsT), (rsT = setTimeout(() => ("book" === mode ? drawBook() : drawScroll(curScrollPage())), 250)));
+    window.addEventListener("resize", onRs);
+    l("[data-kp]", V).onclick = () => kunPrintSheet(K);
+    (async () => {
+      try {
+        ((doc = await kunDoc(K.f + "-a5")), (N = doc.numPages), (MSG.style.display = "none"), V.classList.add("kv-isbook"), await drawBook());
+      } catch (t) {
+        MSG.textContent = "לא הצלחתי לפתוח את החוברת";
+      }
+    })();
+  }
+  function kunPrintSheet(K) {
+    const ch = (s) => '<label class="kp-o"><input type="radio" name="kpm" value="' + s[0] + '"' + (s[2] ? " checked" : "") + "><span><b>" + s[1] + "</b>" + (s[3] ? "<small>" + s[3] + "</small>" : "") + "</span></label>";
+    Ut(
+      '<h3 style="margin:0 0 8px">🖨 הדפסת החוברת</h3>' +
+        '<div class="kp-h">קונטרס מקופל – דף A4 לרוחב, שני עמודים בכל צד, מקפלים ומהדקים באמצע</div>' +
+        ch(["kA", "צד א (הדפסה ידנית)", !0, "מדפיסים, מחזירים את הערימה למגש כמו שהיא, ואז צד ב"]) +
+        ch(["kB", "צד ב (הדפסה ידנית)"]) +
+        ch(["kD", "שני הצדדים יחד", !1, "למדפסת שמדפיסה דו-צדדי לבד: לבחור «היפוך בצד הקצר»"]) +
+        '<div class="kp-h">A4 רגיל – עמוד בכל דף</div>' +
+        ch(["aS", "כל העמודים ברצף", !1, "חד-צדדי, או דו-צדדי במדפסת שעושה זאת לבד"]) +
+        ch(["aO", "דו-צדדי ידני: צד א (עמודים אי-זוגיים)"]) +
+        ch(["aE", "דו-צדדי ידני: צד ב (עמודים זוגיים)"]) +
+        '<label class="kp-c"><input type="checkbox" id="kpRev" checked> צד ב בסדר הפוך <small>(מתאים לרוב המדפסות הביתיות. אם צד ב יצא על הדפים הלא נכונים – לבטל את הסימון)</small></label>' +
+        '<div class="kp-note"><b>לפני שמדפיסים:</b> בחלון ההדפסה לוודא שגודל הנייר הוא <b>A4</b> ולא Letter, וקנה מידה 100%. מומלץ לנסות קודם דף אחד.</div>' +
+        '<button class="btn" id="kpGo" style="width:100%;margin-top:10px">הדפסה</button>',
+    );
+    l("#kpGo").onclick = () => {
+      const m = (l('input[name="kpm"]:checked') || {}).value || "kA",
+        rev = l("#kpRev").checked;
+      (Wt(), kunPrint(K, m, rev));
+    };
+  }
+  async function kunPrint(K, m, rev) {
+    const fold = "k" === m[0];
+    st("⏳ מכין את ההדפסה…", 6e4);
+    try {
+      const doc = await kunDoc(K.f + (fold ? "-a5" : "-a4")),
+        N = doc.numPages,
+        img = async (p) => {
+          if (p < 1 || p > N) return "";
+          const pg = await doc.getPage(p),
+            vp = pg.getViewport({ scale: fold ? 3.6 : 2.9 }),
+            cv = document.createElement("canvas");
+          ((cv.width = Math.round(vp.width)), (cv.height = Math.round(vp.height)));
+          const cx = cv.getContext("2d");
+          ((cx.fillStyle = "#fff"), cx.fillRect(0, 0, cv.width, cv.height), await pg.render({ canvasContext: cx, viewport: vp }).promise);
+          const u = cv.toDataURL("image/png");
+          return ((cv.width = cv.height = 0), u);
+        };
+      let sheets = [];
+      if (fold) {
+        const T = 4 * Math.ceil(N / 4),
+          S = T / 4,
+          front = [],
+          back = [];
+        for (let i = 0; i < S; i++) (front.push([2 * i + 1, T - 2 * i]), back.push([T - 2 * i - 1, 2 * i + 2]));
+        const bk = rev ? back.slice().reverse() : back;
+        sheets = "kA" === m ? front : "kB" === m ? bk : front.flatMap((f, i) => [f, back[i]]);
+      } else {
+        const all = Array.from({ length: N }, (t, i) => i + 1);
+        sheets = "aO" === m ? all.filter((t) => t % 2) : "aE" === m ? all.filter((t) => !(t % 2)) : all;
+        "aE" === m && rev && (sheets = sheets.reverse());
+        sheets = sheets.map((t) => [t]);
+      }
+      let h = "";
+      for (let i = 0; i < sheets.length; i++) {
+        (st("⏳ מכין את ההדפסה… " + Math.round((100 * i) / sheets.length) + "%", 6e4), await new Promise((t) => setTimeout(t, 0)));
+        if (fold) {
+          // [שמאל, ימין] בכל גיליון, כמו בקבצים שנבדקו בהדפסה
+          const [L, R] = sheets[i],
+            u1 = await img(L),
+            u2 = await img(R);
+          h += '<div class="kpr-s kprF"><div>' + (u1 ? '<img src="' + u1 + '">' : "") + "</div><div>" + (u2 ? '<img src="' + u2 + '">' : "") + '</div><i class="t"></i><i class="b"></i></div>';
+        } else {
+          const u = await img(sheets[i][0]);
+          h += '<div class="kpr-s kprA"><img src="' + u + '"></div>';
+        }
+      }
+      let P = l("#kunPrint");
+      (P && P.remove(), (P = document.createElement("div")), (P.id = "kunPrint"), (P.innerHTML = h), document.body.appendChild(P));
+      const css = document.createElement("style");
+      ((css.id = "kunPrintCss"),
+        (css.textContent =
+          "@media print{@page{size:A4 " + (fold ? "landscape" : "portrait") + ";margin:0}html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}body>*:not(#kunPrint){display:none!important}body>#kunPrint{display:block!important;position:static!important;margin:0!important;padding:0!important}}"),
+        document.head.appendChild(css));
+      (await Promise.all(a("#kunPrint img").map((t) => (t.decode ? t.decode().catch(() => {}) : 0))), st("", 1));
+      const done = () => {
+        setTimeout(() => {
+          (P.remove(), css.remove());
+        }, 1500);
+      };
+      (window.addEventListener("afterprint", done, { once: !0 }), NAT.print(), setTimeout(done, 12e4));
+    } catch (t) {
+      st("לא הצלחתי להכין את ההדפסה", 3e3);
+    }
+  }
   function iyApply(e) {
     const R = l("#reader");
     if (!R || !e || null == e.si || !n[e.si] || "V0" !== n[e.si].g || Bt.p !== e || !IYX) return;
@@ -15195,7 +15551,9 @@ function MAIN(t) {
     if (B.dataset.k === key + on) return;
     B.dataset.k = key + on;
     B.innerHTML =
-      '<button type="button" class="iy-tg' + (on ? " on" : "") + '" id="iyTg">' + IC("book") + (on ? "בעיון ✓" : "לימוד בעיון") + "</button>" + (on ? X.tabs.map((t, i) => '<button type="button" class="iy-tb" data-i="' + i + '">' + o(t.t) + (t.list ? "<i>" + t.list.length + "</i>" : "") + "</button>").join("") : "");
+      '<button type="button" class="iy-tg' + (on ? " on" : "") + '" id="iyTg">' + IC("book") + (on ? "בעיון ✓" : "לימוד בעיון") + "</button>" +
+      (KUN[key] ? '<button type="button" class="iy-tg iy-kun" id="iyKun">📖 חוברת העיון</button>' : "") + (on ? X.tabs.map((t, i) => '<button type="button" class="iy-tb" data-i="' + i + '">' + o(t.t) + (t.list ? "<i>" + t.list.length + "</i>" : "") + "</button>").join("") : "");
+    l("#iyKun", B) && (l("#iyKun", B).onclick = () => kunOpen(key));
     l("#iyTg", B).onclick = () => {
       (s.set("iyunOn", !on), on && (a(".iy-pn", R).forEach((t) => t.remove()), a(".iy-m,.iy-l", R).forEach((t) => t.replaceWith(...t.childNodes))), iyApply(e));
     };
