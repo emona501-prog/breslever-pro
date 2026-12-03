@@ -2130,6 +2130,44 @@ function MAIN(t) {
     ee = VOLS.length > 1 && null != t && t < VOLS.length ? t : null;
   } catch (t) {}
   const ce = (t) => !!($t[t] || {}).hidden;
+  // כריכת עור לספר – תמונה אחת לכל הספרים, הכיתוב נכתב על ידי האפליקציה
+  const COVERS = { 0: { a: "רבי נחמן מברסלב", t: "לִקּוּטֵי<br>מוֹהֲרַ״ן", s: "חלק א׳ · תנינא" } };
+  function bkCover(v) {
+    const box = document.getElementById("bkCover"),
+      hero = box && box.parentNode,
+      c = null == v ? null : COVERS[v];
+    if (!box) return;
+    if (!c) return ((box.innerHTML = ""), void hero.classList.remove("cv-on"));
+    (hero.classList.add("cv-on"),
+      (box.innerHTML =
+        '<div class="cvx"><img src="cover_book.webp" alt=""><svg class="cvx-rs" viewBox="0 0 1220 1760" preserveAspectRatio="none" aria-hidden="true"><path id="cvxArc" d="M 340,450 Q 640,290 940,450" fill="none"/><g class="cvx-arc" fill="#4a2a0e" font-size="56" font-weight="700" stroke="rgba(255,236,170,.45)" stroke-width="1.5" style="paint-order:stroke"></g></svg><div class="cvx-b">בס״ד</div><div class="cvx-p"><span class="cvx-s">ספר</span><span class="cvx-t">' +
+        c.t + "</span>" + (c.s ? '<span class="cvx-s2">' + c.s + "</span>" : "") + "</div></div>"));
+    const draw = () => {
+      const g = box.querySelector(".cvx-arc"),
+        pa = box.querySelector("#cvxArc");
+      if (!g || !pa) return;
+      g.innerHTML = "";
+      const L = pa.getTotalLength(),
+        cv = document.createElement("canvas").getContext("2d");
+      cv.font = '700 56px "Frank Ruhl Libre", serif';
+      let txt = c.a,
+        fs = 56,
+        ws = [...txt].map((t) => cv.measureText(t).width),
+        T = ws.reduce((t, e) => t + e, 0);
+      T > 0.92 * L && ((fs = Math.floor((56 * 0.92 * L) / T)), (ws = ws.map((t) => (t * fs) / 56)), (T = ws.reduce((t, e) => t + e, 0)), g.setAttribute("font-size", fs));
+      let d = (L + T) / 2;
+      [...txt].forEach((ch, k) => {
+        const mid = d - ws[k] / 2;
+        if (((d -= ws[k]), " " === ch)) return;
+        const p = pa.getPointAtLength(mid),
+          q = pa.getPointAtLength(Math.min(L, mid + 1)),
+          ang = (180 * Math.atan2(q.y - p.y, q.x - p.x)) / Math.PI,
+          t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        (t.setAttribute("x", p.x), t.setAttribute("y", p.y), t.setAttribute("text-anchor", "middle"), t.setAttribute("transform", "rotate(" + ang + " " + p.x + " " + p.y + ")"), (t.textContent = ch), g.appendChild(t));
+      });
+    };
+    (draw(), document.fonts && document.fonts.ready.then(draw));
+  }
   function le(t) {
     (null != t && ce(+t) && (t = null), (ee = null == t || VOLS.length < 2 ? null : t), s.set("curv", ee));
     try {
@@ -2147,6 +2185,9 @@ function MAIN(t) {
       e("cfgGroupsTitle", i ? i.groupsTitle || "חלקי הספר" : BOOK.libTitle || "הספרים"));
     const c = document.getElementById("cfgTitle");
     c && (c.style.fontSize = ((i && i.heroSize) || BOOK.heroSize || 40) + "px");
+    try {
+      bkCover(ee);
+    } catch (t) {}
     try {
       ((Nc.scope = null == ee ? "all" : "V" + ee), (Qc = Nc.scope), null != ee && s.set("planVol", ee));
     } catch (t) {}
