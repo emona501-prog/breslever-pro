@@ -2130,44 +2130,6 @@ function MAIN(t) {
     ee = VOLS.length > 1 && null != t && t < VOLS.length ? t : null;
   } catch (t) {}
   const ce = (t) => !!($t[t] || {}).hidden;
-  // כריכת עור לספר – תמונה אחת לכל הספרים, הכיתוב נכתב על ידי האפליקציה
-  const COVERS = { 0: { a: "רבי נחמן מברסלב", t: "לִקּוּטֵי<br>מוֹהֲרַ״ן", s: "חלק א׳ · תנינא" } };
-  function bkCover(v) {
-    const box = document.getElementById("bkCover"),
-      hero = box && box.parentNode,
-      c = null == v ? null : COVERS[v];
-    if (!box) return;
-    if (!c) return ((box.innerHTML = ""), void hero.classList.remove("cv-on"));
-    (hero.classList.add("cv-on"),
-      (box.innerHTML =
-        '<div class="cvx"><img src="cover_book.webp" alt=""><svg class="cvx-rs" viewBox="0 0 1220 1760" preserveAspectRatio="none" aria-hidden="true"><path id="cvxArc" d="M 340,450 Q 640,290 940,450" fill="none"/><g class="cvx-arc" fill="#4a2a0e" font-size="56" font-weight="700" stroke="rgba(255,236,170,.45)" stroke-width="1.5" style="paint-order:stroke"></g></svg><div class="cvx-b">בס״ד</div><div class="cvx-p"><span class="cvx-s">ספר</span><span class="cvx-t">' +
-        c.t + "</span>" + (c.s ? '<span class="cvx-s2">' + c.s + "</span>" : "") + "</div></div>"));
-    const draw = () => {
-      const g = box.querySelector(".cvx-arc"),
-        pa = box.querySelector("#cvxArc");
-      if (!g || !pa) return;
-      g.innerHTML = "";
-      const L = pa.getTotalLength(),
-        cv = document.createElement("canvas").getContext("2d");
-      cv.font = '700 56px "Frank Ruhl Libre", serif';
-      let txt = c.a,
-        fs = 56,
-        ws = [...txt].map((t) => cv.measureText(t).width),
-        T = ws.reduce((t, e) => t + e, 0);
-      T > 0.92 * L && ((fs = Math.floor((56 * 0.92 * L) / T)), (ws = ws.map((t) => (t * fs) / 56)), (T = ws.reduce((t, e) => t + e, 0)), g.setAttribute("font-size", fs));
-      let d = (L + T) / 2;
-      [...txt].forEach((ch, k) => {
-        const mid = d - ws[k] / 2;
-        if (((d -= ws[k]), " " === ch)) return;
-        const p = pa.getPointAtLength(mid),
-          q = pa.getPointAtLength(Math.min(L, mid + 1)),
-          ang = (180 * Math.atan2(q.y - p.y, q.x - p.x)) / Math.PI,
-          t = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        (t.setAttribute("x", p.x), t.setAttribute("y", p.y), t.setAttribute("text-anchor", "middle"), t.setAttribute("transform", "rotate(" + ang + " " + p.x + " " + p.y + ")"), (t.textContent = ch), g.appendChild(t));
-      });
-    };
-    (draw(), document.fonts && document.fonts.ready.then(draw));
-  }
   function le(t) {
     (null != t && ce(+t) && (t = null), (ee = null == t || VOLS.length < 2 ? null : t), s.set("curv", ee));
     try {
@@ -2185,9 +2147,6 @@ function MAIN(t) {
       e("cfgGroupsTitle", i ? i.groupsTitle || "חלקי הספר" : BOOK.libTitle || "הספרים"));
     const c = document.getElementById("cfgTitle");
     c && (c.style.fontSize = ((i && i.heroSize) || BOOK.heroSize || 40) + "px");
-    try {
-      bkCover(ee);
-    } catch (t) {}
     try {
       ((Nc.scope = null == ee ? "all" : "V" + ee), (Qc = Nc.scope), null != ee && s.set("planVol", ee));
     } catch (t) {}
@@ -5815,7 +5774,7 @@ function MAIN(t) {
     return e.cat || (i[i.length - 1] || {}).id;
   }
   function Fe() {
-    const t = VOLS.map((t, e) => e),
+    const t = VOLS.map((t, e) => e).sort((a, b) => (($t[a] || {}).ord ?? a) - (($t[b] || {}).ord ?? b)),
       e = (s.get("bookOrder", []) || []).filter((t) => t < VOLS.length);
     return e.concat(t.filter((t) => !e.includes(t)));
   }
@@ -6579,7 +6538,7 @@ function MAIN(t) {
     mgLoad(c)
       .then((c) => {
         const l = c.c[e.slice(e.indexOf("g") + 1)] || [];
-        if (!l.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים על הפסוק הזה</div>');
+        if (!l.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
         const a = mgOpenNames();
         t.innerHTML =
           '<div class="mg-tabs">' +
@@ -6720,12 +6679,12 @@ function MAIN(t) {
         i = (e, i) => '<button type="button" data-mgm="' + e + '"' + (t === e ? ' class="on"' : "") + ">" + i + "</button>";
       return (
         '<div class="tn-bar">' +
-        i("std", "📖 פסוק ומפרשים") +
+        i("std", "mishna" === e.cat ? "📖 משנה ומפרשים" : "📖 פסוק ומפרשים") +
         i("clean", "✨ תצוגה נקייה") +
         i("all", "📚 הכול פתוח") +
         '</div><div class="tn-hint">' +
         hi(
-          '<b>📖 פסוק ומפרשים</b> – כל פסוק פעם אחת, ומתחתיו לחצן "מפרשים". לחיצה פותחת את שמות המפרשים שיש על הפסוק, ולחיצה על שם פותחת את הפירוש. המפרשים שפתחתם נפתחים מעצמם גם בפסוקים הבאים.<br><b>✨ תצוגה נקייה</b> – רק הפסוקים ברצף, ובסוף כל פסוק חץ קטן שפותח את המפרשים.<br><b>📚 הכול פתוח</b> – פסוק ואחריו כל המפרשים שלו, וכן הלאה.' +
+          ('<b>📖 פסוק ומפרשים</b> – כל פסוק פעם אחת, ומתחתיו לחצן "מפרשים". לחיצה פותחת את שמות המפרשים שיש על הפסוק, ולחיצה על שם פותחת את הפירוש. המפרשים שפתחתם נפתחים מעצמם גם בפסוקים הבאים.<br><b>✨ תצוגה נקייה</b> – רק הפסוקים ברצף, ובסוף כל פסוק חץ קטן שפותח את המפרשים.<br><b>📚 הכול פתוח</b> – פסוק ואחריו כל המפרשים שלו, וכן הלאה.').replace(/פסוק/g, "mishna" === e.cat ? "משנה" : "פסוק").replace(/הפסוקים/g, "mishna" === e.cat ? "המשניות" : "הפסוקים") +
             (e.credit ? "<br><small>" + o(e.credit) + "</small>" : ""),
         ) +
         "</div>"
@@ -10638,8 +10597,8 @@ function MAIN(t) {
     return {
       bres: V((b) => ["rn", "rnt", "anash", "tcherin"].includes(b.cat) && !b.special),
       t: [59, 78, 79, 80, 81].filter((e) => $t[e]),
-      n: V((b, e) => "tanach" === b.cat && e >= 87 && e <= 102),
-      k: V((b, e) => "tanach" === b.cat && e >= 104 && e <= 109),
+      n: V((b) => "tanach" === b.cat && "nev" === b.sub),
+      k: V((b) => "tanach" === b.cat && "ket" === b.sub && !/^תהלים/.test(b.title || "")),
       teh: V((b) => "teh" === b.cat),
       zo: V((b) => "zohar" === b.cat),
     };
@@ -18563,19 +18522,24 @@ function doGet(e){
       x = 0,
       y0 = 0;
     const stop = () => (clearTimeout(T), (T = 0), el.classList.remove("siy-press"));
+    // באנדרואיד לחיצה ארוכה מפעילה contextmenu/pointercancel לפני הטיימר – לכן גם contextmenu מפעיל את הסימון
+    const fire = () => {
+      if (!T) return;
+      (stop(), (el._siyL = 1), setTimeout(() => (el._siyL = 0), 900));
+      try {
+        navigator.vibrate && navigator.vibrate(35);
+      } catch (t) {}
+      fn();
+    };
+    ((el.style.webkitTouchCallout = "none"), (el.style.userSelect = "none"), (el.style.webkitUserSelect = "none"));
     (el.addEventListener("pointerdown", (e) => {
       ((x = e.clientX), (y0 = e.clientY), stop(), el.classList.add("siy-press"));
-      T = setTimeout(() => {
-        (stop(), (el._siyL = 1));
-        try {
-          navigator.vibrate && navigator.vibrate(35);
-        } catch (t) {}
-        fn();
-      }, 650);
+      T = setTimeout(fire, 550);
     }),
-      el.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x, e.clientY - y0) > 10 && stop()),
-      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.addEventListener(t, stop)),
-      el.addEventListener("contextmenu", (e) => e.preventDefault()),
+      el.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x, e.clientY - y0) > 14 && stop()),
+      ["pointerup", "pointerleave"].forEach((t) => el.addEventListener(t, stop)),
+      el.addEventListener("pointercancel", () => setTimeout(() => T && stop(), 120)),
+      el.addEventListener("contextmenu", (e) => (e.preventDefault(), fire())),
       el.addEventListener(
         "click",
         (e) => {
@@ -18597,7 +18561,7 @@ function doGet(e){
     let h = "";
     const hint = (t) => '<div class="pv-note" style="margin:6px 14px 10px">' + t + "</div>";
     if (SIY.lv === 0) {
-      h += hint("לחיצה רגילה – פותחת את הפרקים לסימון. <b>לחיצה ארוכה – מסמנת את כל הספר</b> (לחיצה ארוכה נוספת מבטלת).");
+      h += hint("לחיצה רגילה – פותחת את הספר, ושם <b>\"כל הספר\"</b> מסמן את כולו בלחיצה אחת. <b>לחיצה ארוכה</b> על ספר כאן – מסמנת אותו ישר (לחיצה ארוכה נוספת מבטלת).");
       let tot = 0;
       (BOOK.libTabs || []).forEach((tb) => {
         const vs = VOLS.map((t, i) => i).filter((i) => !ce(i) && "hidden" !== ($t[i] || {}).cat && Re(i) === tb.id && "birkat" !== ($t[i] || {}).special && siySecs(i).length);
@@ -18621,7 +18585,7 @@ function doGet(e){
         all = siyIds(secs),
         c = siyCnt(all);
       h += '<div class="siy-nav"><button class="btn sm" data-sback>→ כל הספרים</button><b>' + o(siyName(v)) + "</b></div>";
-      h += '<div class="siy-g">' + siyRow('data-sall="1"', "כל הספר", c, c.d + " מתוך " + c.t + " – לחיצה ארוכה מסמנת הכול") + "</div>";
+      h += '<div class="siy-g">' + siyRow('data-sall="1"', "כל הספר", c, c.d + " מתוך " + c.t + " – לחיצה כאן מסמנת את כל הספר") + "</div>";
       h += hint("לחיצה על פרק – פותחת את הסעיפים שלו. <b>לחיצה ארוכה – מסמנת את כל הפרק.</b>");
       secs.forEach((sc) => {
         let rows = "";
@@ -24866,6 +24830,9 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-03c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "ששה סדרי משנה", "לשונית חדשה בספרייה – \"משנה\": כל 63 המסכתות, מנוקדות, מחולקות לפי הסדרים (זרעים, מועד, נשים, נזיקין, קדשים, טהרות). מתחת לכל משנה – לחצן \"מפרשים\": ברטנורא, פירוש המשניות לרמב\"ם, תוספות יום טוב ועיקר תוי\"ט, תפארת ישראל (יכין ובועז), מלאכת שלמה ותוספות רבי עקיבא איגר; ובפרקי אבות גם רבינו יונה."],
+      ["2026-12-03b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מפרשים חדשים לכל התנ\"ך", "בחומש מקראות גדולות: רשב\"ם, העמק דבר ומלבי\"ם. בנביאים: תרגום יונתן לכל הספרים, אבן עזרא ומלבי\"ם. בכתובים: אבן עזרא כמעט בכל ספר, רד\"ק על תהלים ודברי הימים, רלב\"ג ורמב\"ן על איוב, ספורנו על שיר השירים ועוד. פותחים מהלחצן \"מפרשים\" שמתחת לפסוק."],
+      ["2026-12-03", '<img class="ch-ic" src="ic/torah.webp" alt="">', "11 ספרי תנ\"ך חדשים", "נכנסו ללשונית תנ\"ך: ירמיה, יחזקאל, הושע, יואל, יונה, איוב, איכה, אסתר, דניאל ודברי הימים א-ב – עם רש\"י, מצודת דוד, מצודת ציון ומלבי\"ם (במקום שקיימים), כל ספר במקומו לפי סדר התנ\"ך. גם כאן, ליד פסוק שרבנו או מוהרנ\"ת מבארים – תגית שפותחת את המקום בליקוטי מוהר\"ן ובליקוטי הלכות. וכל ההפטרות מספרים אלה מופיעות עכשיו במלואן בסוף הפרשה."],
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
       ["2026-12-02", '<img class="ch-ic" src="ic/torah.webp" alt="">', "הפטרה בסוף כל פרשה", "בחומש, בשניים מקרא ואחד תרגום ובמקראות גדולות: בסוף כל פרשה – הפטרת הפרשה לפי מנהג ארץ ישראל, בשלוש לשוניות: עדות המזרח, תימנים ואשכנזים. הנוסח שבוחרים נשמר לפעם הבאה."],
       ["2026-12-02", '<img class="ch-ic" src="ic/shabbat.webp" alt="">', "שבת קודש וימים טובים", "מחמש דקות לפני השקיעה בערב שבת ויום טוב ועד צאת השבת או החג האפליקציה נסגרת. על המסך: שבת שלום / חג שמח – עם ישראל עם קדוש, ודיבורים על מעלת השבת ועל אותו מועד שרצים בכתב גדול. גם ההתראות והווידג'ט שקטים בזמן הזה."],
@@ -26748,8 +26715,8 @@ function doGet(e){
   // ===== 📖 פסוק בתנ"ך ← המקומות בליקוטי מוהר"ן שמבארים אותו (מתוך "תנ"ך ליקוטי מוהר"ן") =====
   const TLM = { t: 0 },
     TLS = [
-      { k: "lm", f: "tlm.1564d283ee.json", n: "ליקוטי מוהר״ן", who: "רבנו מבאר", d: null, p: null },
-      { k: "lh", f: "tlh.fae6fb5f62.json", n: "ליקוטי הלכות", who: "מוהרנ״ת מבאר", d: null, p: null },
+      { k: "lm", f: "tlm.aa37ec9c19.json", n: "ליקוטי מוהר״ן", who: "רבנו מבאר", d: null, p: null },
+      { k: "lh", f: "tlh.a88855a075.json", n: "ליקוטי הלכות", who: "מוהרנ״ת מבאר", d: null, p: null },
     ];
   function tlmLoad(S) {
     return S.d
@@ -29635,7 +29602,7 @@ function doGet(e){
                   .join(". "),
               ),
               ct = ($t[+String(e.s.g).slice(1)] || {}).cat,
-              l = i.n ? ("tikkun" === Bt.v ? "מִזְמוֹר " : "tanach" === ct || "teh" === ct ? "פָּסוּק " : "sa" === ct ? "סְעִיף " : "אוֹת ") + String(i.n).replace(/[()]/g, "") + ". " : "",
+              l = i.n ? ("tikkun" === Bt.v ? "מִזְמוֹר " : "tanach" === ct || "teh" === ct ? "פָּסוּק " : "mishna" === ct ? "מִשְׁנָה " : "sa" === ct ? "סְעִיף " : "אוֹת ") + String(i.n).replace(/[()]/g, "") + ". " : "",
               a = l + c;
             let o = 0;
             const s = bf(l);
