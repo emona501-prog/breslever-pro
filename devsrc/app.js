@@ -2145,20 +2145,29 @@ function MAIN(t) {
       .trim()
       // מחבר ארוך מדי לסרט: עד הפסיק או הנקודה הראשונה
       .replace(/^(.{14,}?)\s*[,·–].*$/, (t, e) => (t.replace(/[\u0591-\u05C7]/g, "").length > 24 ? e : t));
-  function bkCover(v) {
-    const box = document.getElementById("bkCover"),
-      hero = box && box.parentNode,
+  // כריכה רק לספרים העיקריים: רבנו, רבי נתן, אנשי שלומנו והרב מטשערין (לא לקונטרסים)
+  const CV_CATS = { rn: 1, rnt: 1, anash: 1, tcherin: 1 };
+  // שם מחבר מותאם לסרט, כשהשדה הרגיל ארוך או כולל תיאור
+  const CV_AUTH = { 44: "רַבִּי אַלְטֶער מִטֶּעפְּלִיק", 45: "רַבִּי מְנַחֵם מֶנְדְּל קִיצְקָאוְסְקִי", 110: "רַבִּי לֵוִי יִצְחָק בֶּנְדֶּר" };
+  const cvOn = (v) => {
+    const bk = null == v ? null : $t[v];
+    return !!(bk && (COVERS[v] || (CV_CATS[bk.cat] && "birkat" !== bk.special)));
+  };
+  const cvSingle = (v) => 1 === n.filter((t) => t.g === "V" + v && !t.dup && "tikkun" !== t.id).length;
+  function bkCover(v, tgt) {
+    const box = tgt || document.getElementById("bkCover"),
+      hero = tgt ? null : box && box.parentNode,
       bk = null == v ? null : $t[v] || null,
       ov = null == v ? null : COVERS[v];
     if (!box) return;
-    if (!bk || "birkat" === bk.special || "hidden" === bk.cat) return ((box.innerHTML = ""), void hero.classList.remove("cv-on"));
+    if (!cvOn(v)) return ((box.innerHTML = ""), void (hero && hero.classList.remove("cv-on")));
     const c = {
-        a: ov && ov.a ? ov.a : cvAuthor(bk.author || bk.by),
+        a: ov && ov.a ? ov.a : CV_AUTH[v] || cvAuthor(bk.author || bk.by),
         t: ov && ov.t ? ov.t : o(bk.titleNiqud || bk.title || VOLS[v] || ""),
         p: ov && null != ov.p ? ov.p : String(bk.pre2 || "").replace(/<[^>]*>/g, ""),
       },
       sub = ov && null != ov.s ? ov.s : cvParts(v);
-    (hero.classList.add("cv-on"),
+    (hero && hero.classList.add("cv-on"),
       (box.innerHTML =
         '<div class="cvx"><img src="cover_book.webp" alt=""><svg class="cvx-rs" viewBox="0 0 1220 1760" preserveAspectRatio="none" aria-hidden="true"><path id="cvxArc" d="M 340,450 Q 640,290 940,450" fill="none"/><g class="cvx-arc" fill="#4a2a0e" font-size="56" font-weight="700" stroke="rgba(255,236,170,.45)" stroke-width="1.5" style="paint-order:stroke"></g></svg><div class="cvx-b">בס״ד</div><div class="cvx-p">' +
         (c.p ? '<span class="cvx-s">' + o(c.p) + "</span>" : "") + '<span class="cvx-t">' + c.t + "</span>" + (sub ? '<span class="cvx-s2">' + sub + "</span>" : "") + "</div></div>"));
@@ -6119,7 +6128,19 @@ function MAIN(t) {
               ? ""
               : '<div class="adm-bar"><b>✏️ עריכת החלק (מצב מפתח)</b><button data-adms="ren">✏️ שם החלק</button><button data-adms="newch0">➕ פרק חדש בהתחלה</button><button data-adms="newch">➕ פרק חדש בסוף</button><button data-adms="del">🗑 מחק חלק</button></div>';
           })(e)),
+        (function () {
+          // ספר עם חלק אחד בלבד נפתח ישר לכאן, לכן הכריכה מוצגת בראש הדף
+          const bv = +String(e.g).slice(1);
+          cvSingle(bv) && cvOn(bv) && (c = '<div class="sec-cv"></div>' + c);
+        })(),
         (l("#secBody").innerHTML = c),
+        (function () {
+          const B = l("#secBody .sec-cv");
+          if (B)
+            try {
+              bkCover(+String(e.g).slice(1), B);
+            } catch (t) {}
+        })(),
         Tf.on &&
           (function (t) {
             a("#secBody [data-adms]").forEach(
