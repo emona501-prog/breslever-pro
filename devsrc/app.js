@@ -2132,48 +2132,73 @@ function MAIN(t) {
   const ce = (t) => !!($t[t] || {}).hidden;
   // כריכת עור לספר – תמונה אחת לכל הספרים, הכיתוב נכתב על ידי האפליקציה
   const COVERS = { 0: { a: "רבי נחמן מברסלב", t: "לִקּוּטֵי<br>מוֹהֲרַ״ן", s: "ב׳ חלקים" } };
-  // שורת המשנה: מספר החלקים בלבד, ורק בספר שיש בו יותר מחלק אחד
+  // שורת המשנה: מספר החלקים, רק כשיש בספר כמה חלקים של ממש ("חלק א", "חלק ב"...)
   const cvParts = (v) => {
-    const k = n.filter((t) => t.g === "V" + v && !t.dup && "tikkun" !== t.id).length,
+    const k = n.filter((t) => t.g === "V" + v && !t.dup && "tikkun" !== t.id && /^חלק\s+[א-ת]{1,2}["״'׳]?\s*$/.test(m(g(t.short || "")).replace(/[\u0591-\u05C7]/g, "").trim())).length,
       H = ["", "", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ז׳", "ח׳", "ט׳", "י׳"];
     return k > 1 ? (H[k] || k) + " חלקים" : "";
   };
+  const cvAuthor = (a) =>
+    String(a || "")
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s*(זיע["״']א|ז[֑-ׇ]*צ[֑-ׇ]*["״'][֑-ׇ]*ל|הי["״']ד|ע["״']ה|ז["״']ל)\s*$/g, "")
+      .trim()
+      // מחבר ארוך מדי לסרט: עד הפסיק או הנקודה הראשונה
+      .replace(/^(.{14,}?)\s*[,·–].*$/, (t, e) => (t.replace(/[\u0591-\u05C7]/g, "").length > 24 ? e : t));
   function bkCover(v) {
     const box = document.getElementById("bkCover"),
       hero = box && box.parentNode,
-      c = null == v ? null : COVERS[v];
+      bk = null == v ? null : $t[v] || null,
+      ov = null == v ? null : COVERS[v];
     if (!box) return;
-    if (!c) return ((box.innerHTML = ""), void hero.classList.remove("cv-on"));
-    const sub = null != c.s ? c.s : cvParts(v);
+    if (!bk || "birkat" === bk.special || "hidden" === bk.cat) return ((box.innerHTML = ""), void hero.classList.remove("cv-on"));
+    const c = {
+        a: ov && ov.a ? ov.a : cvAuthor(bk.author || bk.by),
+        t: ov && ov.t ? ov.t : o(bk.titleNiqud || bk.title || VOLS[v] || ""),
+        p: ov && null != ov.p ? ov.p : String(bk.pre2 || "").replace(/<[^>]*>/g, ""),
+      },
+      sub = ov && null != ov.s ? ov.s : cvParts(v);
     (hero.classList.add("cv-on"),
       (box.innerHTML =
-        '<div class="cvx"><img src="cover_book.webp" alt=""><svg class="cvx-rs" viewBox="0 0 1220 1760" preserveAspectRatio="none" aria-hidden="true"><path id="cvxArc" d="M 340,450 Q 640,290 940,450" fill="none"/><g class="cvx-arc" fill="#4a2a0e" font-size="56" font-weight="700" stroke="rgba(255,236,170,.45)" stroke-width="1.5" style="paint-order:stroke"></g></svg><div class="cvx-b">בס״ד</div><div class="cvx-p"><span class="cvx-s">ספר</span><span class="cvx-t">' +
-        c.t + "</span>" + (sub ? '<span class="cvx-s2">' + sub + "</span>" : "") + "</div></div>"));
+        '<div class="cvx"><img src="cover_book.webp" alt=""><svg class="cvx-rs" viewBox="0 0 1220 1760" preserveAspectRatio="none" aria-hidden="true"><path id="cvxArc" d="M 340,450 Q 640,290 940,450" fill="none"/><g class="cvx-arc" fill="#4a2a0e" font-size="56" font-weight="700" stroke="rgba(255,236,170,.45)" stroke-width="1.5" style="paint-order:stroke"></g></svg><div class="cvx-b">בס״ד</div><div class="cvx-p">' +
+        (c.p ? '<span class="cvx-s">' + o(c.p) + "</span>" : "") + '<span class="cvx-t">' + c.t + "</span>" + (sub ? '<span class="cvx-s2">' + sub + "</span>" : "") + "</div></div>"));
+    // התאמת גודל שם הספר למסגרת
+    const fit = () => {
+      const P = box.querySelector(".cvx-p"),
+        T = box.querySelector(".cvx-t");
+      if (!P || !T || !P.clientWidth) return;
+      let f = 44;
+      for (T.style.fontSize = f + "px"; f > 16 && (P.scrollHeight > P.clientHeight + 1 || T.scrollWidth > P.clientWidth + 1); ) T.style.fontSize = (f -= 2) + "px";
+    };
     const draw = () => {
       const g = box.querySelector(".cvx-arc"),
         pa = box.querySelector("#cvxArc");
       if (!g || !pa) return;
       g.innerHTML = "";
+      if (!c.a) return;
       const L = pa.getTotalLength(),
         cv = document.createElement("canvas").getContext("2d");
       cv.font = '700 56px "Frank Ruhl Libre", serif';
-      let txt = c.a,
-        fs = 56,
-        ws = [...txt].map((t) => cv.measureText(t).width),
+      // אות עם הניקוד שלה נשארת יחד
+      const cl = c.a.match(/[^֑-ׇ][֑-ׇ]*/g) || [];
+      let fs = 56,
+        ws = cl.map((t) => cv.measureText(t).width),
         T = ws.reduce((t, e) => t + e, 0);
-      T > 0.92 * L && ((fs = Math.floor((56 * 0.92 * L) / T)), (ws = ws.map((t) => (t * fs) / 56)), (T = ws.reduce((t, e) => t + e, 0)), g.setAttribute("font-size", fs));
+      T > 0.92 * L && ((fs = Math.max(30, Math.floor((56 * 0.92 * L) / T))), (ws = ws.map((t) => (t * fs) / 56)), (T = ws.reduce((t, e) => t + e, 0)), g.setAttribute("font-size", fs));
       let d = (L + T) / 2;
-      [...txt].forEach((ch, k) => {
+      cl.forEach((ch, k) => {
         const mid = d - ws[k] / 2;
         if (((d -= ws[k]), " " === ch)) return;
-        const p = pa.getPointAtLength(mid),
-          q = pa.getPointAtLength(Math.min(L, mid + 1)),
+        const p = pa.getPointAtLength(Math.max(0, Math.min(L, mid))),
+          q = pa.getPointAtLength(Math.min(L, Math.max(0, mid) + 1)),
           ang = (180 * Math.atan2(q.y - p.y, q.x - p.x)) / Math.PI,
           t = document.createElementNS("http://www.w3.org/2000/svg", "text");
         (t.setAttribute("x", p.x), t.setAttribute("y", p.y), t.setAttribute("text-anchor", "middle"), t.setAttribute("transform", "rotate(" + ang + " " + p.x + " " + p.y + ")"), (t.textContent = ch), g.appendChild(t));
       });
     };
-    (draw(), document.fonts && document.fonts.ready.then(draw));
+    (draw(), fit(), requestAnimationFrame(fit), document.fonts && document.fonts.ready.then(() => (draw(), fit())));
+    const im = box.querySelector(".cvx img");
+    im && !im.complete && (im.onload = fit);
   }
   function le(t) {
     (null != t && ce(+t) && (t = null), (ee = null == t || VOLS.length < 2 ? null : t), s.set("curv", ee));
@@ -17142,6 +17167,7 @@ function MAIN(t) {
   window.__It = It;
   window.__We = We;
   window.__si = (id) => n.findIndex((x) => x && x.id === id);
+  window.__bkOpen = (v) => bkOpen(v);
   window.__tehNames = () => gd("name");
   window.__secs = (x) => n.map((t) => (x ? t.id + " " + t.g + " " + (t.name || t.short || "") : t.c.length));
   // 📦 כשספר נטען – מנקים את המטמונים שנבנו מהטקסט
