@@ -6668,7 +6668,8 @@ function MAIN(t) {
         const i = m(g(t.t || "")).match(/פרק ([א-ת]+)/),
           a = i ? i[1] : "";
         t.i.forEach((t) => {
-          if (!t.n) return;
+          // 📜 ההפטרה (פרק בלי מספרי פסוקים) נכנסת לסוף היום האחרון – שבת קודש
+          if (!t.n) return void (l && t.id && t.b && t.b.some((x) => "tabs" === x[0]) && (l.hf || (l.hf = [])).push(t.id));
           const i = t.sl || (t.b.find((t) => "sl" === t[0]) || [])[1],
             o = i ? m(g(i)).trim() : "";
           if (!l || (o && "מפטיר" !== o && oi.includes(o))) {
@@ -7411,7 +7412,7 @@ function MAIN(t) {
             pi(s) +
             "</div>",
           f = null;
-        c.ids.forEach((t) => {
+        c.ids.concat(c.hf || []).forEach((t) => {
           const e = y[t];
           e && (e.ci !== f && ((f = e.ci), (r += '<div class="day-chaph">' + e.c.t + "</div>")), (r += ui(e.it)));
         });
