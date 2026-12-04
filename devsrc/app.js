@@ -19141,13 +19141,15 @@ function doGet(e){
       '<button class="siy-tl' + (c.all ? " done" : c.d ? " part" : "") + '" ' + attr + '><span class="siy-tn">' + name + '</span><span class="siy-tf"><span class="siy-bar"><i style="width:' + c.pct + '%"></i></span><span class="siy-tp">' + (c.all ? "✓" : c.pct + "%") + "</span></span></button>"
     );
   }
+  const SIYOP = {}; // אילו כותרות פתוחות בסיומים
   function siyRender() {
     const box = l("#siyBox");
     if (!box) return;
     let h = "";
     const hint = (t) => '<div class="siy-hint">' + t + "</div>";
     if (SIY.lv === 0) {
-      let tot = 0;
+      let tot = 0,
+        finTiles = "";
       const groups = [];
       (BOOK.libTabs || []).forEach((tb) => {
         const vs = VOLS.map((t, i) => i).filter((i) => !ce(i) && "hidden" !== ($t[i] || {}).cat && Re(i) === tb.id && "birkat" !== ($t[i] || {}).special && siySecs(i).length);
@@ -19155,8 +19157,9 @@ function doGet(e){
         let tiles = "",
           done = 0;
         (vs.forEach((v) => {
-          const c = siyCnt(siyIds(siySecs(v)));
-          (c.all && (done++, tot++), (tiles += siyTile('data-sv="' + v + '"', o(siyName(v)), c)));
+          const c = siyCnt(siyIds(siySecs(v))),
+            tl = siyTile('data-sv="' + v + '"', o(siyName(v)), c);
+          (c.all && (done++, tot++, (finTiles += tl)), (tiles += tl));
         }),
           groups.push({ id: tb.id, t: o(tb.t || tb.name || ""), done: done, n: vs.length, tiles: tiles }));
       });
@@ -19165,9 +19168,15 @@ function doGet(e){
       h += '<div class="siy-chips"><button data-stab="all"' + ("all" === cur ? ' class="on"' : "") + ">הכל</button>" + groups.map((t) => '<button data-stab="' + t.id + '"' + (t.id === cur ? ' class="on"' : "") + ">" + t.t + (t.done ? " <small>" + t.done + "</small>" : "") + "</button>").join("") + "</div>";
       h += hint("לחיצה – פותחת את הספר · <b>לחיצה ארוכה – מסמנת שסיימת את כל הספר</b>");
       if (u.tikkun && "all" === cur) h += '<div class="siy-grid siy-one">' + siyTile('data-stk="1"', "תיקון הכללי", siyCnt(siyIds([u.tikkun]))) + "</div>";
+      // סל הסיומים: כל הספרים שסיימתי, ברשימה אחת
+      "all" === cur &&
+        (h +=
+          '<details class="siy-gd siy-fin" data-gd="__fin"' + (SIYOP.__fin ? " open" : "") + '><summary><span class="siy-gt">' + IC("crown") + " הספרים שסיימתי</span><span>" + tot + "</span></summary>" +
+          (finTiles ? '<div class="siy-grid">' + finTiles + "</div>" : '<div class="siy-hint">עוד לא סיימת ספר שלם – כשתסיים, הוא יופיע כאן</div>') +
+          "</details>");
       groups
         .filter((t) => "all" === cur || t.id === cur)
-        .forEach((t) => (h += '<div class="siy-gh2">' + t.t + "<span>" + t.done + " / " + t.n + '</span></div><div class="siy-grid">' + t.tiles + "</div>"));
+        .forEach((t) => (h += '<details class="siy-gd" data-gd="' + t.id + '"' + (SIYOP[t.id] || t.id === cur ? " open" : "") + '><summary><span class="siy-gt">' + t.t + "</span><span>" + t.done + " / " + t.n + '</span></summary><div class="siy-grid">' + t.tiles + "</div></details>"));
     } else if (SIY.lv === 1) {
       const v = SIY.v,
         secs = siySecs(v),
@@ -19203,6 +19212,7 @@ function doGet(e){
       h += '<div class="siy-items">' + ch.i.map((x, k) => '<button class="siy-i' + (tt.read[x.id] ? " done" : "") + '" data-si="' + x.id + '"><span class="siy-ck">' + (tt.read[x.id] ? "✓" : "") + "</span>" + o(String(null != x.n && "" !== x.n ? x.n : k + 1)) + "</button>").join("") + "</div>";
     }
     box.innerHTML = h;
+    a("details[data-gd]", box).forEach((d) => d.addEventListener("toggle", () => (SIYOP[d.dataset.gd] = d.open)));
     const go = (t) => ((SIY = t), siyRender(), window.scrollTo(0, 0));
     a("[data-stab]", box).forEach((b) => (b.onclick = () => ((SIY = { lv: 0, tab: b.dataset.stab }), siyRender())));
     a("[data-sback]", box).forEach(
