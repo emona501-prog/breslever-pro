@@ -1512,6 +1512,162 @@ function MAIN(t) {
     const S = n[si];
     return S && STIMG[S.id] > ci && ci >= 0 ? "img/sm/" + S.id + "_" + ci + ".webp" : "";
   };
+  // 📖 לשונית הסיפורים: רק מעשיות, משלים וחלומות שלמים (data/stories.json) – נפתחים כמעשה בפני עצמו
+  let STY = null,
+    STYP = null;
+  const styRd = () => s.get("styRd", {}) || {};
+  const styKey = (g, i) => g + ":" + i;
+  function styLoadP() {
+    return (
+      STYP ||
+      (STYP = fetch("data/stories.json")
+        .then((r) => r.json())
+        .then((d) => (STY = d))
+        .catch((e) => ((STYP = null), Promise.reject(e))))
+    );
+  }
+  setTimeout(() => styLoadP().catch(() => {}), 6e3);
+  function styCount() {
+    return 43 + (STY ? STY.g.reduce((a, g) => a + g.items.length, 0) : 0);
+  }
+  function styList(t) {
+    if (!STY) {
+      t.innerHTML = '<div class="sty"><div class="sty-h"><b>טוען את הסיפורים…</b></div></div>';
+      styLoadP()
+        .then(() => "stories" === Ge() && t.isConnected && styList(t))
+        .catch(() => (t.innerHTML = '<div class="sty"><div class="sty-h"><b>לא הצלחתי לטעון את הסיפורים</b></div></div>'));
+      return;
+    }
+    const R = styRd(),
+      K = { מעשה: "מעשיות", משל: "משלים", סיפור: "סיפורים", חלום: "חלומות" },
+      grp = [];
+    // י"ג המעשיות והספורים הקצרים – מתוך ספר סיפורי מעשיות עצמו
+    [1, 2].forEach((g) => {
+      const its = ve.filter((x) => x.g === g && (!y || y[x.id]));
+      its.length && grp.push({ id: "b" + g, t: xe[g], book: 1, items: its });
+    });
+    STY.g.forEach((g) => grp.push(g));
+    let c =
+      '<div class="sty"><div class="sty-h"><b>' + IC("scroll") + ' כל הסיפורים, המעשיות והמשלים ' +
+      cr("stories") +
+      "</b><small>" +
+      styCount() +
+      ' מעשיות שלמות מכל הספרים · לחיצה פותחת את המעשה</small></div><input id="styQ" class="sty-q" type="search" placeholder="🔎 חיפוש בשם הסיפור או במקור…" value="' +
+      o(ke.q) +
+      '"><div class="seg sty-k" id="styK">' +
+      [["all", "הכל"]]
+        .concat(Object.keys(K).map((x) => [x, K[x]]))
+        .map((x) => '<button data-k="' + x[0] + '" class="' + (ke.k === x[0] ? "on" : "") + '">' + x[1] + "</button>")
+        .join("") +
+      "</div>";
+    grp.forEach((g) => {
+      c +=
+        '<details class="sty-g' + (g.kun ? " sty-kun" : "") + '" data-g="' + g.id + '"' + (ke.q || (ke.open && ke.open[g.id]) ? " open" : "") + "><summary>" + o(g.t) + ' <span class="sty-c">(' + g.items.length + ")</span></summary>" +
+        (g.sub ? '<div class="sty-sub">' + o(g.sub) + "</div>" : "") +
+        '<div class="sty-l">' +
+        g.items
+          .map((x, i) => {
+            const book = g.book,
+              th = book && y[x.id] ? stImg(y[x.id].si, y[x.id].ci) : "",
+              rd = !book && R[styKey(g.id, i)];
+            return (
+              '<button class="sty-it' + (rd ? " rd" : "") + '" ' + (book ? 'data-id="' + x.id + '"' : 'data-sg="' + g.id + '" data-si="' + i + '"') + ' data-k="' + (x.k || "") + '" data-s="' + o(m((x.t + " " + x.s).toLowerCase())) + '">' +
+              (book && y[x.id] ? lt(y[x.id].si, y[x.id].ci) : "") +
+              '<span class="sty-n">' + (rd ? "✓" : i + 1) + "</span>" +
+              (th ? '<img class="st-th sty-th" src="' + th + '" alt="" loading="lazy">' : "") +
+              '<span class="sty-b"><b>' + o(x.t) + "</b><small>📖 " + o(x.s) + "</small></span>" +
+              (x.k ? '<span class="sty-kb">' + (STY_IC[x.k] ? IC(STY_IC[x.k]) : "") + " " + x.k + "</span>" : "") +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div></details>";
+    });
+    c += '<div class="sty-none" id="styNone" style="display:none">לא נמצאו סיפורים</div></div>';
+    t.innerHTML = c;
+    const flt = () => {
+      const e = m(ke.q || "").trim().toLowerCase();
+      let n = 0;
+      a(".sty-g", t).forEach((g) => {
+        let k = 0;
+        a(".sty-it", g).forEach((b) => {
+          const v = ("all" === ke.k || b.dataset.k === ke.k) && (!e || b.dataset.s.includes(e));
+          ((b.style.display = v ? "" : "none"), v && k++);
+        });
+        ((g.style.display = k ? "" : "none"), (g.querySelector(".sty-c").textContent = "(" + k + ")"), e && k && (g.open = !0), (n += k));
+      });
+      l("#styNone", t).style.display = n ? "none" : "";
+    };
+    l("#styQ", t).oninput = (e) => ((ke.q = e.target.value), flt());
+    a("#styK button", t).forEach((b) => (b.onclick = () => ((ke.k = b.dataset.k), a("#styK button", t).forEach((x) => x.classList.toggle("on", x === b)), flt())));
+    a(".sty-g", t).forEach((d) => d.addEventListener("toggle", () => ((ke.open = ke.open || {}), (ke.open[d.dataset.g] = d.open))));
+    a(".sty-it", t).forEach((b) => (b.onclick = () => (b.dataset.id ? Ye(b.dataset.id) : styOpen(b.dataset.sg, +b.dataset.si))));
+    flt();
+  }
+  const STY_IC = { מעשה: "scroll", משל: "key", סיפור: "candle", חלום: "moon" };
+  function styGrp(gid) {
+    return STY && STY.g.find((g) => g.id === gid);
+  }
+  function styClose(pop) {
+    const V = l("#styV");
+    if (!V) return !1;
+    (V.remove(), document.body.classList.remove("styv-open"));
+    if (!pop)
+      try {
+        history.state && history.state.sty && history.back();
+      } catch (t) {}
+    // מעדכנים את הסימון ברשימה בלי לרנדר מחדש (נשארים באותו מקום)
+    a(".sty-it[data-sg]").forEach((b) => {
+      const r = styRd()[styKey(b.dataset.sg, b.dataset.si)];
+      (b.classList.toggle("rd", !!r), (l(".sty-n", b).textContent = r ? "✓" : +b.dataset.si + 1));
+    });
+    return !0;
+  }
+  window.__styClose = styClose;
+  async function styBody(g, x) {
+    if (x.b) return x.b.map(Xe).join("");
+    // קונטרס: הפרק נטען מהספר עצמו
+    const [v, sid, ci] = x.r;
+    await LZ.ensure([v]);
+    const S = n.find((q) => q.id === sid),
+      C = S && S.c[ci];
+    if (!C) return "<p>לא נמצא</p>";
+    return (C.i || []).map((it) => (it.b || []).filter((b) => ["p", "h", "H", "f", "ins"].includes(b[0])).map(Xe).join("")).join("");
+  }
+  async function styOpen(gid, i) {
+    const g = styGrp(gid),
+      x = g && g.items[i];
+    if (!x) return;
+    let V = l("#styV");
+    if (!V) {
+      V = document.createElement("div");
+      V.id = "styV";
+      document.body.appendChild(V);
+      document.body.classList.add("styv-open");
+      try {
+        history.pushState({ sty: 1, v: Bt.v, p: Bt.p }, "");
+      } catch (t) {}
+    }
+    const rd = !!styRd()[styKey(gid, i)],
+      N = g.items.length;
+    V.innerHTML =
+      '<div class="styv-top"><button class="styv-x" aria-label="חזרה לרשימה">→</button><span class="styv-g">' + o(g.t) + '</span><span class="styv-n">' + (i + 1) + "/" + N + "</span></div>" +
+      '<div class="styv-sc"><div class="styv-in"><div class="styv-src">📖 ' + o(x.s) + "</div><h2>" + o(x.t) + '</h2><div class="styv-orn">❖</div><div class="txt styv-txt"><p class="styv-ld">טוען…</p></div>' +
+      '<label class="styv-rd"><input type="checkbox"' + (rd ? " checked" : "") + "> קראתי את המעשה</label>" +
+      '<div class="styv-nav">' + (i > 0 ? '<button data-sn="' + (i - 1) + '">→ הקודם</button>' : "<span></span>") + (i < N - 1 ? '<button data-sn="' + (i + 1) + '">הבא ←</button>' : "<span></span>") + "</div></div></div>";
+    l(".styv-x", V).onclick = () => styClose();
+    a("[data-sn]", V).forEach((b) => (b.onclick = () => styOpen(gid, +b.dataset.sn)));
+    l(".styv-rd input", V).onchange = (e) => {
+      const R = styRd();
+      (e.target.checked ? (R[styKey(gid, i)] = Date.now()) : delete R[styKey(gid, i)], s.set("styRd", R));
+    };
+    l(".styv-sc", V).scrollTop = 0;
+    try {
+      l(".styv-txt", V).innerHTML = await styBody(g, x);
+    } catch (e) {
+      l(".styv-txt", V).innerHTML = "<p>לא הצלחתי לטעון – בדקו את החיבור</p>";
+    }
+  }
   function lt(t, e) {
     if (!et() || (n[t] && shortPr(+String(n[t].g || "").slice(1)))) return "";
     const i = ct(t, e);
@@ -2037,6 +2193,7 @@ function MAIN(t) {
   let Rt = 0;
   window.addEventListener("popstate", (t) => {
     if (Rt) return void Rt--;
+    if (l("#styV")) return void styClose(1);
     if (Gt) return void Wt(!0);
     if (!l("#printPreview").classList.contains("hidden")) return (l("#printPreview").classList.add("hidden"), void ($a = !1));
     const e = t.state || { v: "home", p: {}, root: !0 };
@@ -2657,97 +2814,7 @@ function MAIN(t) {
         c && "stories" === Ge())
       )
         try {
-          !(function (t) {
-            const e = ve.filter((t) => !y || y[t.id]),
-              i = {};
-            e.forEach((t) => {
-              (i[t.g] = i[t.g] || []).push(t);
-            });
-            let c =
-              '<div class="sty"><div class="sty-h"><b>📜 כל הסיפורים, המעשיות והמשלים ' +
-              cr("stories") +
-              "</b><small>" +
-              e.length +
-              ' סיפורים מכל הספרים · לחיצה פותחת את הסיפור במקורו</small></div><input id="styQ" class="sty-q" type="search" placeholder="🔎 חיפוש בשם הסיפור או במקור…" value="' +
-              o(ke.q) +
-              '"><div class="seg sty-k" id="styK">' +
-              [["all", "הכל"]]
-                .concat(Object.keys(Ce).map((t) => [t, Ce[t] + " " + { מעשה: "מעשיות", משל: "משלים", סיפור: "סיפורים", חלום: "חלומות" }[t]]))
-                .map((t) => '<button data-k="' + t[0] + '" class="' + (ke.k === t[0] ? "on" : "") + '">' + t[1] + "</button>")
-                .join("") +
-              "</div>";
-            (Object.keys(xe).forEach((t) => {
-              const e = i[t] || [];
-              e.length &&
-                (c +=
-                  '<details class="sty-g" data-g="' +
-                  t +
-                  '"' +
-                  (ke.q || (ke.open && ke.open[t]) ? " open" : "") +
-                  "><summary>" +
-                  xe[t] +
-                  ' <span class="sty-c">(' +
-                  e.length +
-                  ')</span></summary><div class="sty-l">' +
-                  e
-                    .map(
-                      (t, e) =>
-                        '<button class="sty-it" data-id="' +
-                        t.id +
-                        '" data-k="' +
-                        t.k +
-                        '" data-s="' +
-                        o((t.t + " " + t.s).toLowerCase()) +
-                        '">' +
-                        (y[t.id] ? lt(y[t.id].si, y[t.id].ci) : "") +
-                        '<span class="sty-n">' +
-                        (e + 1) +
-                        "</span>" +
-                        (y[t.id] && stImg(y[t.id].si, y[t.id].ci) ? '<img class="st-th sty-th" src="' + stImg(y[t.id].si, y[t.id].ci) + '" alt="" loading="lazy">' : "") +
-                        '<span class="sty-b"><b>' +
-                        o(t.t) +
-                        "</b><small>📖 " +
-                        o(t.s) +
-                        '</small></span><span class="sty-kb">' +
-                        Ce[t.k] +
-                        " " +
-                        t.k +
-                        "</span></button>",
-                    )
-                    .join("") +
-                  "</div></details>");
-            }),
-              (c += '<div class="sty-none" id="styNone" style="display:none">לא נמצאו סיפורים</div></div>'),
-              (t.innerHTML = c));
-            const s = () => {
-              const e = m(ke.q || "").trim();
-              let i = 0;
-              (a(".sty-g", t).forEach((t) => {
-                let c = 0;
-                (a(".sty-it", t).forEach((t) => {
-                  const i = ("all" === ke.k || t.dataset.k === ke.k) && (!e || t.dataset.s.includes(e));
-                  ((t.style.display = i ? "" : "none"), i && c++);
-                }),
-                  (t.style.display = c ? "" : "none"),
-                  (t.querySelector(".sty-c").textContent = "(" + c + ")"),
-                  e && c && (t.open = !0),
-                  (i += c));
-              }),
-                (l("#styNone", t).style.display = i ? "none" : ""));
-            };
-            ((l("#styQ", t).oninput = (t) => {
-              ((ke.q = t.target.value), s());
-            }),
-              a("#styK button", t).forEach(
-                (e) =>
-                  (e.onclick = () => {
-                    ((ke.k = e.dataset.k), a("#styK button", t).forEach((t) => t.classList.toggle("on", t === e)), s());
-                  }),
-              ),
-              a(".sty-g", t).forEach((d) => d.addEventListener("toggle", () => ((ke.open = ke.open || {}), (ke.open[d.dataset.g] = d.open)))),
-              a(".sty-it", t).forEach((t) => (t.onclick = () => Ye(t.dataset.id))),
-              s());
-          })(i);
+          styList(i);
         } catch (t) {
           console.error(t);
         }
@@ -5926,14 +5993,14 @@ function MAIN(t) {
             ("stories" === t.id ? " lt-st" : "") +
             ("room" === t.id ? " lt-room" : "") +
             '">' +
-            o(t.t) +
+            ("stories" === t.id || "room" === t.id ? emIC(o(t.t)) : o(t.t)) +
             "<small>" +
             ("room" === t.id
               ? Le().length
                 ? Le().length + " פריטים"
                 : "ריק – הוסיפו"
               : "stories" === t.id
-                ? ve.length + " סיפורים"
+                ? styCount() + " מעשיות"
                 : 1 === e
                   ? "ספר אחד"
                   : e
@@ -6027,7 +6094,7 @@ function MAIN(t) {
   function shareTab(id) {
     const t = we.find((t) => t.id === id);
     if (!t) return;
-    const c = "room" === id ? 0 : "stories" === id ? ve.length : VOLS.filter((t, e) => Re(e) === id).length,
+    const c = "room" === id ? 0 : "stories" === id ? styCount() : VOLS.filter((t, e) => Re(e) === id).length,
       u = "room" === id || "mybooks" === id ? "" : dt("tab=" + encodeURIComponent(id));
     if (!u) return void st("אי אפשר לשתף את הלשונית הזאת");
     At("📚 *" + m(t.t).trim() + "*" + (c ? " · " + ("stories" === id ? c + " סיפורים" : 1 === c ? "ספר אחד" : c + " ספרים") : "") + "\nבאפליקציית ספרי רבנו – ברסלב PRO" + xt(u), m(t.t));
@@ -32663,10 +32730,10 @@ function doGet(e){
                     ["🎲", "פתיחה אקראית", 'פותח קטע אקראי מהספרים – "פתיחת ספר".'],
                     ["🖼️", "רקע לדף הזה", "רקע מיוחד רק לדף הנוכחי – נשמר לפעם הבאה."],
                     ["⏰", "קבע תזכורת לדף הזה", "תזכורת שתפתח בדיוק את הדף הזה – פעם אחת, כל יום או בימים שתבחרו."],
-                    ["📲", "קיצור דרך במסך הבית", "אייקון במסך הבית של הטלפון שפותח ישר את הדף הזה – ספר, פרק, תפילה, ברכת המזון, תיקון חצות…"],
+                    [IC("phhome"), "קיצור דרך במסך הבית", "אייקון במסך הבית של הטלפון שפותח ישר את הדף הזה – ספר, פרק, תפילה, ברכת המזון, תיקון חצות…"],
                     ["🚪", "הוסף לחדר הפרטי", "מוסיף את הספר, החלק או הפרק שבו אתם נמצאים לחדר הפרטי – בלשונית הראשונה בספרייה."],
                     ["📱", "ווידג'ט למסך הבית", "הסבר על הווידג'ט והוספה שלו למסך הבית בלחיצה (באפליקציה)."],
-                    ["📲", "בדיקת עדכון גרסה", "בודק אם יצאה גרסה חדשה של האפליקציה, ואם כן – מציע להוריד ולהתקין."],
+                    [IC("upd"), "בדיקת עדכון גרסה", "בודק אם יצאה גרסה חדשה של האפליקציה, ואם כן – מציע להוריד ולהתקין."],
                     ["⚙️", "הגדרות", 'כל ההגדרות של האפליקציה. ליד כל כרטיס יש "ⓘ הסבר".'],
                     ["💬", "צור קשר", "שליחת הודעה בוואטסאפ – הערות, בקשות ותיקונים."],
                   ]
