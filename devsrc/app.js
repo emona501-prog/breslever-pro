@@ -27426,8 +27426,8 @@ function doGet(e){
   // ===== 📖 פסוק בתנ"ך ← המקומות בליקוטי מוהר"ן שמבארים אותו (מתוך "תנ"ך ליקוטי מוהר"ן") =====
   const TLM = { t: 0 },
     TLS = [
-      { k: "lm", f: "tlm.aa37ec9c19.json", n: "ליקוטי מוהר״ן", who: "רבנו מבאר", d: null, p: null },
-      { k: "lh", f: "tlh.a88855a075.json", n: "ליקוטי הלכות", who: "מוהרנ״ת מבאר", d: null, p: null },
+      { k: "lm", f: "tlm.31bc17fc72.json", n: "ליקוטי מוהר״ן", who: "רבנו מבאר", d: null, p: null },
+      { k: "lh", f: "tlh.7cc0f576d2.json", n: "ליקוטי הלכות", who: "מוהרנ״ת מבאר", d: null, p: null },
     ];
   function tlmLoad(S) {
     return S.d
@@ -27494,16 +27494,62 @@ function doGet(e){
       });
     });
   }
-  function tlmGo(id) {
-    const v = +String(id).split("g")[0].slice(1);
-    if (y[id]) return Ye(id);
-    (st("📖 פותח את המקור…", 2e3), LZ.ensure([v]).then(() => (y[id] ? Ye(id) : st("לא מצאתי את המקור"))).catch(() => st("לא הצלחתי לטעון – נסו שוב")));
+  // פותחים את המקור בדיוק במקום שבו מובא הפסוק: גוללים אל המילים ומדגישים אותן לרגע
+  function tlmHL(id, sn, tries) {
+    const el = document.getElementById(Ke(id));
+    if (!el) return void ((tries || 0) < 12 && setTimeout(() => tlmHL(id, sn, (tries || 0) + 1), 200));
+    const N = (t) => String(t || "").replace(/[\u0591-\u05C7]/g, "").replace(/[^\u05D0-\u05EA]/g, "");
+    const ch = String(sn || "")
+      .replace(/[\u0591-\u05C7]/g, "")
+      .split(/וכו'?|וגו'?|[,.;:()\[\]]/)
+      .map(N)
+      .filter((x) => x.length >= 5)
+      .sort((x, y) => y.length - x.length);
+    if (!ch.length) return;
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
+      map = [];
+    let txt = "";
+    for (let n; (n = tw.nextNode()); ) {
+      if (n.parentElement && n.parentElement.closest(".tlm-b,.rd-ck,button")) continue;
+      const v = n.nodeValue;
+      for (let k = 0; k < v.length; k++) /[\u05D0-\u05EA]/.test(v[k]) && ((txt += v[k]), map.push([n, k]));
+    }
+    let at = -1,
+      len = 0;
+    for (const c of ch) if ((at = txt.indexOf(c)) >= 0) {
+      len = c.length;
+      break;
+    }
+    if (at < 0) return;
+    try {
+      const r = document.createRange(),
+        A = map[at],
+        Z = map[at + len - 1];
+      (r.setStart(A[0], A[1]), r.setEnd(Z[0], Z[1] + 1));
+      const R = r.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, R.top + window.scrollY - 0.35 * window.innerHeight), behavior: "smooth" });
+      if (window.CSS && CSS.highlights && window.Highlight) {
+        (CSS.highlights.set("tlmhl", new Highlight(r)), setTimeout(() => CSS.highlights.delete("tlmhl"), 4500));
+      }
+      // אם הקורא בנה את הפסקה מחדש – מסמנים שוב
+      (tries || 0) < 20 && setTimeout(() => A[0].isConnected || tlmHL(id, sn, (tries || 0) + 4), 500);
+    } catch (t) {}
+  }
+  function tlmGo(id, sn) {
+    const v = +String(id).split("g")[0].slice(1),
+      go = () => {
+        const i = y[id];
+        if (!i) return st("לא מצאתי את המקור");
+        (We(i.si, i.ci, id), sn && setTimeout(() => tlmHL(id, sn), 450));
+      };
+    if (y[id]) return go();
+    (st("📖 פותח את המקור…", 2e3), LZ.ensure([v]).then(go).catch(() => st("לא הצלחתי לטעון – נסו שוב")));
   }
   function tlmOpen(k, sk) {
     const S = TLS.find((t) => t.k === sk) || TLS[0],
       r = (S.d && S.d.p[k]) || [];
     if (!r.length) return;
-    if (1 === r.length) return tlmGo(r[0][0]);
+    if (1 === r.length) return tlmGo(r[0][0], r[0][2]);
     const [bk, ch, vs] = k.split("|"),
       w = Ut(
         '<h3>✦ ' + o(bk) + " " + o(myHebNum(+ch)) + ", " + o(myHebNum(+vs)) + '</h3><div class="sh-sub">' + S.who + " את הפסוק הזה ב־" + r.length + " מקומות ב" + S.n + ". בחרו לאן ללכת:</div>" +
@@ -27511,7 +27557,7 @@ function doGet(e){
           r.map((x, i) => '<button class="tlm-o" data-i="' + i + '"><b>' + o(S.d.l[x[1]] || "") + "</b>" + (x[2] ? "<small>״" + o(x[2]) + "״</small>" : "") + "</button>").join("") +
           "</div>",
       );
-    a(".tlm-o", w).forEach((b) => (b.onclick = () => (Wt(), setTimeout(() => tlmGo(r[+b.dataset.i][0]), 150))));
+    a(".tlm-o", w).forEach((b) => (b.onclick = () => (Wt(), setTimeout(() => tlmGo(r[+b.dataset.i][0], r[+b.dataset.i][2]), 150))));
   }
   document.addEventListener(
     "click",
