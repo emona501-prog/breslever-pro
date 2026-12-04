@@ -15203,6 +15203,65 @@ function MAIN(t) {
     return n ? m[1] + IC(n) + m[3] + h.slice(m[0].length) : h;
   }
   window.__emIC = emIC;
+  // 🎨 החלפה אוטומטית של אימוג'י מקלדת בממשק בסמלי תלת-ממד (לא בטקסט הספרים ולא בשדות קלט)
+  const EMI = {
+    "🔖": "bookmark", "🚪": "door", "❔": "question", "❓": "question", "📝": "notes", "📒": "notes", "📚": "books", "🎯": "target",
+    "🔊": "speaker", "🔍": "search", "🔎": "search", "🔔": "bell", "🗓": "calendar", "📅": "calendar", "📆": "calendar", "🎵": "note", "🎶": "note", "⏱": "hourglass", "⏳": "hourglass", "⌛": "hourglass",
+    "⚙": "gear", "💡": "bulb", "📱": "phone", "🖼": "frame", "🔐": "key", "🔑": "key", "📣": "speaker", "📢": "speaker", "⚖": "scales", "💬": "bubble", "✏": "quill", "✍": "quill", "🖋": "quill",
+    "📜": "scroll", "📖": "book", "📕": "book", "📗": "book", "📘": "book", "🕯": "candle", "🧭": "compass", "🖨": "printer", "💝": "gift", "🎁": "gift", "⏰": "alarm", "🕰": "clock",
+    "🌙": "moon", "🏠": "house", "🏡": "house", "🌅": "sunrise", "🌾": "wheat", "👑": "crown", "🎲": "dice", "📌": "pin", "📍": "pin", "🍞": "challah", "🍷": "kiddush", "🪔": "candle", "📯": "shofar", "🌈": "rainbow", "💍": "ring", "🕊": "dove", "🎼": "note", "🔒": "key", "⚡": "thunder", "🙏": "kiddush",
+    "🛠": "gear", "🔧": "gear", "📲": "phone", "🚗": "car", "🚙": "car", "🏎": "car", "📄": "notes", "📃": "notes", "📋": "notes", "🕎": "@chan_ic.webp", "💎": "@gem.webp", "🔕": "bell", "🤫": "bell",
+  };
+  const EMI_RE = new RegExp("(" + Object.keys(EMI).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")️?", "gu");
+  const EMI_SKIP = "SCRIPT,STYLE,TEXTAREA,INPUT,SELECT,OPTION,CODE,PRE";
+  function emiSweep(root) {
+    if (!root || s.get("emiOff", !1)) return;
+    try {
+      const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) =>
+          1 === n.nodeType
+            ? EMI_SKIP.includes(n.tagName) || n.isContentEditable || (n.classList && (n.classList.contains("txt") || n.classList.contains("no-emi") || n.classList.contains("emi")))
+              ? NodeFilter.FILTER_REJECT
+              : NodeFilter.FILTER_SKIP
+            : NodeFilter.FILTER_ACCEPT,
+      });
+      const L = [];
+      for (let n; (n = tw.nextNode()); ) (EMI_RE.lastIndex = 0), EMI_RE.test(n.nodeValue) && L.push(n);
+      L.forEach((n) => {
+        const f = document.createDocumentFragment(),
+          t = n.nodeValue;
+        let i = 0;
+        (EMI_RE.lastIndex = 0,
+          t.replace(EMI_RE, (m, k, off) => {
+            off > i && f.appendChild(document.createTextNode(t.slice(i, off)));
+            const im = document.createElement("img");
+            const v = EMI[k];
+            ((im.className = "ic3 emi" + ("🔕" === k || "🤫" === k ? " off" : "")), (im.src = "@" === v[0] ? v.slice(1) : "ic/" + v + ".webp"), (im.alt = ""), (im.dataset.ic = v.replace(/^@|\.webp$/g, "")), f.appendChild(im), (i = off + m.length));
+            return m;
+          }),
+          i < t.length && f.appendChild(document.createTextNode(t.slice(i))),
+          n.parentNode && n.parentNode.replaceChild(f, n));
+      });
+    } catch (t) {}
+  }
+  {
+    let Q = new Set(),
+      T = 0;
+    const run = () => {
+      T = 0;
+      const L = [...Q];
+      (Q.clear(), L.forEach((r) => r.isConnected && emiSweep(r)));
+    };
+    try {
+      new MutationObserver((ms) => {
+        for (const m of ms)
+          if ("characterData" === m.type) m.target.parentNode && Q.add(m.target.parentNode);
+          else for (const n of m.addedNodes) Q.add(1 === n.nodeType ? n : n.parentNode);
+        Q.size && !T && (T = requestAnimationFrame(run));
+      }).observe(document.body, { childList: !0, subtree: !0, characterData: !0 });
+      setTimeout(() => emiSweep(document.body), 0);
+    } catch (t) {}
+  }
   // לשוניות "האזור שלי"
   setTimeout(() => a("#mTabs .pill").forEach((t) => (t.innerHTML = emIC(t.innerHTML))), 0);
   document.addEventListener(
