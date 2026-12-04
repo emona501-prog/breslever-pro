@@ -1507,10 +1507,11 @@ function MAIN(t) {
     return null != v && !isNaN(v) && "misc" === ($t[v] || {}).cat;
   }
   // ציורים לסיפורים: מספר הציורים לכל חלק (img/sm/<id>_<ci>.webp)
-  const STIMG = { v2g3: 30 };
+  const STIMG = { v2g3: 30, v2g1: 13 }; // מספר, או רשימת הפרקים שיש להם ציור
   const stImg = (si, ci) => {
-    const S = n[si];
-    return S && STIMG[S.id] > ci && ci >= 0 ? "img/sm/" + S.id + "_" + ci + ".webp" : "";
+    const S = n[si],
+      c = S && STIMG[S.id];
+    return c && ci >= 0 && (Array.isArray(c) ? c.includes(ci) : c > ci) ? "img/sm/" + S.id + "_" + ci + ".webp" : "";
   };
   // 📖 לשונית הסיפורים: רק מעשיות, משלים וחלומות שלמים (data/stories.json) – נפתחים כמעשה בפני עצמו
   let STY = null,
