@@ -22782,6 +22782,119 @@ function doGet(e){
     }
     return { n: "", off: e };
   }
+  // 📜 שבתות מיוחדות: איזו הפטרה (ומפטיר) קוראים השבת בבית הכנסת – לפי הלוח העברי (מנהג ארץ ישראל)
+  const HFSP_F = "hafsp.52d656ca7b.json",
+    HFSP = { d: null, p: null },
+    HFSP_T = { chan1: "רני ושמחי", chan2: "ויעש חירום", rch: "השמים כסאי", mch: "מחר חודש", shk: "פרשת שקלים", zch: "פרשת זכור", para: "ויהי דבר ה׳ אלי", hch: "פרשת החודש", hgd: "וערבה", shv: "שובה ישראל", pur1: "דברי ירמיהו", pur2: "שמעו", chz: "חזון ישעיהו", cmP: "היתה עלי יד ה׳", cmS: "והיה ביום ההוא" };
+  function hfspLoad() {
+    return HFSP.d
+      ? Promise.resolve(HFSP.d)
+      : HFSP.p ||
+          (HFSP.p = fetch("data/" + HFSP_F)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => ((HFSP.d = d), d))
+            .catch(() => ((HFSP.p = null), null)));
+  }
+  function spShab(off) {
+    try {
+      const h = xs(off);
+      if (!h || 6 !== Cs(off)) return null;
+      const isAdar = (x) => x && ("Adar" === x.mon || "Adar II" === x.mon),
+        ahead = (a, b, f) => {
+          for (let d = a; d <= b; d++) if (f(xs(off + d))) return d;
+          return -1;
+        },
+        rch = 30 === h.day || (1 === h.day && "Tishri" !== h.mon),
+        rchN = (x) => 30 === x.day || (1 === x.day && "Tishri" !== x.mon),
+        mch = 29 === h.day && rchN(xs(off + 1) || {}),
+        addR = rch ? "שבת ראש חודש – יש מוסיפים את הפסוק הראשון והאחרון של הפטרת \"השמים כסאי\"" : "";
+      if (ws(h)) return null; // יום טוב – קריאת החג
+      if (Ls(h)) return "Nisan" === h.mon ? { n: "שבת חול המועד פסח", k: "cmP" } : { n: "שבת חול המועד סוכות", k: "cmS" };
+      let ck = -1;
+      for (let k = 0; k < 8; k++) {
+        const x = xs(off - k);
+        if (x && "Kislev" === x.mon && 25 === x.day) {
+          ck = k;
+          break;
+        }
+      }
+      if (ck >= 0) return { n: "שבת חנוכה" + (rch ? " וראש חודש" : ""), k: 7 === ck ? "chan2" : "chan1", mf: "מפטיר בפרשת הנשיאים (במדבר ז) – נשיא היום ה" + "ראשון,שני,שלישי,רביעי,חמישי,שישי,שביעי,שמיני".split(",")[ck] + " של חנוכה", note: addR };
+      if (ahead(0, 6, (x) => isAdar(x) && 1 === x.day) >= 0) return { n: "שבת פרשת שקלים" + (rch ? " וראש חודש" : ""), k: "shk", mf: "מפטיר: פרשת שקלים (שמות ל, יא–טז)", note: addR };
+      if (ahead(1, 6, (x) => isAdar(x) && 14 === x.day) >= 0) return { n: "שבת זכור", k: "zch", mf: "מפטיר: פרשת זכור (דברים כה, יז–יט)" };
+      if (ahead(0, 6, (x) => x && "Nisan" === x.mon && 1 === x.day) >= 0) return { n: "שבת פרשת החודש" + (rch ? " וראש חודש" : ""), k: "hch", mf: "מפטיר: פרשת החודש (שמות יב, א–כ)", note: addR };
+      if (ahead(7, 13, (x) => x && "Nisan" === x.mon && 1 === x.day) >= 0) return { n: "שבת פרה", k: "para", mf: "מפטיר: פרשת פרה (במדבר יט, א–כב)" };
+      const av9 = ahead(0, 20, (x) => x && "Av" === x.mon && 9 === x.day);
+      if (av9 >= 0 && av9 <= 6) return { n: "שבת חזון", k: "chz", note: rch ? "שבת ראש חודש אב" : "" };
+      if (av9 >= 7 && av9 <= 13) return { n: "שבת שניה מתלתא דפורענותא", k: "pur2", note: rch ? "שבת ראש חודש אב – יש מוסיפים את הפסוק הראשון והאחרון של הפטרת \"השמים כסאי\"" : "" };
+      if (av9 >= 14 && av9 <= 20) return { n: "שבת ראשונה מתלתא דפורענותא", k: "pur1" };
+      // שבע דנחמתא – ההפטרה הרגילה של הפרשה
+      if (("Av" === h.mon && h.day > 9) || "Elul" === h.mon) {
+        const nm = "Av" === h.mon && h.day <= 16 ? "שבת נחמו" : "";
+        return nm || rch || mch ? { n: nm || (rch ? "שבת ראש חודש אלול" : "שבת מחר חודש"), k: null, note: rch || mch ? "קוראים את הפטרת הנחמה של הפרשה" + (rch ? ", ויש מוסיפים את הפסוק הראשון והאחרון של \"השמים כסאי\"" : "") : "" } : null;
+      }
+      if ("Tishri" === h.mon && h.day >= 3 && h.day <= 9) return { n: "שבת שובה", k: "shv" };
+      if (ahead(1, 7, (x) => x && "Nisan" === x.mon && 15 === x.day) >= 0) return { n: "שבת הגדול", k: "hgd", note: "כך נוהגים ברוב הקהילות" };
+      if (rch) return { n: "שבת ראש חודש", k: "rch", mf: "מפטיר: וּבְרָאשֵׁי חָדְשֵׁיכֶם (במדבר כח, ט–טו)" };
+      if (mch) return { n: "שבת מחר חודש", k: "mch" };
+    } catch (t) {}
+    return null;
+  }
+  window.__spShab = (o) => [spShab(o), Ts(o).n, xs(o)];
+  // שורה קצרה ללוח: "שבת חנוכה · הפטרה: רני ושמחי"
+  function spLine(off) {
+    const x = spShab(off);
+    return x ? x.n + (x.k ? " · הפטרה: " + HFSP_T[x.k] : "") : "";
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-spoff]");
+    b && (e.preventDefault(), spOpen(+b.dataset.spoff));
+  });
+  // בקורא: מעל ההפטרה של פרשת השבוע – הודעה כשהשבת הקרובה מיוחדת
+  function spMark() {
+    const R = l("#readerView");
+    if (!R) return;
+    R.querySelectorAll(".hf-tabs:not([data-sp])").forEach((w) => {
+      w.dataset.sp = "1";
+      try {
+        const it = w.closest("[data-id]"),
+          e = it && y[it.dataset.id];
+        if (!e) return;
+        const pn = m(g(n[e.si].short || "")).replace(/^פרשת\s*/, "").trim(),
+          T = Ts(0),
+          tn = (T.n || "").replace(/^פרשת\s*/, "").split(" – ").map((t) => t.trim());
+        if (!pn || !tn.includes(pn) || tn[tn.length - 1] !== pn) return;
+        const x = spShab(T.off);
+        if (!x || !x.k) return;
+        w.insertAdjacentHTML("beforebegin", '<button type="button" class="hf-spn" data-spoff="' + T.off + '"><b>📜 השבת ' + o(x.n) + "</b><span>בבית הכנסת מפטירים: " + o(HFSP_T[x.k]) + (x.mf ? " · " + o(x.mf) : "") + "</span><small>לחצו לקריאת ההפטרה ›</small></button>");
+      } catch (t) {}
+    });
+  }
+  setTimeout(() => {
+    const R = l("#readerView");
+    R && new MutationObserver(() => (clearTimeout(spMark.t), (spMark.t = setTimeout(spMark, 250)))).observe(R, { childList: !0, subtree: !0 });
+  }, 0);
+  function spOpen(off) {
+    const x = spShab(off);
+    if (!x) return;
+    hfspLoad().then((D) => {
+      const H = x.k && D && D[x.k];
+      const pref = s.get("hafNus", ""),
+        T = H ? H.tabs : [],
+        j0 = Math.max(0, T.findIndex((t) => t[0] === pref));
+      const w = Ut(
+        "<h3>📜 " + o(x.n) + "</h3>" +
+          '<div class="sh-sub">' + (H ? "הפטרה: <b>" + o(HFSP_T[x.k]) + "</b> (" + o(H.r) + ")" : "") + (x.mf ? "<br>" + o(x.mf) : "") + (x.note ? "<br>" + o(x.note) : "") + "</div>" +
+          (H
+            ? '<div class="hf-tabs">' +
+              (T.length > 1 ? '<div class="hf-bar">' + T.map((t, j) => '<button type="button" class="hf-tb' + (j === j0 ? " on" : "") + '" data-hft="' + j + '">' + o(t[0]) + "</button>").join("") + "</div>" : "") +
+              T.map((t, j) => '<div class="hf-pn"' + (j === j0 ? "" : " hidden") + ">" + (O.niqud ? t[1] : m(t[1])) + "</div>").join("") +
+              "</div>"
+            : !x.k
+              ? '<div class="sh-sub">ההפטרה היא הפטרת הפרשה הרגילה.</div>'
+              : "<div class=\"sh-sub\">לא הצלחתי לטעון את ההפטרה – נסו שוב.</div>"),
+      );
+          });
+  }
   const As = {
     alos: "תחילת האור במזרח; מכאן אפשר לקיים מצוות היום בדיעבד",
     mishyakir: "הזמן המוקדם להנחת טלית ותפילין",
@@ -23122,7 +23235,10 @@ function doGet(e){
                       return {
                         title: "שבת שלום" + (i.n ? " · " + i.n : ""),
                         date: "ערב שבת · " + js(e).replace(/^יום [^·]+· /, ""),
-                        rows: c,
+                        rows: (function () {
+                          const x = spShab(e + 1);
+                          return x ? c.concat([{ t: "**" + x.n + "**", sub: x.k ? "הפטרה: " + HFSP_T[x.k] : "", ic: "📜" }]) : c;
+                        })(),
                         foot: "שַׁבָּת שָׁלוֹם וּמְבֹרָךְ!",
                         link: dt("zm=" + Ns(e)),
                       };
@@ -24130,6 +24246,7 @@ function doGet(e){
       (b.n || g.length
         ? '<div class="zm-par">' +
           (b.n ? "📖 " + (b.off === ds.off ? "השבת: " : "השבת הקרובה: ") + "<b>" + b.n + "</b>" : "") +
+          (spLine(b.off) ? '<button type="button" class="zm-sp" data-spoff="' + b.off + '">📜 ' + o(spLine(b.off)) + " ›</button>" : "") +
           (g.length ? "<div>✨ " + g.join(" · ") + "</div>" : "") +
           "</div>"
         : "") +
