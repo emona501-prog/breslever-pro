@@ -22158,6 +22158,11 @@ function doGet(e){
       rt: "72 דקות אחרי השקיעה",
       alos: "72 דקות לפני הזריחה",
     },
+    ZLU = [
+      ["", "לוח האפליקציה"],
+      ["ohc", "לוח אור החיים"],
+      ["ysh", "לוח אתר ישיבה"],
+    ],
     rs = [
       ["reg", "רגיל (כמו בלוחות)"],
       ["strict", "לחומרא בכל זמן"],
@@ -22228,6 +22233,15 @@ function doGet(e){
     ) {
       const t = (i.el || 0) > 0 ? (180 * Math.acos(6371e3 / (6371e3 + (i.el || 0)))) / Math.PI : 0;
       ((n.tzeitShabat = ls.evt(c.y, c.m, c.d, i.lat, i.lon, 97.083 + t, !1)), (n.rt = a.set + 72 * ls.MIN));
+    }
+    // לוח לפי בחירת המשתמש: שקיעה וצאת הכוכבים כמו בלוח אור החיים / לוח אתר ישיבה
+    {
+      const LU = s.get("zmLuach", ""),
+        ev = (z) => ls.evt(c.y, c.m, c.d, i.lat, i.lon, z, !1);
+      if ("ohc" === LU) {
+        const gz = (o.set - o.rise) / 12;
+        ((n.set = o.set), (n.tzeit = ev(91.7) + (13.5 * gz) / 60), (n.tzeitShabat = ev(97.8)));
+      } else "ysh" === LU && ((n.set = o.set), (n.tzeit = ev(95.55)));
     }
     // חצות הלילה לשיטת רבנו (ליקוטי מוהר"ן קמט): 6 שעות אחרי צאת הכוכבים, ונמשך שעתיים. לצידו – חצות לשיטת הרש"ש
     ((n.chatzotLaylaR = Array.isArray(n.chatzotLayla) ? n.chatzotLayla[0] : n.chatzotLayla), (n.chatzotLayla = (Array.isArray(n.tzeit) ? n.tzeit[1] : n.tzeit) + 216e5), (n.chatzotEnd = n.chatzotLayla + 72e5));
@@ -23527,6 +23541,16 @@ function doGet(e){
                 ? ss[e[2]]
                 : e[3] || "",
     }));
+    {
+      // הערה ליד הזמנים שנלקחים לפי הלוח שבחר המשתמש
+      const LU = s.get("zmLuach", ""),
+        nm = (ZLU.find((x) => x[0] === LU) || [])[1];
+      LU &&
+        nm &&
+        e.forEach((x) => {
+          ("tzeit" === x.k || ("tzeitShabat" === x.k && "ohc" === LU)) && (x.note = "לפי " + nm);
+        });
+    }
     try {
       const i = Math.round((Date.UTC(t.D.y, t.D.m - 1, t.D.d) - Date.UTC(hs(0).y, hs(0).m - 1, hs(0).d)) / 864e5);
       Os(t, i).forEach((t) => e.push(t));
@@ -24059,6 +24083,10 @@ function doGet(e){
       rs.map((t) => '<button data-v="' + t[0] + '" class="' + (e.mode === t[0] ? "on" : "") + '">' + t[1] + "</button>").join("") +
       '</div><div class="zm-small">' +
       u[e.mode] +
+      '</div></div><div class="field"><label>שקיעה וצאת הכוכבים לפי לוח ' +
+      cr("zmLuach") +
+      '</label><div class="seg" id="zmLuS">' +
+      ZLU.map((t) => '<button data-v="' + t[0] + '" class="' + (s.get("zmLuach", "") === t[0] ? "on" : "") + '">' + t[1] + "</button>").join("") +
       '</div></div><div class="zm-nav"><button class="btn sm" id="zmPrev"><i class="chv chr"></i> יום קודם</button><div class="zm-d"><b>' +
       o(f) +
       "</b><br><span>" +
@@ -24189,6 +24217,12 @@ function doGet(e){
             st("📍 המיקום נקלט ✓", 1800),
             gn());
         })),
+      a("#zmLuS button", E).forEach(
+        (t) =>
+          (t.onclick = () => {
+            (s.set("zmLuach", t.dataset.v), st("הזמנים לפי " + t.textContent, 1800), gn());
+          }),
+      ),
       a("#zmModeS button", E).forEach(
         (t) =>
           (t.onclick = () => {
@@ -25168,6 +25202,7 @@ function doGet(e){
   const ir = {
     zmMode:
       "<b>שיטת החישוב</b><br>• <b>רגיל (כמו בלוחות)</b> – זריחה ושקיעה הנראות לפי גובה המקום, כמו בלוחות השנה המקובלים.<br>• <b>לחומרא</b> – בכל זמן מוצגת השעה המחמירה מבין השיטות.<br>• <b>מישורי</b> – זריחה ושקיעה בגובה פני הים.<br>• <b>לפי גובה המקום</b> – החישוב לפי גובה העיר.<br>הזמנים מחושבים – יש להחמיר כ־2 עד 3 דקות.",
+    zmLuach: '<b>לפי איזה לוח</b><br>כל אחד בוחר לפי איזה לוח להציג לו את השקיעה וצאת הכוכבים: לוח האפליקציה, לוח אור החיים או לוח אתר ישיבה. הבחירה משפיעה על זמני היום, השבת, התזכורות והווידג׳ט.',
     zmCl: '<b>הדלקת נרות</b><br>כמה דקות לפני השקיעה מדליקים. ברירת המחדל: 20 דקות לפני השקיעה. מי שנוהג אחרת בוחר כאן – לנוהגים 40 דקות, או 30.<br>אפשר גם לסמן "להציג גם 20 וגם 40" – כמו בלוח.',
     lvClk:
       '<b>שעון המולד</b><br>המולד מוכרז לפי שעון ירושלים, ויש כמה דרכים לתרגם אותו לשעון שלנו:<br>• <b>הגרימ"ט</b> – שעון ירושלים האמיתי (לוח ארץ ישראל).<br>• <b>מרצבך</b> – שעון ירושלים הממוצע.<br>• <b>שעון ישראל</b> – בלי תרגום.<br>• <b>לחומרא</b> – הזמן המחמיר מבין כולן.',
