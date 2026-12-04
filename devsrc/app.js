@@ -15108,7 +15108,7 @@ function MAIN(t) {
         if (!isNaN(L) && now >= L) return { n: a, big: now < L + 18e5, lt: L };
       }
       const b = Ss(-1);
-      if (!b) return null;
+      if (!b) return a ? { n: a, big: !1, pre: !0 } : null; // יום ראשון: מופיעה כבר מהבוקר
       if (!a && now > gs(ms(0).v.tzeit)) return null;
       return { n: b, big: !1 };
     } catch (t) {
