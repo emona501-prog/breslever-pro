@@ -10,6 +10,9 @@ python3 - <<'PY'
 s=open('/home/claude/src/shell.html',encoding='utf-8').read()
 js=open('/home/claude/src/app.min.js',encoding='utf-8').read()
 assert s.count('/*__APP_JS__*/')==1 and '</script' not in js.lower().replace('<\\/script','')
-open('/home/claude/breslever-pro/www/index.html','w',encoding='utf-8').write(s.replace('/*__APP_JS__*/',js))
+hb=open('/home/claude/src/hot/boot.js',encoding='utf-8').read();hu=open('/home/claude/src/hot/upd.js',encoding='utf-8').read()
+assert s.count('/*__HOT_BOOT__*/')==1 and s.count('/*__HOT_UPD__*/')==1
+open('/home/claude/breslever-pro/www/index.html','w',encoding='utf-8').write(s.replace('/*__APP_JS__*/',js).replace('/*__HOT_BOOT__*/',hb).replace('/*__HOT_UPD__*/',hu))
 print('built',len(js))
 PY
+python3 /home/claude/src/hot/make_manifest.py

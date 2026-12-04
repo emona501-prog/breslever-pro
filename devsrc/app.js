@@ -34466,3 +34466,4 @@ function doGet(e){
       : navigator.serviceWorker.register("sw.js").catch(() => {});
   }),
   BOOT());
+window.__APP_UP = 1;
