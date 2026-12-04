@@ -1567,7 +1567,7 @@ function MAIN(t) {
         '<div class="sty-l">' +
         g.items
           .map((x, i) => {
-            const book = g.book,
+            const book = g.book || !!x.id,
               th = book && y[x.id] ? stImg(y[x.id].si, y[x.id].ci) : "",
               rd = !book && R[styKey(g.id, i)];
             return (
