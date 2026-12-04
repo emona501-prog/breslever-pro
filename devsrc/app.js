@@ -1507,7 +1507,7 @@ function MAIN(t) {
     return null != v && !isNaN(v) && "misc" === ($t[v] || {}).cat;
   }
   // ציורים לסיפורים: מספר הציורים לכל חלק (img/sm/<id>_<ci>.webp)
-  const STIMG = { v2g3: 30, v2g1: 13 }; // מספר, או רשימת הפרקים שיש להם ציור
+  const STIMG = { v2g3: 30, v2g1: 13, v222g0: 22, v222g1: 22 }; // מספר, או רשימת הפרקים שיש להם ציור
   const stImg = (si, ci) => {
     const S = n[si],
       c = S && STIMG[S.id];
