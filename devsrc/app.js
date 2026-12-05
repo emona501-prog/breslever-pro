@@ -7773,6 +7773,11 @@ function MAIN(t) {
       const e = t.target.closest("[data-rd]");
       if (!e) return;
       const i = e.dataset.rd;
+      // קבוצת קטעים קצרים – הסימון חל על כל הקבוצה
+      try {
+        let p = e.closest(".item"), q = p && p.previousElementSibling;
+        while (q && q.classList.contains("it-sub")) { const d = q.dataset.id; d && (e.checked ? (tt.read[d] = Date.now()) : delete tt.read[d]); q = q.previousElementSibling; }
+      } catch (t) {}
       (e.checked ? ((tt.read[i] = Date.now()), Xt("read")) : delete tt.read[i], at("read"));
       const c = document.getElementById(Ke(i)),
         l = c && c.querySelector(".item-h .marks");
@@ -7788,6 +7793,31 @@ function MAIN(t) {
         e && qi(e.dataset.id);
       }
     }));
+  // קטעים קצרים ברצף (מעשיות וכד') – ⋮ ו"קראתי" פעם אחת לכל ~500 תווים, לא בכל שורה
+  function itGroup() {
+    const R = document.getElementById("reader");
+    if (!R) return;
+    R.querySelectorAll(".item.unl").forEach((it) => {
+      const pv = it.previousElementSibling;
+      if (pv && pv.classList.contains("item") && pv.classList.contains("unl") && !pv.querySelector(".mg-w")) return;
+      // תחילת רצף
+      let x = it, run = [];
+      while (x && x.classList.contains("item") && x.classList.contains("unl") && !x.querySelector(".mg-w")) { run.push(x); x = x.nextElementSibling; }
+      if (run.length < 2) return;
+      let cum = 0;
+      run.forEach((r, k) => {
+        const tx = r.querySelector(".txt");
+        cum += ((tx || r).textContent || "").length;
+        const last = k === run.length - 1;
+        if (cum >= 500 || last) { r.classList.remove("it-sub"); r.classList.add("it-a"); cum = 0; }
+        else { r.classList.add("it-sub"); r.classList.remove("it-a"); }
+      });
+    });
+  }
+  try {
+    let itT = 0;
+    new MutationObserver(() => { itT || (itT = requestAnimationFrame(() => { itT = 0; itGroup(); })); }).observe(document.getElementById("reader"), { childList: !0, subtree: !0 });
+  } catch (t) {}
   let mi,
     Ei = null;
   function vi(t, e) {
