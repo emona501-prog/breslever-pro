@@ -25564,7 +25564,7 @@ function doGet(e){
     } catch (t) {}
   })(),
     // לחיצה ארוכה של 8 שניות על לשונית "הספר" (הבית) או "התיקון הכללי" – כניסה למצב עורך
-    ['#tabbar [data-tab="home"]', '#tabbar [data-tab="tikkun"]'].forEach(function (Q) {
+    ['#tabbar [data-tab="tikkun"]'].forEach(function (Q) {
       const t = document.querySelector(Q);
       if (!t) return;
       ((t.style.webkitTouchCallout = "none"), (t.style.userSelect = "none"), (t.style.webkitUserSelect = "none"));
@@ -25585,7 +25585,10 @@ function doGet(e){
             try {
               navigator.vibrate && navigator.vibrate(40);
             } catch (t) {}
-            Tf.on ? (st("✏️ אתה במצב עורך", 2200), It("settings")) : ((window.__admFab = 1), Tf.login());
+            // פעם אחת – מופיעה דלת העורך; פעם נוספת – הדלת נעלמת והעורך נסגר (מסך רגיל כמו כולם)
+            s.get("admDoorShow", 0)
+              ? (s.set("admDoorShow", 0), Tf.on ? Tf.logout() : admDoor(), st("העורך הוסתר – מסך רגיל", 2400))
+              : (s.set("admDoorShow", 1), admDoor(), st("🚪 דלת העורך מופיעה למעלה – לחיצה עליה נכנסת לעורך ויוצאת ממנו", 3600));
           }, 8e3)));
       }),
         t.addEventListener("pointermove", (t) => {
@@ -31085,7 +31088,8 @@ function doGet(e){
       on: (() => {
         try {
           if (null == s.get("admDev", null) && s.get("ghTok", "")) s.set("admDev", 1);
-          return "1" === sessionStorage.getItem(SPFX + "admin") || 1 === s.get("admDev", 0);
+          // העורך פעיל רק כשדלת העורך מוצגת (לחיצה ארוכה של 8 שניות על "תיקון הכללי")
+          return !!s.get("admDoorShow", 0) && ("1" === sessionStorage.getItem(SPFX + "admin") || 1 === s.get("admDev", 0));
         } catch (t) {
           return !1;
         }
@@ -31291,7 +31295,7 @@ function doGet(e){
   function admDoor() {
     let d = document.getElementById("admDoor");
     const own = !!s.get("ghTok", "");
-    if (!Tf.on && !own) return void (d && d.remove());
+    if (!s.get("admDoorShow", 0)) return void (d && d.remove());
     d ||
       ((d = document.createElement("button")),
       (d.id = "admDoor"),
