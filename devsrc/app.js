@@ -11371,26 +11371,52 @@ function MAIN(t) {
         st("לא ניתן להעתיק");
       }
     }),
-      (l("#bkPrint").onclick = () => {
-        const t = document.createElement("iframe");
-        ((t.style.cssText = "position:fixed;width:0;height:0;border:0;left:-9999px"), document.body.appendChild(t));
-        const e = a(".bk-block", g)
-          .filter((t) => null !== t.offsetParent)
-          .map((t) => '<div class="' + t.className + '">' + t.innerHTML + "</div>")
-          .join("");
-        (t.contentDocument.write(
-          '<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>' +
-            o(l("#bkTitle").textContent) +
-            '</title><style>body{font-family:"Frank Ruhl Libre","David",serif;margin:14mm}h1{text-align:center;font-size:20px}.big .bb-text{font-size:17px;line-height:1.9;text-align:justify}.heading .bb-text{font-weight:800;font-size:15px;border-bottom:1.5px solid #b08a3a;margin-top:12px}.small .bb-text{font-size:12px;color:#555}</style></head><body><h1>' +
-            o(l("#bkTitle").textContent) +
-            "</h1>" +
-            e +
-            "</body></html>",
-        ),
-          t.contentDocument.close(),
-          setTimeout(() => {
-            (t.contentWindow.focus(), t.contentWindow.print(), setTimeout(() => t.remove(), 1500));
-          }, 300));
+      (l("#bkPrint").onclick = async () => {
+        try {
+          const lbl = /^\(([^)]*:)\)\s*/,
+            para = (t) => {
+              const x = String(t.x),
+                m = x.match(lbl);
+              return "small" === t.t ? '<p class="s">' + (m ? "<b>" + o(m[1]) + "</b> " + o(x.slice(m[0].length)) : o(x)) + "</p>" : "<p>" + o(x) + "</p>";
+            },
+            body = r.map((t) => (t.h && !n ? "<h3>" + o(t.h) + "</h3>" : "") + t.items.map(para).join("")).join(""),
+            foot =
+              '<div class="bkp-ft"><div class="q"><img src="ic/qr_app.png" alt=""><span>אפליקציית<br><b>ברסלב PRO</b></span></div><div class="c">מוגש בהוקרה על ידי מערכת<br><b>חי אפליקציות</b><br>לזיכוי הרבים</div><div class="q"><img src="ic/qr_yt.png" alt=""><span>ערוץ היוטיוב<br><b>גאולה וישועה</b></span></div></div>',
+            card =
+              '<div class="bkp-card"><div class="bkp-tt">' +
+              (n ? "בְּרָכָה מֵעֵין שָׁלֹשׁ" : "בִּרְכַּת הַמָּזוֹן") +
+              "<small>" +
+              o(i.name) +
+              '</small></div><div class="bkp-tx">' +
+              body +
+              "</div>" +
+              foot +
+              "</div>";
+          let P = l("#bkPrintRoot");
+          (P && P.remove(), (P = document.createElement("div")), (P.id = "bkPrintRoot"), (P.className = n ? "four" : "full"), (P.innerHTML = n ? card.repeat(4) : card), document.body.appendChild(P));
+          const css = document.createElement("style");
+          ((css.id = "bkPrintCss"),
+            (css.textContent =
+              "#bkPrintRoot{display:none}@media print{@page{size:A4 portrait;margin:" +
+              (n ? "0" : "9mm") +
+              "}html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}body>*:not(#bkPrintRoot){display:none!important}body>#bkPrintRoot{display:block!important;position:static!important;margin:0!important;padding:0!important;direction:rtl;color:#1a1408;font-family:'Frank Ruhl Libre','David Libre','David',serif}" +
+              "#bkPrintRoot .bkp-card{border:1.2pt solid #9a7b2e;outline:.5pt solid #9a7b2e;outline-offset:-3.2pt;border-radius:4mm;padding:6mm 7mm 4mm;box-sizing:border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}" +
+              "#bkPrintRoot .bkp-tt{text-align:center;font-weight:800;font-size:25pt;color:#6b4e10;line-height:1.25;border-bottom:.6pt solid #c9ab5c;padding-bottom:2.5mm;margin-bottom:4mm}#bkPrintRoot .bkp-tt small{display:block;font-size:10.5pt;font-weight:500;color:#8a7440;letter-spacing:.5pt}" +
+              "#bkPrintRoot .bkp-tx p{margin:0 0 1.6mm;text-align:justify;line-height:1.55;font-size:11.8pt}#bkPrintRoot .bkp-tx p.s{font-size:9.8pt;color:#3d3420;line-height:1.45}#bkPrintRoot .bkp-tx p.s b{color:#8a5a00;font-family:'Heebo','Assistant',sans-serif;font-size:8.5pt;font-weight:700}#bkPrintRoot .bkp-tx h3{font-size:10pt;font-family:'Heebo','Assistant',sans-serif;color:#8a5a00;margin:3mm 0 1.2mm;font-weight:800;break-after:avoid;border-bottom:.4pt dotted #c9ab5c;padding-bottom:.6mm}" +
+              "#bkPrintRoot .bkp-ft{display:flex;align-items:center;justify-content:space-between;gap:4mm;border-top:.6pt solid #c9ab5c;margin-top:4mm;padding-top:3mm;break-inside:avoid;font-family:'Heebo','Assistant',sans-serif}#bkPrintRoot .bkp-ft .q{display:flex;align-items:center;gap:2mm;font-size:8pt;line-height:1.3;color:#3d3420}#bkPrintRoot .bkp-ft .q img{width:17mm;height:17mm;image-rendering:pixelated}#bkPrintRoot .bkp-ft .c{text-align:center;font-size:9pt;line-height:1.45;color:#6b4e10}#bkPrintRoot .bkp-ft .c b{font-size:11pt}" +
+              "#bkPrintRoot.full .bkp-tx{column-count:2;column-gap:8mm;column-rule:.4pt solid #e2d3a4}" +
+              "#bkPrintRoot.four{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:210mm;height:296mm;padding:7mm;gap:7mm;box-sizing:border-box}#bkPrintRoot.four .bkp-card{padding:4mm 5mm 3mm;display:flex;flex-direction:column;overflow:hidden}#bkPrintRoot.four .bkp-tt{font-size:15pt;margin-bottom:2mm;padding-bottom:1.5mm}#bkPrintRoot.four .bkp-tt small{font-size:7.5pt}#bkPrintRoot.four .bkp-tx{flex:1}#bkPrintRoot.four .bkp-tx p{font-size:9.6pt;line-height:1.42;margin-bottom:.7mm}#bkPrintRoot.four .bkp-tx p.s{font-size:8pt;line-height:1.3}#bkPrintRoot.four .bkp-tx p.s b{font-size:6.5pt}#bkPrintRoot.four .bkp-ft{margin-top:1.5mm;padding-top:1.5mm;gap:1mm}#bkPrintRoot.four .bkp-ft .q{font-size:5.6pt;gap:1mm}#bkPrintRoot.four .bkp-ft .q img{width:11mm;height:11mm}#bkPrintRoot.four .bkp-ft .c{font-size:6pt}#bkPrintRoot.four .bkp-ft .c b{font-size:7.5pt}}"),
+            document.head.appendChild(css));
+          await Promise.all(a("#bkPrintRoot img").map((t) => (t.decode ? t.decode().catch(() => {}) : 0)));
+          const done = () => {
+            setTimeout(() => {
+              (P.remove(), css.remove());
+            }, 1500);
+          };
+          (window.addEventListener("afterprint", done, { once: !0 }), NAT.print(), setTimeout(done, 12e4));
+        } catch (t) {
+          st("לא הצלחתי להכין את ההדפסה", 3e3);
+        }
       }));
   }),
     (Ft.pearls = function () {
@@ -25971,6 +25997,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-06b", '<img class="ch-ic" src="ic/printer.webp" alt="">', "ברכת המזון ומעין שלוש להדפסה", "בברכת המזון – כפתור ההדפסה מכין עכשיו דף מעוצב: ברכת המזון המלאה בשני עמודים, ו\"מעין שלוש\" (על המחיה, על הגפן, על העץ) כארבעה כרטיסים בדף לגזירה. אפשר גם לשמור כקובץ PDF ולשתף."],
       ["2026-12-06", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מעשיות הגמרא", "בלשונית הסיפורים – קבוצה חדשה: \"מעשיות הגמרא\". מעשיות מהתלמוד הבבלי, לפי סדר הש\"ס (ועוד מתווספות), כלשון הגמרא, ומתחת לכל קטע ביאור בעברית פשוטה: חוני המעגל, אבא חלקיה, נחום איש גם זו, תנורו של עכנאי, קמצא ובר קמצא, רבי עקיבא ועוד. בסוף כל מעשה קישור למקומו בגמרא."],
       ["2026-12-05", '<img class="ch-ic" src="ic/books.webp" alt="">', "ש\"ס בבלי – כל הגמרא", "לשונית חדשה בספרייה – \"גמרא\": כל 37 מסכתות התלמוד הבבלי, מנוקדות, מחולקות לפי הסדרים ולפי דף ועמוד. מתחת לכל קטע – לחצן \"מפרשים\" עם רש\"י ותוספות."],
       ["2026-12-04", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "לשונית הסיפורים – מעשיות שלמות", "לשונית \"כל הסיפורים\" סודרה מחדש: רק מעשיות, משלים וחלומות שלמים מכל הספרים – חיי מוהר\"ן, כוכבי אור ואבני\"ה ברזל, שיחות הר\"ן, שבחי הר\"ן, שיח שרפי קודש ועוד – במדורים: חלומות ומראות, משלים, מעשיות מרבנו, מהבעל שם טוב, מצדיקים, ממוהרנ\"ת ומאנשי שלומנו. כל מעשה נפתח בפני עצמו עם \"הקודם / הבא\" וסימון \"קראתי\". ובסוף – קונטרסים לקריאה רציפה: הנסיעה לארץ ישראל, הנסיעה ללמברג וימי התלאות."],
