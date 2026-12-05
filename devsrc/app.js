@@ -25538,6 +25538,30 @@ function doGet(e){
     } catch (t) {}
   })(),
     (function () {
+      // לחיצה ארוכה של 8 שניות על מסך הבית – כניסה למצב עורך (במכשיר שכבר זוהה – ישר להגדרות)
+      const H = document.getElementById("homeView");
+      if (!H) return;
+      let T = null,
+        x0 = 0,
+        y0 = 0;
+      const stop = () => (clearTimeout(T), (T = null));
+      (H.addEventListener("pointerdown", (e) => {
+        if (e.target.closest && e.target.closest("input,textarea,select")) return;
+        (stop(), (x0 = e.clientX), (y0 = e.clientY));
+        T = setTimeout(() => {
+          T = null;
+          try {
+            navigator.vibrate && navigator.vibrate(60);
+          } catch (t) {}
+          Tf.on ? (st("✏️ אתה במצב עורך", 2200), It("settings")) : ((window.__admFab = 1), Tf.login());
+        }, 8e3);
+      }),
+        H.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x0, e.clientY - y0) > 14 && stop()),
+        ["pointerup", "touchend", "mouseup"].forEach((k) => document.addEventListener(k, stop, !0)),
+        H.addEventListener("touchmove", stop, { passive: !0 }),
+        H.addEventListener("contextmenu", (e) => T && e.preventDefault()));
+    })(),
+    (function () {
       const t = document.querySelector('#tabbar [data-tab="tikkun"]');
       if (!t) return;
       ((t.style.webkitTouchCallout = "none"), (t.style.userSelect = "none"), (t.style.webkitUserSelect = "none"));
@@ -31053,10 +31077,12 @@ function doGet(e){
             .catch(() => st("לא ניתן לנגן את הקובץ")))
         : (t.pause(), st("הניגון הופסק")));
   }
+  // 🔐 מצב עורך קבוע במכשיר של בעל האפליקציה: נשמר במכשיר (admDev), ומכשיר שיש בו מפתח גיטהאב מזוהה כבעלים
   const Tf = {
       on: (() => {
         try {
-          return "1" === sessionStorage.getItem(SPFX + "admin");
+          if (null == s.get("admDev", null) && s.get("ghTok", "")) s.set("admDev", 1);
+          return "1" === sessionStorage.getItem(SPFX + "admin") || 1 === s.get("admDev", 0);
         } catch (t) {
           return !1;
         }
@@ -31070,7 +31096,7 @@ function doGet(e){
           if ("1986" === l("#pinIn", t).value) {
             this.on = !0;
             try {
-              sessionStorage.setItem(SPFX + "admin", "1");
+              (sessionStorage.setItem(SPFX + "admin", "1"), s.set("admDev", 1));
             } catch (t) {}
             (Wt(),
               st('מצב מפתח פעיל ✏️ — במסך הבית: "עריכת המסך"; בכל קטע: ⋯ ← עריכה', 4200),
@@ -31086,7 +31112,7 @@ function doGet(e){
       logout() {
         this.on = !1;
         try {
-          sessionStorage.removeItem(SPFX + "admin");
+          (sessionStorage.removeItem(SPFX + "admin"), s.set("admDev", 0));
         } catch (t) {}
         (st("יצאת ממצב מפתח"), Ft.settings());
       },
@@ -32404,7 +32430,7 @@ function doGet(e){
               const t = (l("#ghTokIn").value || "").trim();
               if (t.length < 20) st("המפתח קצר מדי");
               else {
-                s.set("ghTok", t);
+                (s.set("ghTok", t), s.set("admDev", 1));
                 try {
                   (await Gd(""), st("✓ המפתח תקין ומחובר"));
                 } catch (t) {
