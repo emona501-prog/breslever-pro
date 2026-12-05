@@ -2600,6 +2600,10 @@ function MAIN(t) {
         '<div class="field" style="margin-top:12px"><label>תמונת הערוץ (העיגול)</label><div class="row2"><label class="btn sm" style="text-align:center">📷 בחר תמונה<input type="file" id="uiLogo" accept="image/*" hidden></label>' +
         (t.logo ? '<button class="btn sm" id="uiLogoDel">↺ החזר למקור</button>' : "") +
         "</div></div>" +
+        (we.length
+          ? '<div class="pl-h" style="margin-top:12px">🙈 לשוניות במסך הבית</div><div class="sh-sub" style="margin:0 0 6px">מה שמסומן – מוצג למשתמשים. מורידים את הסימון כדי להסתיר לשונית (בעורך תראה אותה חיוורה עם 🙈).</div>' +
+            we.map((x) => '<label class="sw"><span>' + o(x.t.replace(/^\S*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s*/u, "")) + '</span><input type="checkbox" data-lth="' + o(x.id) + '"' + (tabHid(x.id) ? "" : " checked") + "></label>").join("")
+          : "") +
         s("uiFoot", "שורת סיום בתחתית", null != t.foot ? t.foot : se ? se.foot : BOOK.foot, !0);
     else {
       const t = n.filter((t) => t.g === "V" + ee);
@@ -2649,7 +2653,7 @@ function MAIN(t) {
           (Wt(),
           fe((t) => {
             (t.hero && delete t.hero[e],
-              null == ee ? (delete t.books, delete t.logo, delete t.foot) : t.secs && n.filter((t) => t.g === "V" + ee).forEach((e) => delete t.secs[e.id]));
+              null == ee ? (delete t.books, delete t.logo, delete t.foot, delete t.hideTabs) : t.secs && n.filter((t) => t.g === "V" + ee).forEach((e) => delete t.secs[e.id]));
           }),
           le(ee));
       }),
@@ -2667,7 +2671,8 @@ function MAIN(t) {
         const c = a("[data-bt]", f).map((t) => [+t.dataset.bt, t.value.trim()]),
           o = a("[data-ba]", f).map((t) => [+t.dataset.ba, t.value.trim()]),
           s = a("[data-sec]", f).map((t) => [t.dataset.sec, t.value.trim()]),
-          n = l("#uiFoot", f) ? l("#uiFoot", f).value : null;
+          n = l("#uiFoot", f) ? l("#uiFoot", f).value : null,
+          HT = a("[data-lth]", f).length ? Object.fromEntries(a("[data-lth]", f).filter((x) => !x.checked).map((x) => [x.dataset.lth, 1])) : null;
         (Wt(),
           fe((i) => {
             ((i.hero = i.hero || {}),
@@ -2686,6 +2691,7 @@ function MAIN(t) {
                   e && e !== se.secs[t] ? (i.secs[t] = e) : delete i.secs[t];
                 })),
               null != n && (i.foot = n),
+              HT && (i.hideTabs = HT),
               h ? (i.logo = h) : y && delete i.logo);
           }));
       }));
@@ -5982,10 +5988,27 @@ function MAIN(t) {
       e = (s.get("bookOrder", []) || []).filter((t) => t < VOLS.length);
     return e.concat(t.filter((t) => !e.includes(t)));
   }
+  // 🙈 לשוניות מוסתרות במסך הבית (נקבע בעורך: "עריכת המסך") – בעורך רואים אותן חיוורות
+  function admOn() {
+    try {
+      return !!Tf.on;
+    } catch (e) {
+      return !1;
+    }
+  }
+  function tabHid(id) {
+    try {
+      return !!(ae().hideTabs || {})[id];
+    } catch (e) {
+      return !1;
+    }
+  }
+  const weV = () => we.filter((t) => admOn() || !tabHid(t.id));
   function Ge() {
-    const t = s.get("libTab", null);
-    if (we.some((e) => e.id === t)) return t;
-    return (we.find((t) => "room" !== t.id || Le().length) || we[0] || {}).id;
+    const t = s.get("libTab", null),
+      W = weV();
+    if (W.some((e) => e.id === t)) return t;
+    return (W.find((t) => "room" !== t.id || Le().length) || W[0] || {}).id;
   }
   function Ve(t) {
     const e = l("#libTabs");
@@ -5997,7 +6020,7 @@ function MAIN(t) {
     }
     const i = Ge();
     ((e.style.display = ""),
-      (e.innerHTML = we
+      (e.innerHTML = weV()
         .map((t) => {
           const e = VOLS.filter((e, i) => Re(i) === t.id).length;
           return (
@@ -6005,9 +6028,11 @@ function MAIN(t) {
             t.id +
             '" class="' +
             (t.id === i ? "on" : "") +
+            (tabHid(t.id) ? " lt-hid" : "") +
             ("stories" === t.id ? " lt-st" : "") +
             ("room" === t.id ? " lt-room" : "") +
             '">' +
+            (tabHid(t.id) ? "🙈 " : "") +
             ("stories" === t.id || "room" === t.id ? emIC(o(t.t)) : o(t.t)) +
             "<small>" +
             ("room" === t.id
@@ -15326,7 +15351,7 @@ function MAIN(t) {
     const run = () => {
       T = 0;
       const L = [...Q];
-      (Q.clear(), L.forEach((r) => r.isConnected && emiSweep(r)));
+      (Q.clear(), L.forEach((r) => r && r.isConnected && emiSweep(r)));
     };
     try {
       new MutationObserver((ms) => {
