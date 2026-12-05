@@ -1026,11 +1026,23 @@ function MAIN(t) {
     ((t.si = e), (u[t.id] = t));
   });
   const b = /[֑-ֽֿ-ׇ]/g;
+  // בלוק "לשוניות" (הפטרה / לשם יחוד): הטקסט של הלשונית שנבחרה – כדי שהקראה, חיפוש והעתקה לא ייתקעו
+  function tabsTxt(T) {
+    if ("string" == typeof T) return T;
+    if (!Array.isArray(T)) return null == T ? "" : String(T);
+    let P = [];
+    try {
+      P = [s.get("lyNus", ""), s.get("hafNus", "")];
+    } catch (e) {}
+    const k = Math.max(0, T.findIndex((x) => Array.isArray(x) && P.includes(x[0]))),
+      x = T[k];
+    return Array.isArray(x) ? String(x[1] || "") : String(x || "");
+  }
   function g(t) {
-    return t.replace(/<[^>]+>/g, "");
+    return tabsTxt(t).replace(/<[^>]+>/g, "");
   }
   function m(t) {
-    return t.replace(b, "");
+    return tabsTxt(t).replace(b, "");
   }
   const E = { tr: 1, am: 1, fold: 1, ins: 1, go: 1, tch: 1, img: 1 },
     v = { tr: 1, am: 1, src: 1, sl: 1, fold: 1, ins: 1, go: 1, tch: 1, img: 1 };
