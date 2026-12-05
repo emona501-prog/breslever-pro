@@ -333,7 +333,16 @@ const NAT = {
   },
   print() {
     const t = this.P("WebPrint");
-    t ? t.print({ name: document.title || "print" }).catch(() => window.print()) : window.print();
+    t
+      ? t.print({ name: document.title || "print" }).catch((e) => {
+          try {
+            window.__toast && window.__toast("ההדפסה לא נפתחה: " + String((e && e.message) || e).slice(0, 90), 6000);
+          } catch (t) {}
+          try {
+            window.print();
+          } catch (t) {}
+        })
+      : window.print();
   },
 };
 try {
