@@ -22978,6 +22978,149 @@ function doGet(e){
     const R = l("#readerView");
     R && new MutationObserver(() => (clearTimeout(spMark.t), (spMark.t = setTimeout(spMark, 250)))).observe(R, { childList: !0, subtree: !0 });
   }, 0);
+  // 🕎 "למנצח" בצורת המנורה: בכל מקום שמופיע המזמור – לשונית נפתחת עם המזמור מסודר על קני המנורה
+  const MNR_RE = /^למנצחבנגינו?תמזמורשיר/;
+  function mnrTxt(it) {
+    return (it.b || [])
+      .filter((b) => "p" === b[0] && "string" == typeof b[1])
+      .map((b) => b[1].replace(/<small[\s\S]*?<\/small>/g, " "))
+      .join(" ")
+      .replace(/<[^>]+>/g, "");
+  }
+  function mnrVerses(id) {
+    const e = y[id];
+    if (!e) return null;
+    const cl = (t) =>
+      t
+        .replace(/\((?:פ|ס)\)/g, " ")
+        .replace(/[.,;"״]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    let V = mnrTxt(e.it)
+      .split(/[:׃]/)
+      .map(cl)
+      .filter(Boolean);
+    if (V.length < 8) {
+      V = [];
+      const I = e.c.i;
+      for (let k = e.ii; k < I.length && V.length < 8; k++) {
+        const t = cl(mnrTxt(I[k]).replace(/[:׃]/g, " "));
+        t && V.push(t);
+      }
+    }
+    return V.length >= 8 ? V.slice(0, 8).map((t) => (O.niqud ? t : m(t))) : null;
+  }
+  function mnrMark() {
+    a("#readerView .item[data-id]:not([data-mnr])").forEach((el) => {
+      el.dataset.mnr = "1";
+      const e = y[el.dataset.id];
+      if (!e || !MNR_RE.test(m(mnrTxt(e.it)).replace(/[^א-ת]/g, ""))) return;
+      el.insertAdjacentHTML("beforeend", '<details class="mnr-d"><summary><img src="chan_ic.webp" alt=""> צורת המנורה – לקריאת "למנצח" בצורת המנורה</summary><div class="mnr-box"></div></details>');
+      const d = el.lastElementChild;
+      d.addEventListener("toggle", () => {
+        const B = d.querySelector(".mnr-box");
+        d.open && !B.firstChild && (B.innerHTML = mnrSvg(mnrVerses(el.dataset.id)));
+      });
+    });
+  }
+  function mnrSvg(V) {
+    if (!V) return '<div class="sh-sub">לא הצלחתי לסדר את המזמור כאן</div>';
+    const W = 360,
+      CX = 180,
+      TOP = 92,
+      Y0 = 250,
+      ST = 42,
+      NS = "http://www.w3.org/2000/svg",
+      ff = getComputedStyle(document.querySelector("#reader") || document.body).fontFamily,
+      words = (t) => t.split(" ").filter(Boolean);
+    // מדידת רוחב מילים
+    const ms = document.createElementNS(NS, "svg");
+    ms.setAttribute("style", "position:absolute;visibility:hidden;left:-9999px");
+    document.body.appendChild(ms);
+    const mt = document.createElementNS(NS, "text");
+    (mt.setAttribute("font-size", "20"), mt.setAttribute("font-family", ff), ms.appendChild(mt));
+    const wd = (w) => ((mt.textContent = w), mt.getComputedTextLength() / 20);
+    // קו: נקודות לאורך הקנה, וחישוב נקודה וכיוון לפי מרחק
+    const line = (P) => {
+      const c = [0];
+      for (let i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      return {
+        L: c[c.length - 1],
+        at(s) {
+          let i = 1;
+          for (; i < c.length - 1 && c[i] < s; i++);
+          const f = (s - c[i - 1]) / (c[i] - c[i - 1] || 1),
+            A = P[i - 1],
+            B = P[i];
+          return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, B[0] - A[0], B[1] - A[1]];
+        },
+        d: "M" + P.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L"),
+      };
+    };
+    const arm = (k, side) => {
+      const r = ST * k,
+        P = [];
+      for (let y = TOP; y < Y0; y += 4) P.push([CX + side * r, y]);
+      for (let a = 0; a <= 90; a += 3) P.push([CX + side * r * Math.cos((a * Math.PI) / 180), Y0 + r * Math.sin((a * Math.PI) / 180)]);
+      return line(side < 0 ? P.reverse() : P);
+    };
+    const base = Y0 + 3 * ST + 32,
+      stem = line([
+        [CX, TOP],
+        [CX, base - 14],
+      ]);
+    let T = "";
+    const place = (ln, txt, s0, s1) => {
+      const ws = words(txt),
+        gap = 0.38,
+        tot = ws.reduce((a, w) => a + wd(w), 0) + gap * (ws.length - 1),
+        fs = Math.min(15.5, (s1 - s0) / tot);
+      let s = s0 + ((s1 - s0) - tot * fs) / 2;
+      ws.forEach((w) => {
+        const wl = wd(w) * fs,
+          p = ln.at(s + wl / 2),
+          ang = (Math.atan2(-p[3], -p[2]) * 180) / Math.PI;
+        T += '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" font-size="' + fs.toFixed(1) + '" text-anchor="middle" dominant-baseline="central" transform="rotate(' + ang.toFixed(1) + " " + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')">' + o(w) + "</text>";
+        s += wl + gap * fs;
+      });
+    };
+    // קני המנורה: מימין פסוקים ב-ג-ד, באמצע ה, משמאל ו-ז-ח
+    const A = [
+      [arm(3, 1), V[1]],
+      [arm(2, 1), V[2]],
+      [arm(1, 1), V[3]],
+      [arm(1, -1), V[5]],
+      [arm(2, -1), V[6]],
+      [arm(3, -1), V[7]],
+    ];
+    let G = "";
+    (A.forEach(([ln]) => (G += '<path d="' + ln.d + '"/>')), (G += '<path d="' + stem.d + '"/>'));
+    A.forEach(([ln, t], j) => (j < 3 ? place(ln, t, 6, ln.L - 24) : place(ln, t, 24, ln.L - 6)));
+    // באמצע: הפסוק החמישי, וסופו על בסיס המנורה
+    const v5 = words(V[4]),
+      tail = v5.length > 6 ? v5.splice(v5.length - 3) : [];
+    place(stem, v5.join(" "), 6, stem.L - 4);
+    let lamps = "";
+    [-3, -2, -1, 0, 1, 2, 3].forEach((k) => {
+      const x = CX + k * ST;
+      lamps += '<path class="cup" d="M' + (x - 9) + " " + (TOP - 12) + " Q" + x + " " + (TOP + 2) + " " + (x + 9) + " " + (TOP - 12) + 'Z"/><ellipse class="fl" cx="' + x + '" cy="' + (TOP - 24) + '" rx="4.6" ry="9"/><ellipse class="fl2" cx="' + x + '" cy="' + (TOP - 21) + '" rx="2" ry="4.4"/>';
+    });
+    ms.remove();
+    return (
+      '<svg class="mnr" viewBox="0 0 ' + W + " " + (base + 46) + '" xmlns="' + NS + '" font-family="' + o(ff) + '">' +
+      '<text class="mnr-t" x="' + CX + '" y="22" text-anchor="middle" font-size="17">' + o(V[0]) + "</text>" +
+      '<g class="mnr-g">' + G + '<path d="M' + (CX - 95) + " " + base + " Q" + CX + " " + (base - 26) + " " + (CX + 95) + " " + base + 'Z" class="mnr-b"/></g>' +
+      lamps +
+      '<g class="mnr-w">' + T + "</g>" +
+      (tail.length ? '<text class="mnr-tl" x="' + CX + '" y="' + (base + 26) + '" text-anchor="middle" font-size="15">' + o(tail.join(" ")) + "</text>" : "") +
+      "</svg>"
+    );
+  }
+  setTimeout(() => {
+    const R = l("#readerView");
+    R && new MutationObserver(() => (clearTimeout(mnrMark.t), (mnrMark.t = setTimeout(mnrMark, 300)))).observe(R, { childList: !0, subtree: !0 });
+  }, 0);
+
   function spOpen(off) {
     const x = spShab(off);
     if (!x) return;
