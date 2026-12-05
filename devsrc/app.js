@@ -7803,7 +7803,12 @@ function MAIN(t) {
       // תחילת רצף
       let x = it, run = [];
       while (x && x.classList.contains("item") && x.classList.contains("unl") && !x.querySelector(".mg-w")) { run.push(x); x = x.nextElementSibling; }
-      if (run.length < 2) return;
+      // קטע שכולו כפתור קישור (למקור) – בלי ⋮ ובלי "קראתי"
+      const isGo = (r) => { const tx = r.querySelector(".txt"); return !!tx && !!tx.querySelector(".go") && !(tx.textContent || "").replace(/[^\u05d0-\u05ea]/g, "").replace(/למקור(בגמרא|בזוהרהקדוש)?/, "").length; };
+      run.filter(isGo).forEach((r) => { r.classList.add("it-sub"); r.classList.remove("it-a"); });
+      run = run.filter((r) => !isGo(r));
+      if (!run.length) return;
+      if (run.length < 2) { run[0].classList.remove("it-sub"); return; }
       let cum = 0;
       run.forEach((r, k) => {
         const tx = r.querySelector(".txt");

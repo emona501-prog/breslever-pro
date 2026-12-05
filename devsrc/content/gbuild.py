@@ -32,11 +32,23 @@ for S in ST:
     ax=S['a'][0]
     src='מסכת %s · דף %s ע״%s'%(D['he'],heb(ax//2+1),'א' if ax%2==0 else 'ב')
     ci_g=sum(1 for q in g[:ax] if q)
+    AR=re.compile(r'(?<![א-ת])[וד]?(איזיל|איקום|שפיל|עלויהו|אבבא|הוה|הוו|הוי|ליה|לה|להו|קא|ההוא|ההיא|הנהו|אזל|אזלי|אתא|אתו|מאי|הכי|אנא|ביה|חד|חדא|נמי|איכא|לגביה|אמרי|השתא|היכא|בעא|יהב|יהבי|כי|אי|דלא|לא|מר|גברא|יומא|זימנא|אמאי|הדר|חזא|חזייה|שמע|נפק|עייל|יתיב|קם|בהדיה|מיניה|עליה|דידן|תרי|תלת|טובא|רחמי|עלמא|מיטרא|אבוה|בריה|דביתהו|היינו|אינשי|שקל|אשכח|אשכחיה|מטא|סליק|נחית)(?![א-ת])')
+    from g import pl
+    def isar(t):
+        t=pl(t); w=t.split(); 
+        n=len([m for m in AR.finditer(t) if m.group(1) not in ('לא','כי','לה','שמע','קם','על')])
+        return n/max(1,len(w))>=0.07
+    fl=[isar(x) for x in segs]
+    allar=all(fl)
     I=[]
     for k,(s,h) in enumerate(zip(segs,S['he'])):
-        b=[['p',com(s)],['ins','<b>ביאור:</b> '+h]]
-        if k==0: b=[['h','<small>'+src+'</small>']]+b
+        tx=com(s)
+        if fl[k] and not allar: tx+=' <small>('+h+')</small>'
+        b=[['p',tx]]
+        if k==0:
+            b=[['h','<small>'+src+'</small>']]+([['fold',''.join('<p>'+x+'</p>' for x in S['he']),'ביאור']] if allar else [])+b
         I.append({'n':'','b':b})
+    print(S['t'],''.join('A' if f else 'h' for f in fl))
     I.append({'n':'','b':[['go','📖 למקור בגמרא','v%dg0.%d.0'%(VI[S['m']],ci_g)]]})
     ci=len(chs); chs.append({'t':S['t'],'i':I}); items.append({'t':S['t'],'k':'מעשה','s':src,'id':'v222g12.%d.0'%ci}); keys.append((ORD.index(S['m']),S['a']))
 W='/home/claude/breslever-pro/www/data/'
