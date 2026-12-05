@@ -363,7 +363,7 @@ const LZ = {
   // בלייט: משחררים מהזיכרון ספרים שלא השתמשו בהם לאחרונה
   unload(v) {
     if (!this.ok[v]) return;
-    (this.fill[v] || []).forEach((t) => t.b && (t.b.length = 0));
+    (this.fill[v] || []).forEach((t) => (t.b0 && t.b0 !== t.b ? t.b0 : t.b) && ((t.b0 && t.b0 !== t.b ? t.b0 : t.b).length = 0));
     (this.ir[v] || []).forEach((t) => t.b && (t.b.length = 0));
     (delete this.ok[v], delete this.p[v], delete this.loc[v]);
     this.cb.forEach((f) => {
@@ -490,7 +490,8 @@ const LZ = {
             const r = t.lz;
             b = r ? (r[0] === v ? loc[r[1]] : (this.loc[r[0]] || [])[r[1]]) : null;
           } else loc.push(b);
-          Array.isArray(b) && t.b.push(...b);
+          // קטע שנערך בעורך: המקור נטען ל-b0, והעריכה (t.b) נשארת כמו שהיא
+          Array.isArray(b) && (t.b0 && t.b0 !== t.b ? t.b0 : t.b).push(...b);
         }),
       ),
     );
@@ -1034,6 +1035,7 @@ function MAIN(t) {
     try {
       P = [s.get("lyNus", ""), s.get("hafNus", "")];
     } catch (e) {}
+    T = T.filter((x) => !(Array.isArray(x) && x[2] && x[2].h));
     const k = Math.max(0, T.findIndex((x) => Array.isArray(x) && P.includes(x[0]))),
       x = T[k];
     return Array.isArray(x) ? String(x[1] || "") : String(x || "");
@@ -1044,7 +1046,7 @@ function MAIN(t) {
   function m(t) {
     return tabsTxt(t).replace(b, "");
   }
-  const E = { tr: 1, am: 1, fold: 1, ins: 1, go: 1, tch: 1, img: 1 },
+  const E = { tr: 1, am: 1, fold: 1, ins: 1, go: 1, tch: 1, img: 1, hid: 1 },
     v = { tr: 1, am: 1, src: 1, sl: 1, fold: 1, ins: 1, go: 1, tch: 1, img: 1 };
   function x(t, e = {}) {
     let i = t.b
@@ -6345,6 +6347,38 @@ function MAIN(t) {
     const b = e.target.closest && e.target.closest("[data-rdc]");
     b && Ue && Ue.si >= 0 && (e.preventDefault(), We(Ue.si, +b.dataset.rdc));
   });
+  // ✏️ עורך: הסתרה/החזרה של קטע או של לשונית – נשמר כעריכה (ומתפרסם לכולם עם "פרסום תיקונים")
+  function hidSave(id, fn) {
+    const it = y[id];
+    if (!it) return;
+    const b = fn(JSON.parse(JSON.stringify(it.it.b || [])));
+    ((d[id] = b), s.set("edits", d), (it.it.b = b), ($i = null), (gc = null));
+    try {
+      const el = document.getElementById(Ke(id));
+      el && (el.insertAdjacentHTML("afterend", ui(it.it)), el.remove());
+    } catch (e) {}
+    st("נשמר במכשיר ✓ – כדי שזה יגיע לכולם: הגדרות ← פרסום תיקונים לכולם", 4200);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-hfh]");
+    if (!b) return;
+    e.preventDefault();
+    const el = b.closest("[data-id]"),
+      w = b.closest(".hf-tabs");
+    if (!el || !w) return;
+    const n = [...el.querySelectorAll(".hf-tabs")].indexOf(w),
+      j = +b.dataset.hfh;
+    hidSave(el.dataset.id, (B) => {
+      let c = -1;
+      B.forEach((x) => {
+        if ("tabs" === x[0] && ++c === n && Array.isArray(x[1]) && x[1][j]) {
+          const f = Object.assign({}, x[1][j][2] || {});
+          (f.h ? delete f.h : (f.h = 1), (x[1][j] = [x[1][j][0], x[1][j][1]].concat(Object.keys(f).length ? [f] : [])));
+        }
+      });
+      return B;
+    });
+  });
   function Xe(t) {
     let e = t[1];
     O.niqud || (e = m(e));
@@ -6365,17 +6399,23 @@ function MAIN(t) {
                   ? '<div class="tch-box">' + Jf() + "</div>"
                   : "img" === i
                     ? '<div class="ed-img"><img data-ik="' + o(t[1]) + '" alt=""></div>'
+                    : "hid" === i
+                      ? typeof Tf !== "undefined" && Tf.on
+                        ? '<div class="hid-mk">🙈 הקטע הזה מוסתר מהמשתמשים (רק בעורך רואים אותו)</div>'
+                        : '<i class="hid-mk x"></i>'
                     : "tabs" === i
                       ? (function () {
                           // 📜 לשוניות (למשל הפטרה לפי נוסח) – הנוסח שנבחר נשמר
-                          const T = Array.isArray(t[1]) ? t[1] : [],
+                          // לשונית מוסתרת (x[2].h) – רק בעורך רואים אותה, עם כפתור להחזרה
+                          const adm = !(typeof Tf === "undefined" || !Tf.on),
+                            T = (Array.isArray(t[1]) ? t[1] : []).map((x, j) => (x.oj = j, x)).filter((x) => adm || !(x[2] && x[2].h)),
                             pk = t[2] || "hafNus",
                             pref = s.get(pk, ""),
                             k = Math.max(0, T.findIndex((x) => x[0] === pref));
                           return (
                             '<div class="hf-tabs' + ("hafNus" === pk ? "" : " ly-tabs") + '" data-pk="' + o(pk) + '">' +
-                            (T.length > 1 ? '<div class="hf-bar">' + T.map((x, j) => '<button type="button" class="hf-tb' + (j === k ? " on" : "") + '" data-hft="' + j + '">' + o(x[0]) + "</button>").join("") + "</div>" : '<div class="hf-one">' + o((T[0] || [""])[0]) + "</div>") +
-                            T.map((x, j) => '<div class="hf-pn"' + (j === k ? "" : " hidden") + ">" + (O.niqud ? x[1] : m(x[1])) + "</div>").join("") +
+                            (T.length > 1 ? '<div class="hf-bar">' + T.map((x, j) => '<button type="button" class="hf-tb' + (j === k ? " on" : "") + (x[2] && x[2].h ? " hid" : "") + '" data-hft="' + j + '">' + (x[2] && x[2].h ? "🙈 " : "") + o(x[0]) + "</button>").join("") + "</div>" : '<div class="hf-one">' + o((T[0] || [""])[0]) + "</div>") +
+                            T.map((x, j) => '<div class="hf-pn"' + (j === k ? "" : " hidden") + ">" + (adm ? '<button type="button" class="hf-hide" data-hfh="' + x.oj + '">' + (x[2] && x[2].h ? "👁 החזר את הלשונית הזו למשתמשים" : "🙈 הסתר את הלשונית הזו מהמשתמשים") + "</button>" : "") + (O.niqud ? x[1] : m(x[1])) + "</div>").join("") +
                             "</div>"
                           );
                         })()
@@ -8356,6 +8396,7 @@ function MAIN(t) {
           ["up", "⬆️", "הזז למעלה"],
           ["down", "⬇️", "הזז למטה"],
           ["del", "🗑", "מחק קטע"],
+          ["hide", "🙈", (i.it.b || []).some((x) => "hid" === x[0]) ? "החזר את הקטע למשתמשים" : "הסתר קטע מהמשתמשים"],
         )
       : Tf.on && d.push(["edit", "✏️", "עריכה (מפתח)"]),
       ji &&
@@ -8551,6 +8592,9 @@ function MAIN(t) {
               case "down":
               case "del":
                 Tf.itemOp(e, t);
+                break;
+              case "hide":
+                hidSave(e, (b) => ((b.some((x) => "hid" === x[0]) ? b.filter((x) => "hid" !== x[0]) : [["hid", ""]].concat(b))));
             }
           })(e.dataset.a, t)),
     );
@@ -30502,7 +30546,7 @@ function doGet(e){
           (this.q = []),
           c.slice(l, cnt > 0 ? l + cnt : void 0).forEach((t) => {
             const e = y[t.dataset.id];
-            if (!e) return;
+            if (!e || t.querySelector(".hid-mk.x")) return;
             rfCat = String(($t[+String(e.s.g).slice(1)] || {}).cat || "");
             const i = e.it,
               c = rf(
