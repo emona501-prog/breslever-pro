@@ -7809,12 +7809,15 @@ function MAIN(t) {
       run = run.filter((r) => !isGo(r));
       if (!run.length) return;
       if (run.length < 2) { run[0].classList.remove("it-sub"); return; }
+      // מעשה/פרק קצר – בלי "קראתי" ו-⋮ בכלל (יש "קראתי את כל המעשה" בראש ובסוף)
+      const tot = run.reduce((n, r) => n + ((r.querySelector(".txt") || r).textContent || "").length, 0);
+      if (tot < 2500) { run.forEach((r) => { r.classList.add("it-sub"); r.classList.remove("it-a"); }); return; }
       let cum = 0;
       run.forEach((r, k) => {
         const tx = r.querySelector(".txt");
         cum += ((tx || r).textContent || "").length;
         const last = k === run.length - 1;
-        if (cum >= 500 || last) { r.classList.remove("it-sub"); r.classList.add("it-a"); cum = 0; }
+        if (cum >= 900 || last) { r.classList.remove("it-sub"); r.classList.add("it-a"); cum = 0; }
         else { r.classList.add("it-sub"); r.classList.remove("it-a"); }
       });
     });
