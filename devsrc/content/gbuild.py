@@ -58,7 +58,7 @@ for S in ST:
         if fl[k] and not allar: tx+=' <small>('+h+')</small>'
         b=[['p',tx]]
         if k==0:
-            b=[['h','<small>'+src+'</small>']]+([['fold',''.join('<p>'+x+'</p>' for x in S['he']),'ביאור']] if allar else [])+b
+            b=[['h','<small>'+src+'</small>']]+([['fold',''.join('<p>'+x+'</p>' for x in S['he'] if x),'ביאור']] if allar else [])+b
         I.append({'n':'','b':b})
     print(S['t'],''.join('A' if f else 'h' for f in fl))
     if gls: print('  !! gloss not placed:',list(gls))
