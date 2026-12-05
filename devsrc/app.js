@@ -25538,32 +25538,9 @@ function doGet(e){
         document.head.appendChild(t));
     } catch (t) {}
   })(),
-    (function () {
-      // לחיצה ארוכה של 8 שניות על מסך הבית – כניסה למצב עורך (במכשיר שכבר זוהה – ישר להגדרות)
-      const H = document.getElementById("homeView");
-      if (!H) return;
-      let T = null,
-        x0 = 0,
-        y0 = 0;
-      const stop = () => (clearTimeout(T), (T = null));
-      (H.addEventListener("pointerdown", (e) => {
-        if (e.target.closest && e.target.closest("input,textarea,select")) return;
-        (stop(), (x0 = e.clientX), (y0 = e.clientY));
-        T = setTimeout(() => {
-          T = null;
-          try {
-            navigator.vibrate && navigator.vibrate(60);
-          } catch (t) {}
-          Tf.on ? (st("✏️ אתה במצב עורך", 2200), It("settings")) : ((window.__admFab = 1), Tf.login());
-        }, 8e3);
-      }),
-        H.addEventListener("pointermove", (e) => T && Math.hypot(e.clientX - x0, e.clientY - y0) > 14 && stop()),
-        ["pointerup", "touchend", "mouseup"].forEach((k) => document.addEventListener(k, stop, !0)),
-        H.addEventListener("touchmove", stop, { passive: !0 }),
-        H.addEventListener("contextmenu", (e) => T && e.preventDefault()));
-    })(),
-    (function () {
-      const t = document.querySelector('#tabbar [data-tab="tikkun"]');
+    // לחיצה ארוכה של 8 שניות על לשונית "הספר" (הבית) או "התיקון הכללי" – כניסה למצב עורך
+    ['#tabbar [data-tab="home"]', '#tabbar [data-tab="tikkun"]'].forEach(function (Q) {
+      const t = document.querySelector(Q);
       if (!t) return;
       ((t.style.webkitTouchCallout = "none"), (t.style.userSelect = "none"), (t.style.webkitUserSelect = "none"));
       let e = null,
@@ -25583,7 +25560,7 @@ function doGet(e){
             try {
               navigator.vibrate && navigator.vibrate(40);
             } catch (t) {}
-            Tf.on ? It("settings") : ((window.__admFab = 1), Tf.login());
+            Tf.on ? (st("✏️ אתה במצב עורך", 2200), It("settings")) : ((window.__admFab = 1), Tf.login());
           }, 8e3)));
       }),
         t.addEventListener("pointermove", (t) => {
@@ -25598,7 +25575,7 @@ function doGet(e){
           },
           !0,
         ));
-    })());
+    }));
   try {
     const t = document.getElementById("reader");
     if (t) {
