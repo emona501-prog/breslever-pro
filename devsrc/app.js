@@ -7294,7 +7294,8 @@ function MAIN(t) {
     if ((Aa && Aa._io && Aa._io.disconnect(), (Aa = null), t && t.day))
       return (function () {
         const t = jl();
-        if (!t.has) return void It("day");
+        // אין סדר יום: מחליפים את הכניסה בהיסטוריה (אחרת "חזור" חוזר לכאן ושוב קופץ לאותו מסך)
+        if (!t.has) return (history.replaceState({ v: "day", p: {} }, ""), void It("day", {}, !1));
         const e = t.total ? Math.round((100 * (t.total - t.left)) / t.total) : 0;
         l("#rTitle").innerHTML = '📅 סדר היום שלי<span class="sub" id="rSub">' + o((l("#hebDate") && l("#hebDate").textContent) || "") + "</span>";
         let i =
