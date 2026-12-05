@@ -41,15 +41,27 @@ for S in ST:
     fl=[isar(x) for x in segs]
     if S.get('f'): fl=[c=='A' for c in S['f']]
     allar=all(fl)
+    from gl import GL
+    gls=dict(GL.get(S['t'],{})); gls.update(S.get('gl',{}))
+    NK='[\u0591-\u05c7]*'
+    def gloss(tx):
+        for w in list(gls):
+            pat='(?<![א-ת])'+'[\\s]+'.join(NK.join(map(re.escape,part))+NK for part in w.split())
+            m=re.search(pat,tx)
+            if m:
+                tx=tx[:m.end()]+' <small>('+gls.pop(w)+')</small>'+tx[m.end():]
+        return tx
     I=[]
     for k,(s,h) in enumerate(zip(segs,S['he'])):
         tx=com(s)
+        if not fl[k]: tx=gloss(tx)
         if fl[k] and not allar: tx+=' <small>('+h+')</small>'
         b=[['p',tx]]
         if k==0:
             b=[['h','<small>'+src+'</small>']]+([['fold',''.join('<p>'+x+'</p>' for x in S['he']),'ביאור']] if allar else [])+b
         I.append({'n':'','b':b})
     print(S['t'],''.join('A' if f else 'h' for f in fl))
+    if gls: print('  !! gloss not placed:',list(gls))
     I.append({'n':'','b':[['go','📖 למקור בגמרא','v%dg0.%d.0'%(VI[S['m']],ci_g)]]})
     ci=len(chs); chs.append({'t':S['t'],'i':I}); items.append({'t':S['t'],'k':'מעשה','s':src,'id':'v222g12.%d.0'%ci}); keys.append((ORD.index(S['m']),S['a']))
 W='/home/claude/breslever-pro/www/data/'

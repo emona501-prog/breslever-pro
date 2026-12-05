@@ -7808,9 +7808,10 @@ function MAIN(t) {
       run.filter(isGo).forEach((r) => { r.classList.add("it-sub"); r.classList.remove("it-a"); });
       run = run.filter((r) => !isGo(r));
       if (!run.length) return;
-      if (run.length < 2) { run[0].classList.remove("it-sub"); return; }
       // מעשה/פרק קצר – בלי "קראתי" ו-⋮ בכלל (יש "קראתי את כל המעשה" בראש ובסוף)
       const tot = run.reduce((n, r) => n + ((r.querySelector(".txt") || r).textContent || "").length, 0);
+      const whole = !run[0].previousElementSibling || !run[0].previousElementSibling.classList.contains("item");
+      if (run.length < 2 && !(whole && tot < 2500)) { run[0].classList.remove("it-sub"); return; }
       if (tot < 2500) { run.forEach((r) => { r.classList.add("it-sub"); r.classList.remove("it-a"); }); return; }
       let cum = 0;
       run.forEach((r, k) => {
