@@ -22978,6 +22978,19 @@ function doGet(e){
     const R = l("#readerView");
     R && new MutationObserver(() => (clearTimeout(spMark.t), (spMark.t = setTimeout(spMark, 250)))).observe(R, { childList: !0, subtree: !0 });
   }, 0);
+  // 🖼️ שיתוף קטע (למשל בחיזוקים לימי חנוכה) כסטטוס – עם המקור בסוף
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-stid]");
+    if (!b) return;
+    e.preventDefault();
+    const f = b.closest(".chz-ft"),
+      P = f && f.previousElementSibling,
+      src = f && f.querySelector(".chz-src");
+    if (!P) return;
+    const t = (P.innerText || "").replace(/\s+/g, " ").trim(),
+      lab = src ? src.textContent.replace(/^📖\s*/, "").trim() : "";
+    kf(b.dataset.stid, t + (lab ? "\n(" + lab + ")" : ""));
+  });
   // 🕎 "למנצח" בצורת המנורה: בכל מקום שמופיע המזמור – לשונית נפתחת עם המזמור מסודר על קני המנורה
   const MNR_RE = /^למנצחבנגינו?תמזמורשיר/;
   function mnrTxt(it) {
