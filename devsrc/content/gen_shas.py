@@ -45,16 +45,26 @@ for sid,sname,trs in SEDER:
         for ai,segs in enumerate(D['gemara']):
             if not segs: continue
             ci=len(chs); its=[]
+            # איחוד קטעים קצרים לפסקה אחת (~600 תווים), ופסקה חדשה בתחילת מתני'/גמ'
+            grp=[]; cur=[]; ln=0
             for mi,mt in enumerate(segs):
-                its.append({'n':heb(mi+1),'b':[['p',com(mt)]]})
+                t=re.sub(r'<[^>]+>','',mt).strip()
+                if cur and (ln>=600 or re.match(r'[^א-ת]*(מ[^א-ת]*ת[^א-ת]*נ[^א-ת]*י|ג[^א-ת]*מ[^א-ת]*[׳\'](?![א-ת])|ה[^א-ת]*ד[^א-ת]*ר[^א-ת]*ן)',t)):
+                    grp.append(cur); cur=[]; ln=0
+                cur.append(mi); ln+=len(t)
+            if cur: grp.append(cur)
+            for gi,G in enumerate(grp):
+                its.append({'n':heb(gi+1),'b':[['p',com(segs[mi])] for mi in G]})
                 row=[]
                 for k,(chn,t) in enumerate(coms):
-                    try: cm=t[ai][mi] if ai<len(t) and t[ai] and mi<len(t[ai]) else []
-                    except Exception: cm=[]
-                    if isinstance(cm,str): cm=[cm]
-                    parts=[com(x) for x in cm if isinstance(x,str) and x.strip()]
+                    parts=[]
+                    for mi in G:
+                        try: cm=t[ai][mi] if ai<len(t) and t[ai] and mi<len(t[ai]) else []
+                        except Exception: cm=[]
+                        if isinstance(cm,str): cm=[cm]
+                        parts+=[com(x) for x in cm if isinstance(x,str) and x.strip()]
                     if parts: row.append([k,'<br>'.join(parts)])
-                if row: mg['0.%d.%d'%(ci,mi)]=row
+                if row: mg['0.%d.%d'%(ci,gi)]=row
             chs.append({'t':'דַּף '+gr(heb(ai//2+1))+' '+('ע״א' if ai%2==0 else 'ע״ב'),'i':its})
         vi=ex.get(mkey)
         if vi is None: vi=len(c['books']); c['books'].append(None); c['groups'].append('')
