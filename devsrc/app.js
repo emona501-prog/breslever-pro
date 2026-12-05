@@ -6327,7 +6327,11 @@ function MAIN(t) {
     if (b.classList.contains("hf-sef")) return void (window.NAT && NAT.openUrl ? NAT.openUrl(b.dataset.url) : window.open(b.dataset.url, "_blank"));
     const w = b.closest(".hf-tabs"),
       j = +b.dataset.hft;
-    (w.querySelectorAll(".hf-tb").forEach((x, i) => x.classList.toggle("on", i === j)), w.querySelectorAll(".hf-pn").forEach((x, i) => (x.hidden = i !== j)), s.set("hafNus", b.textContent.trim()));
+    (w.querySelectorAll(".hf-tb").forEach((x, i) => x.classList.toggle("on", i === j)), w.querySelectorAll(".hf-pn").forEach((x, i) => (x.hidden = i !== j)), s.set(w.dataset.pk || "hafNus", b.textContent.trim()));
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-rdc]");
+    b && Ue && Ue.si >= 0 && (e.preventDefault(), We(Ue.si, +b.dataset.rdc));
   });
   function Xe(t) {
     let e = t[1];
@@ -6353,10 +6357,11 @@ function MAIN(t) {
                       ? (function () {
                           // 📜 לשוניות (למשל הפטרה לפי נוסח) – הנוסח שנבחר נשמר
                           const T = Array.isArray(t[1]) ? t[1] : [],
-                            pref = s.get("hafNus", ""),
+                            pk = t[2] || "hafNus",
+                            pref = s.get(pk, ""),
                             k = Math.max(0, T.findIndex((x) => x[0] === pref));
                           return (
-                            '<div class="hf-tabs">' +
+                            '<div class="hf-tabs' + ("hafNus" === pk ? "" : " ly-tabs") + '" data-pk="' + o(pk) + '">' +
                             (T.length > 1 ? '<div class="hf-bar">' + T.map((x, j) => '<button type="button" class="hf-tb' + (j === k ? " on" : "") + '" data-hft="' + j + '">' + o(x[0]) + "</button>").join("") + "</div>" : '<div class="hf-one">' + o((T[0] || [""])[0]) + "</div>") +
                             T.map((x, j) => '<div class="hf-pn"' + (j === k ? "" : " hidden") + ">" + (O.niqud ? x[1] : m(x[1])) + "</div>").join("") +
                             "</div>"
@@ -7518,6 +7523,19 @@ function MAIN(t) {
     const i = e.c[t.ci] || e.c[0];
     ((Ue = { si: t.si, ci: t.ci }), (l("#rTitle").innerHTML = o(m(i.t)) + '<span class="sub" id="rSub">' + o(m(L(e))) + "</span>"));
     let c =
+      // 🕎 קונטרס חנוכה: לשוניות בראש הקורא לכל חלקי הקונטרס
+      ("V36" === e.g && e.c.length > 1
+        ? '<div class="rd-chips">' +
+          e.c
+            .map(
+              (x, j) =>
+                '<button type="button" class="rd-chip' + (j === t.ci ? " on" : "") + '" data-rdc="' + j + '">' +
+                o(m(x.t).replace(/לשמונת ימי חנ[ו]?כה/, "לכל נר").replace(/ לימי חנ[ו]?כה| מימי חנ[ו]?כה| על חנ[ו]?כה/, "").replace(/^סדר הדלקת נרות חנ[ו]?כה$/, "סדר ההדלקה")) +
+                "</button>",
+            )
+            .join("") +
+          "</div>"
+        : "") +
       '<div class="r-chap-title"><div class="k">' +
       (e.vol && VOLS.length > 1 ? o(e.vol) + " · " : "") +
       L(e) +
