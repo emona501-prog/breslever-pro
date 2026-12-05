@@ -31103,8 +31103,8 @@ function doGet(e){
             } catch (t) {}
             (Wt(),
               st('מצב מפתח פעיל ✏️ — במסך הבית: "עריכת המסך"; בכל קטע: ⋯ ← עריכה', 4200),
-              Ft.settings(),
-              window.__admFab && ((window.__admFab = 0), It("settings")));
+              admDoor(),
+              window.__admFab ? ((window.__admFab = 0), It("settings")) : admRefresh());
           } else st("קוד שגוי");
         };
         ((l("#pinGo", t).onclick = e),
@@ -31117,7 +31117,7 @@ function doGet(e){
         try {
           (sessionStorage.removeItem(SPFX + "admin"), s.set("admDev", 0));
         } catch (t) {}
-        (st("יצאת ממצב מפתח"), Ft.settings());
+        (st("יצאת ממצב העורך 🚪"), admDoor(), admRefresh());
       },
       toText: (t) =>
         t
@@ -31281,6 +31281,34 @@ function doGet(e){
     } catch (t) {}
     (st("נשמר ✓ — מרענן…", 1200), setTimeout(() => location.reload(), 380));
   }
+  // 🚪 דלת העורך: כפתור קטן קבוע למעלה – כניסה ויציאה ממצב העורך בלחיצה אחת
+  // מופיע רק במכשיר של הבעלים (שיש בו מפתח גיטהאב) או כשמצב העורך פתוח
+  function admRefresh() {
+    try {
+      Pt(Bt.v, Bt.p || {});
+    } catch (e) {}
+  }
+  function admDoor() {
+    let d = document.getElementById("admDoor");
+    const own = !!s.get("ghTok", "");
+    if (!Tf.on && !own) return void (d && d.remove());
+    d ||
+      ((d = document.createElement("button")),
+      (d.id = "admDoor"),
+      (d.type = "button"),
+      (d.className = "no-emi"),
+      document.body.appendChild(d),
+      (d.onclick = () => {
+        Tf.on
+          ? Tf.logout()
+          : own
+            ? ((Tf.on = !0), s.set("admDev", 1), st("✏️ נכנסת למצב העורך", 2200), admDoor(), admRefresh())
+            : Tf.login();
+      }));
+    d.classList.toggle("on", !!Tf.on);
+    d.innerHTML = '<img src="ic/door.webp" alt=""><span>' + (Tf.on ? "יציאה מעורך" : "עורך") + "</span>";
+  }
+  setTimeout(admDoor, 1200);
   function Nf(t, e) {
     return t.id + "." + e.hi;
   }
