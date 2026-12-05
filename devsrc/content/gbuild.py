@@ -1,0 +1,54 @@
+import json,glob,hashlib,os,re,sys,html
+sys.path.insert(0,'/home/claude/breslever-pro/devsrc/content')
+from g import L
+from st1 import ST
+def heb(n):
+    s=''
+    for v,c in ((100,'ק'),):
+        while n>=v: s+=c; n-=v
+    if n==15: return s+'טו'
+    if n==16: return s+'טז'
+    for v,c in ((90,'צ'),(80,'פ'),(70,'ע'),(60,'ס'),(50,'נ'),(40,'מ'),(30,'ל'),(20,'כ'),(10,'י'),(9,'ט'),(8,'ח'),(7,'ז'),(6,'ו'),(5,'ה'),(4,'ד'),(3,'ג'),(2,'ב'),(1,'א')):
+        while n>=v: s+=c; n-=v
+    return s
+def com(t):
+    t=re.sub(r'</?(big|strong)>','',t); t=re.sub(r'<[^>]+>','',t)
+    return re.sub(r'\s+',' ',html.escape(html.unescape(t),quote=False)).strip()
+sh=open('/home/claude/breslever-pro/devsrc/shell.html').read()
+cfg=json.loads(re.search(r'id="bookcfg">(.*?)</script>',sh,re.S).group(1))
+VI={b['mkey'][6:].replace(' ','_'):i for i,b in enumerate(cfg['books']) if b and str(b.get('mkey','')).startswith('Bavli ')}
+chs=[];items=[]
+for S in ST:
+    D=L(S['m']);g=D['gemara'];x,i=S['a'];segs=[]
+    while True:
+        segs.append(g[x][i])
+        if (x,i)==S['b']: break
+        i+=1
+        if i>=len(g[x]): x+=1;i=0
+    assert len(segs)==len(S['he']),(S['t'],len(segs),len(S['he']))
+    ax=S['a'][0]
+    src='מסכת %s · דף %s ע״%s'%(D['he'],heb(ax//2+1),'א' if ax%2==0 else 'ב')
+    ci_g=sum(1 for q in g[:ax] if q)
+    I=[]
+    for k,(s,h) in enumerate(zip(segs,S['he'])):
+        b=[['p',com(s)],['ins','<b>ביאור:</b> '+h]]
+        if k==0: b=[['h','<small>'+src+'</small>']]+b
+        I.append({'n':'','b':b})
+    I.append({'n':'','b':[['go','📖 למקור בגמרא','v%dg0.%d.0'%(VI[S['m']],ci_g)]]})
+    ci=len(chs); chs.append({'t':S['t'],'i':I}); items.append({'t':S['t'],'k':'מעשה','s':src,'id':'v222g12.%d.0'%ci})
+    print(ci,S['t'],src)
+W='/home/claude/breslever-pro/www/data/'
+F=glob.glob(W+'b222_V222.*.json')[0]
+d=json.load(open(F)); d=[s for s in d if s['id']!='v222g12']
+d.append({'id':'v222g12','short':'מעשיות הגמרא','name':'','g':'V222','c':chs})
+js=json.dumps(d,ensure_ascii=False,separators=(',',':'))
+fn='b222_V222.'+hashlib.md5(js.encode()).hexdigest()[:10]+'.json'
+open(W+fn,'w').write(js)
+if os.path.basename(F)!=fn: os.remove(F)
+p='/home/claude/breslever-pro/devsrc/shell.html';s=open(p).read();s=s.replace(os.path.basename(F),fn);open(p,'w').write(s)
+st=json.load(open(W+'stories.json'))
+zi=[g['id'] for g in st['g']].index('zohar')
+st['g']=[g for g in st['g'] if g['id']!='gemara']
+st['g'].insert(zi+1,{'id':'gemara','t':'מעשיות הגמרא','sub':'מעשיות מהתלמוד הבבלי – כלשון הגמרא, עם ביאור','items':items})
+json.dump(st,open(W+'stories.json','w'),ensure_ascii=False,separators=(',',':'))
+print(fn,len(items))
