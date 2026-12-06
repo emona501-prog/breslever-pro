@@ -23158,10 +23158,10 @@ function doGet(e){
     (one(2, -1, V[1]), one(1, -1, V[2]), one(0, -1, V[3]));
     const v5 = words(V[4]),
       tail = v5.length > 6 ? v5.splice(v5.length - 3) : [];
-    rows.push([{ P: [[CX, TOP], [CX, 1132]], L: 1132 - TOP }, v5]);
+    rows.push([{ P: [[CX, TOP], [CX, 2010]], L: 2010 - TOP }, v5]);
     (one(0, 1, V[5]), one(1, 1, V[6]), one(2, 1, V[7]));
     // גודל אות אחיד לכל המנורה
-    const fs = Math.min(40, ...rows.map(([ln, w]) => (ln.L - 10) / tw(w)));
+    const fs = Math.min(48, ...rows.map(([ln, w]) => (ln.L - 10) / tw(w)));
     let T = "",
       DF = "";
     rows.forEach(([ln, w], j) => {
@@ -23170,7 +23170,7 @@ function doGet(e){
         id = "mnrp" + j + "_" + Math.random().toString(36).slice(2, 7);
       // הנתיב הפוך (מהגזע אל הנר) – כך הכתב העברי נקרא מהנר כלפי מטה
       DF += '<path id="' + id + '" d="M' + ln.P.slice().reverse().map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L") + '"/>';
-      T += '<text direction="rtl" font-size="' + fs.toFixed(2) + '" word-spacing="' + Math.min(ws, fs * 1.5).toFixed(2) + '" dominant-baseline="central"><textPath href="#' + id + '" startOffset="' + (ln.L - 5).toFixed(1) + '" text-anchor="start">' + o(w.join(" ")) + "</textPath></text>";
+      T += '<text direction="rtl" font-size="' + fs.toFixed(2) + '" word-spacing="' + ws.toFixed(2) + '" dominant-baseline="central"><textPath href="#' + id + '" startOffset="' + (ln.L - 5).toFixed(1) + '" text-anchor="start">' + o(w.join(" ")) + "</textPath></text>";
     });
     // הפסוק הראשון מחולק לשבע מעל שבעת הנרות (מימין לשמאל): למנ · צח ב · נגי · נו · ת מז · מור · שיר
     let v1 = "";
@@ -23189,7 +23189,8 @@ function doGet(e){
       7 === parts.length && parts.every(Boolean)
         ? parts.forEach((t, j) => (v1 += '<text class="mnr-t" x="' + (CX + xs[j]) + '" y="100" text-anchor="middle" font-size="46">' + o(t) + "</text>"))
         : (v1 = '<text class="mnr-t" x="' + CX + '" y="100" text-anchor="middle" font-size="60">' + o(V[0]) + "</text>");
-      tail.length && (v1 += '<text class="mnr-t" x="' + CX + '" y="2292" text-anchor="middle" font-size="58">' + o(tail.join(" ")) + "</text>");
+      // סוף הפסוק האמצעי – על חזית בסיס המנורה
+      tail.length && (v1 += '<text class="mnr-t" x="' + CX + '" y="2163" text-anchor="middle" dominant-baseline="central" font-size="62" word-spacing="14">' + o(tail.join(" ")) + "</text>");
     }
     ms.remove();
     return (
