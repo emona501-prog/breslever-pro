@@ -23123,14 +23123,16 @@ function doGet(e){
   }
   function mnrSvg(V) {
     if (!V) return '<div class="sh-sub">לא הצלחתי לסדר את המזמור כאן</div>';
-    // המזמור כתוב על קני מנורת הזהב (תמונה ic/mnr_gold.webp, 1592×2050). מידות הקנים נמדדו מהתמונה.
+    // המזמור כתוב על קני מנורת הזהב (תמונה ic/mnr_gold.webp, 1592×2340). מידות הקנים נמדדו מהתמונה:
+    // כל קנה – מוט ישר מהנר כלפי מטה, ורבע עיגול בתחתית עד הגזע.
     const W = 1592,
-      H = 2050,
-      CX = 795,
+      H = 2340,
+      CX = 796.5,
+      TOP = 456,
       R = [
-        [222, 388],
-        [441, 386],
-        [667, 372],
+        [229, 1043],
+        [459, 1023.5],
+        [690.5, 1004],
       ],
       NS = "http://www.w3.org/2000/svg",
       ff = getComputedStyle(document.querySelector("#reader") || document.body).fontFamily,
@@ -23142,30 +23144,24 @@ function doGet(e){
     (mt.setAttribute("font-size", "20"), mt.setAttribute("font-family", ff), mt.setAttribute("font-weight", "700"), ms.appendChild(mt));
     const wd = (w) => ((mt.textContent = w), mt.getComputedTextLength() / 20),
       tw = (ws) => ws.reduce((a, w) => a + wd(w), 0) + 0.3 * (ws.length - 1);
-    // קשת של קנה: מהנר (למעלה) עד החיבור לגזע. dr – הזזה מקו האמצע (לשתי שורות בקנה הפנימי)
-    const arc = (k, side, dr) => {
-      const r = R[k][0] + dr,
+    const arm = (k, side) => {
+      const r = R[k][0],
         cy = R[k][1],
-        a0 = Math.max(0.03, Math.asin(Math.min(1, (412 - cy) / r))),
-        a1 = Math.acos(Math.min(0.98, 60 / r)),
-        P = [];
-      for (let a = a0; a <= a1 + 1e-6; a += (a1 - a0) / 60) P.push([CX + side * r * Math.cos(a), cy + r * Math.sin(a)]);
-      return { P, L: r * (a1 - a0) };
+        a1 = Math.acos(Math.min(0.98, 54 / r)),
+        P = [[CX + side * r, TOP]];
+      for (let a = 0; a <= a1 + 1e-6; a += a1 / 60) P.push([CX + side * r * Math.cos(a), cy + r * Math.sin(a)]);
+      return { P, L: cy - TOP + r * a1 };
     };
-    const D = 21,
-      rows = [];
+    const rows = [],
+      one = (k, side, t) => rows.push([arm(k, side), words(t)]);
     // משמאל (של הצופה) לימין: פסוקים ב-ג-ד, בגזע ה, ומימין ו-ז-ח. כל קנה נקרא מהנר כלפי מטה אל הגזע.
-    const one = (k, side, t) => rows.push([arc(k, side, 0), words(t)]),
-      two = (side, t) => {
-        const w = words(t),
-          h = Math.ceil(w.length / 2);
-        (rows.push([arc(0, side, side < 0 ? D : -D), w.slice(0, h)]), rows.push([arc(0, side, side < 0 ? -D : D), w.slice(h)]));
-      };
-    (one(2, -1, V[1]), one(1, -1, V[2]), two(-1, V[3]));
-    rows.push([{ P: [[CX, 412], [CX, 1545]], L: 1133 }, words(V[4])]);
-    (two(1, V[5]), one(1, 1, V[6]), one(2, 1, V[7]));
+    (one(2, -1, V[1]), one(1, -1, V[2]), one(0, -1, V[3]));
+    const v5 = words(V[4]),
+      tail = v5.length > 6 ? v5.splice(v5.length - 3) : [];
+    rows.push([{ P: [[CX, TOP], [CX, 1132]], L: 1132 - TOP }, v5]);
+    (one(0, 1, V[5]), one(1, 1, V[6]), one(2, 1, V[7]));
     // גודל אות אחיד לכל המנורה
-    const fs = Math.min(44, ...rows.map(([ln, w]) => (ln.L - 10) / tw(w)));
+    const fs = Math.min(40, ...rows.map(([ln, w]) => (ln.L - 10) / tw(w)));
     let T = "",
       DF = "";
     rows.forEach(([ln, w], j) => {
@@ -23176,24 +23172,24 @@ function doGet(e){
       DF += '<path id="' + id + '" d="M' + ln.P.slice().reverse().map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L") + '"/>';
       T += '<text direction="rtl" font-size="' + fs.toFixed(2) + '" word-spacing="' + Math.min(ws, fs * 1.5).toFixed(2) + '" dominant-baseline="central"><textPath href="#' + id + '" startOffset="' + (ln.L - 5).toFixed(1) + '" text-anchor="start">' + o(w.join(" ")) + "</textPath></text>";
     });
-    // הפסוק הראשון מחולק לשבע מעל שבעת הנרות (מימין לשמאל): למנ · צח · בנגי · נות · מז · מור · שיר
+    // הפסוק הראשון מחולק לשבע מעל שבעת הנרות (מימין לשמאל): למנ · צח ב · נגי · נו · ת מז · מור · שיר
     let v1 = "";
     {
       const cl = (w) => w.match(/[א-ת][֑-ׇ]*/g) || [w],
         w1 = words(V[0]),
-        cut = [3, 4, 2],
-        xs = [667, 441, 222, 0, -222, -441, -667];
+        xs = [690.5, 459, 229, 0, -229, -459, -690.5];
       let parts = [];
       if (4 === w1.length) {
-        w1.slice(0, 3).forEach((w, j) => {
-          const c = cl(w);
-          parts.push(c.slice(0, cut[j]).join(""), c.slice(cut[j]).join(""));
-        });
-        parts.push(w1[3]);
+        const a = cl(w1[0]),
+          b = cl(w1[1]),
+          c = cl(w1[2]),
+          j = (x) => x.join("");
+        b.length >= 6 && a.length >= 4 && c.length >= 3 && (parts = [j(a.slice(0, 3)), j(a.slice(3)) + " " + b[0], j(b.slice(1, 4)), j(b.slice(4, -1)), b[b.length - 1] + " " + j(c.slice(0, 2)), j(c.slice(2)), w1[3]]);
       }
       7 === parts.length && parts.every(Boolean)
-        ? parts.forEach((t, j) => (v1 += '<text class="mnr-t" x="' + (CX + xs[j]) + '" y="78" text-anchor="middle" font-size="46">' + o(t) + "</text>"))
-        : (v1 = '<text class="mnr-t" x="' + CX + '" y="78" text-anchor="middle" font-size="60">' + o(V[0]) + "</text>");
+        ? parts.forEach((t, j) => (v1 += '<text class="mnr-t" x="' + (CX + xs[j]) + '" y="100" text-anchor="middle" font-size="46">' + o(t) + "</text>"))
+        : (v1 = '<text class="mnr-t" x="' + CX + '" y="100" text-anchor="middle" font-size="60">' + o(V[0]) + "</text>");
+      tail.length && (v1 += '<text class="mnr-t" x="' + CX + '" y="2292" text-anchor="middle" font-size="58">' + o(tail.join(" ")) + "</text>");
     }
     ms.remove();
     return (
