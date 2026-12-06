@@ -21948,6 +21948,15 @@ function doGet(e){
       (l("#printPreview").classList.add("hidden"), $a && (($a = !1), Rt++, history.back()));
     }));
   const yo = JSON.parse(document.getElementById("hildata").textContent),
+    // לוח מורחב: עוד צדיקים לכל יום (מרבני כל העדות) – מוצגים אחרי הרשימה העיקרית
+    yo2 = (() => {
+      try {
+        return JSON.parse(document.getElementById("hildata2").textContent);
+      } catch (t) {
+        return {};
+      }
+    })(),
+    yo2S = new Set([].concat(...Object.values(yo2))),
     uo = (() => {
       try {
         return JSON.parse(document.getElementById("brzdata").textContent);
@@ -22289,6 +22298,7 @@ function doGet(e){
     const e = Ro(t),
       i = Go()[e] || [];
     return (yo[e] || [])
+      .concat(s.get("hilMore", !0) ? yo2[e] || [] : [])
       .filter((t) => !i.includes(t) && !i.includes(xo(e, t)))
       .map((t) => xo(e, t))
       .concat(Fo()[e] || []);
@@ -25727,7 +25737,9 @@ function doGet(e){
       return;
     }
     const s = e.filter((t) => Qo(t)),
-      n = e.filter((t) => !Qo(t));
+      n0 = e.filter((t) => !Qo(t)),
+      nM = n0.filter((t) => !yo2S.has(t)),
+      n = nM.concat(n0.filter((t) => yo2S.has(t)).slice(0, Math.max(3, 6 - nM.length)));
     ((i.innerHTML =
       '<button class="hil-card" data-go="calendar"><span class="hil-ic">' + IC("candle") + '</span><span class="hil-b"><span class="hil-t">הילולת הצדיקים היום</span>' +
       (n.length ? '<span class="hil-n" id="hilN"></span>' : "") +
@@ -26770,6 +26782,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-07", '<img class="ch-ic" src="ic/candle.webp" alt="">', "לוח ההילולות התרחב", "נוספו יותר מ־2,200 צדיקים וגדולי ישראל מכל העדות ללוח ההילולות – עם שם ספרם, מקום קבורתם ושנת ההסתלקות. בכל יום בלוח: הצדיקים העיקריים, ומתחתם \"עוד צדיקים ביום זה\". אפשר גם לחפש צדיק לפי שם."],
       ["2026-12-06c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר לומד ומשתפר", "אחרי כל תשובה של העוזר אפשר לסמן: האם התשובה עזרה? 👍/👎. אם לא – כותבים בקצרה מה חיפשתם, וזה מגיע אלינו כדי ללמד את העוזר. בנוסף, העוזר זוכר מה בחרתם ומציג זאת ראשון בפעם הבאה. וגם: \"תפתח לי למנצח בצורת המנורה\" – פותח את המנורה."],
       ["2026-12-06b", '<img class="ch-ic" src="ic/printer.webp" alt="">', "ברכת המזון ומעין שלוש להדפסה", "בברכת המזון – כפתור ההדפסה מכין עכשיו דף מעוצב: ברכת המזון המלאה בשני עמודים, ו\"מעין שלוש\" (על המחיה, על הגפן, על העץ) לבחירה: דף A4 שלם, או שתי ברכות בגודל A5 בדף אחד לגזירה. אפשר גם לשמור כקובץ PDF ולשתף."],
       ["2026-12-06", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מעשיות הגמרא", "בלשונית הסיפורים – קבוצה חדשה: \"מעשיות הגמרא\". מעשיות מהתלמוד הבבלי, לפי סדר הש\"ס (ועוד מתווספות), כלשון הגמרא, ומתחת לכל קטע ביאור בעברית פשוטה: חוני המעגל, אבא חלקיה, נחום איש גם זו, תנורו של עכנאי, קמצא ובר קמצא, רבי עקיבא ועוד. בסוף כל מעשה קישור למקומו בגמרא."],
@@ -30907,9 +30920,8 @@ function doGet(e){
         r.g.toLocaleDateString("he-IL") +
         "</div>" +
         (e.length
-          ? e
-              .map(
-                (t) =>
+          ? (() => {
+              const hrow = (t) =>
                   '<div class="hil-row" style="display:flex;align-items:center;gap:8px"><button class="hsh-b" data-hsh="' +
                   o(t) +
                   '" title="שיתוף" aria-label="שיתוף">📤</button><button class="hsh-b" data-hpin="' +
@@ -30926,8 +30938,13 @@ function doGet(e){
                   '<button class="btn sm" data-hdel="' +
                   o(t) +
                   '" aria-label="הסר" style="color:var(--muted)">✕</button></div>',
-              )
-              .join("")
+                eM = e.filter((t) => !yo2S.has(t)),
+                eX = e.filter((t) => yo2S.has(t));
+              return (
+                eM.map(hrow).join("") +
+                (eX.length ? (eM.length ? '<details class="hil-more"><summary>🕯️ עוד ' + eX.length + " צדיקים ביום זה</summary>" + eX.map(hrow).join("") + "</details>" : eX.map(hrow).join("")) : "")
+              );
+            })()
           : '<div style="color:var(--muted);padding:6px 0">אין הילולות ברשימה ביום זה</div>') +
         ((Go()[Ro(r.h)] || []).length
           ? '<button class="btn sm" id="hilRestore" style="margin-top:8px">↺ החזר ' + Go()[Ro(r.h)].length + " שהוסתרו</button>"
@@ -31309,6 +31326,7 @@ function doGet(e){
       const [e, i] = t.split("|"),
         l = Go()[t] || [];
       (yo[t] || [])
+        .concat(yo2[t] || [])
         .filter((e) => !l.includes(e) && !l.includes(xo(t, e)))
         .map((e) => xo(t, e))
         .concat(Fo()[t] || [])
