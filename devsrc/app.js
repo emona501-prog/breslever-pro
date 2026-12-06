@@ -6809,6 +6809,64 @@ function MAIN(t) {
             }))
       : Promise.reject(new Error("nomg"));
   }
+  // 📜 מדרשים על הפסוק: אינדקס קטן לכל ספר בתנ"ך (פסוק → מקומות במדרשים); הטקסט נלקח מספרי המדרש עצמם
+  const MDX = { c: {}, p: {} };
+  function mdxLoad(t) {
+    const e = $t[t];
+    return e && "string" == typeof e.mdx
+      ? MDX.c[t]
+        ? Promise.resolve(MDX.c[t])
+        : MDX.p[t] ||
+          (MDX.p[t] = fetch("data/" + e.mdx)
+            .then((t) => (t.ok ? t.json() : {}))
+            .then((e) => ((MDX.c[t] = e), e))
+            .catch(() => (delete MDX.p[t], {})))
+      : Promise.resolve({});
+  }
+  function mdxSnip(html, off) {
+    // חלון סביב מראה המקום, נחתך ברווחים, בלי תגיות שבורות
+    let a = Math.max(0, off - 420),
+      b = Math.min(html.length, off + 560);
+    for (; a > 0 && " " !== html[a - 1]; ) a--;
+    for (; b < html.length && " " !== html[b]; ) b++;
+    let t = html.slice(a, b);
+    t = t.replace(/^[^<>]*>/, "").replace(/<[^<>]*$/, "");
+    t = t.replace(/^((?:(?!<small>|<b>)[\s\S])*?)<\/(small|b)>/, "$1");
+    const op = (x) => (t.match(new RegExp("<" + x + ">", "g")) || []).length - (t.match(new RegExp("</" + x + ">", "g")) || []).length;
+    for (const x of ["small", "b"]) for (let k = op(x); k > 0; k--) t += "</" + x + ">";
+    return (a > 0 ? "… " : "") + t.trim() + (b < html.length ? " …" : "");
+  }
+  function mdxFill(P) {
+    if (P.dataset.st) return;
+    P.dataset.st = "load";
+    const L = P.dataset.mdl.split("|").map((x) => x.split(":")),
+      vols = [...new Set(L.map((x) => +x[0]))],
+      draw = () => {
+        const cite = P.dataset.mdc || "";
+        P.innerHTML =
+          '<b class="mg-n">מדרשים</b>' +
+          L.map((x, j) => {
+            const v = +x[0],
+              [si, ci, ii] = x[1].split(".").map(Number),
+              sec = n.find((q) => q && q.id === "v" + v + "g" + si),
+              ch = sec && sec.c[ci],
+              it = ch && ch.i[ii];
+            if (!it) return "";
+            const html = (it.b || []).filter((b) => "p" === b[0]).map((b) => b[1])[0] || "",
+              ttl = m(g(($t[v] || {}).title || "")) + (sec.short && m(g(sec.short)) !== m(g(($t[v] || {}).title || "")) ? " · " + m(g(sec.short)) : "") + " · " + g(ch.t) + (it.n ? ", " + it.n : "");
+            return '<div class="mdx-i' + (j >= 5 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">למדרש ‹</button></div><div class="mdx-t">' + mdxSnip(html, +x[2] || 0) + "</div></div>";
+          }).join("") +
+          (L.length > 5 ? '<button type="button" class="btn sm mdx-more">עוד ' + (L.length - 5) + " מדרשים על הפסוק</button>" : "");
+        P.dataset.st = "ok";
+        const mb = l(".mdx-more", P);
+        mb && (mb.onclick = (e) => (e.stopPropagation(), P.classList.add("all"), mb.remove()));
+        a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), Ye(b.dataset.goid))));
+      };
+    P.innerHTML = '<div class="mg-ld">טוען מדרשים…</div>';
+    (LZ.on && LZ.miss(vols).length ? LZ.ensure(vols) : Promise.resolve())
+      .then(draw)
+      .catch(() => ((P.dataset.st = ""), (P.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון את המדרשים. בדקו את החיבור ונסו שוב.</div>')));
+  }
   // מיפוי פסוק בספר "תהלים" (לאמירה) → אותו פסוק ב"תהלים עם מפרשים"
   let THMG = null;
   function thMgKey(e, n) {
@@ -6837,21 +6895,32 @@ function MAIN(t) {
     const c = +e.slice(1, e.indexOf("g"));
     t.dataset.st = "load";
     t.innerHTML = '<div class="mg-ld">טוען מפרשים…</div>';
-    mgLoad(c)
-      .then((c) => {
-        const l = c.c[e.slice(e.indexOf("g") + 1)] || [];
-        if (!l.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
-        const a = mgOpenNames();
+    Promise.all([mgLoad(c), mdxLoad(c)])
+      .then(([c, X]) => {
+        const l = c.c[e.slice(e.indexOf("g") + 1)] || [],
+          md = (X || {})[e.slice(e.indexOf("g") + 1)] || [];
+        if (!l.length && !md.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
+        const a = mgOpenNames(),
+          mdOn = a.includes("מדרשים"),
+          mdT = md.length ? '<button type="button" data-mgt="md"' + (mdOn ? ' class="on"' : "") + ">מדרשים · " + md.length + "</button>" : "",
+          mdP = md.length ? '<div class="mg-p mdx-p' + (mdOn ? " open" : "") + '" data-mgp="md" data-mgn="מדרשים" data-mdl="' + md.join("|") + '"></div>' : "";
+        setTimeout(() => {
+          const P = l0(t);
+          P && P.classList.contains("open") && mdxFill(P);
+        }, 0);
+        const l0 = (t) => t.querySelector(".mdx-p");
         t.innerHTML =
           '<div class="mg-tabs">' +
           l.map((t, e) => '<button type="button" data-mgt="' + e + '"' + (i || a.includes(c.n[t[0]]) ? ' class="on"' : "") + ">" + o(c.n[t[0]]) + "</button>").join("") +
+          mdT +
           "</div>" +
           l
             .map(
               (t, e) =>
                 '<div class="mg-p' + (i || a.includes(c.n[t[0]]) ? " open" : "") + '" data-mgp="' + e + '" data-mgn="' + o(c.n[t[0]]) + '"><b class="mg-n">' + o(c.n[t[0]]) + "</b> " + t[1] + "</div>",
             )
-            .join("");
+            .join("") +
+          mdP;
         t.dataset.st = "ok";
       })
       .catch(() => {
@@ -6891,6 +6960,7 @@ function MAIN(t) {
       if (!c) return;
       const l = !c.classList.contains("open");
       (c.classList.toggle("open", l), e.classList.toggle("on", l));
+      l && c.dataset.mdl && mdxFill(c);
       if (!i.dataset.mgall) {
         let t = mgOpenNames().filter((t) => t !== c.dataset.mgn);
         (l && t.push(c.dataset.mgn), s.set("mgOpen", t.slice(-12)));
@@ -26782,6 +26852,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-07c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מדרשים על כל פסוק", "בתנ\"ך עם מפרשים – בלחיצה על \"מפרשים\" מתחת לפסוק נוספה לשונית \"מדרשים\": כל המקומות במדרש רבה ובתנחומא שדורשים את הפסוק, עם קטע מהמדרש וכפתור שפותח את המדרש במקומו."],
       ["2026-12-07b", '<img class="ch-ic" src="ic/books.webp" alt="">', "לשונית חדשה – מדרשים", "בספרייה נוספה לשונית \"מדרשים\": מדרש רבה על חמשה חומשי תורה ועל חמש המגילות, ומדרש תנחומא – מנוקדים, מסודרים לפי הסדר, עם מראי מקומות לפסוקים. בנוסף: זוהר במדבר והאדרא זוטא – עם תרגום ללשון הקודש."],
       ["2026-12-07", '<img class="ch-ic" src="ic/candle.webp" alt="">', "לוח ההילולות התרחב", "נוספו יותר מ־2,200 צדיקים וגדולי ישראל מכל העדות ללוח ההילולות – עם שם ספרם, מקום קבורתם ושנת ההסתלקות. בכל יום בלוח: הצדיקים העיקריים, ומתחתם \"עוד צדיקים ביום זה\". אפשר גם לחפש צדיק לפי שם."],
       ["2026-12-06c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר לומד ומשתפר", "אחרי כל תשובה של העוזר אפשר לסמן: האם התשובה עזרה? 👍/👎. אם לא – כותבים בקצרה מה חיפשתם, וזה מגיע אלינו כדי ללמד את העוזר. בנוסף, העוזר זוכר מה בחרתם ומציג זאת ראשון בפעם הבאה. וגם: \"תפתח לי למנצח בצורת המנורה\" – פותח את המנורה."],
