@@ -13252,11 +13252,174 @@ function MAIN(t) {
         const e = new Set();
         return t.filter((t) => !e.has(botNorm(t.e.t)) && e.add(botNorm(t.e.t))).slice(0, 3);
       };
+    const LR = botLrn(t),
+      pk = botPickFor(t),
+      Y = (R) => {
+        R = LR.concat(R);
+        if (pk) {
+          const i = R.findIndex((t) => t.e.t === pk);
+          if (i > 0) R.unshift(R.splice(i, 1)[0]);
+          else if (i < 0) {
+            const x = botBuild().find((t) => t.t === pk);
+            x && R.unshift({ e: x, sc: 999, hit: 9 });
+          }
+        }
+        return y(R);
+      };
     if (p.length) {
       const t = r[0].sc;
-      return { q: e, r: y(u.concat(p.filter((e, i) => r[i].sc >= 0.75 * t), f.filter((t) => t.sc >= 6).slice(0, 1))) };
+      return { q: e, r: Y(u.concat(p.filter((e, i) => r[i].sc >= 0.75 * t), f.filter((t) => t.sc >= 6).slice(0, 1))) };
     }
-    return { q: e, r: y(u.concat(f)) };
+    return { q: e, r: Y(u.concat(f)) };
+  }
+  // 🎓 מושגים שהעורך לימד את העוזר (מתפרסמים לכל המשתמשים דרך live/edits.json)
+  function botLrnList() {
+    return ((s.get("live", {}) || {}).botLearn || []).filter((x) => x && x.t);
+  }
+  function botLrnGo(x) {
+    const g = (x && x.go) || {};
+    if (!g.id && !g.v) return null;
+    return () => {
+      g.id ? Ye(g.id) : It(g.v, g.p || {});
+      if (!g.sel) return;
+      let n = 0;
+      const tm = setInterval(() => {
+        const L = document.querySelectorAll("#readerView ." + g.sel.c),
+          d = L[g.sel.i || 0];
+        if (d || ++n > 40) {
+          clearInterval(tm);
+          d && ("DETAILS" === d.tagName && (d.open = !0), setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 250));
+        }
+      }, 150);
+    };
+  }
+  function botLrn(q) {
+    const h = " " + botNorm(q) + " ";
+    return botLrnList()
+      .map((x) => {
+        let sc = 0;
+        [x.t].concat(x.k || []).forEach((k) => {
+          const n = botNorm(k);
+          n && h.includes(" " + n + " ") && (sc = Math.max(sc, 10 * n.split(" ").length + n.length));
+        });
+        return sc ? { e: { ic: x.ic || "🎓", t: x.t, raw: x.a || "", go: botLrnGo(x) }, sc: 1e3 + sc, hit: 9 } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.sc - a.sc);
+  }
+  // 🧠 העוזר לומד מהבחירות של המשתמש: מה שנבחר ("קח אותי לשם") עולה ראשון בפעם הבאה, במכשיר הזה
+  function botPickFor(q) {
+    return (s.get("botPick", {}) || {})[botNorm(q)] || "";
+  }
+  function botPickSet(q, t) {
+    const m = s.get("botPick", {}) || {},
+      k = botNorm(q);
+    if (!k || !t) return;
+    delete m[k];
+    m[k] = t;
+    const K = Object.keys(m);
+    K.length > 200 && K.slice(0, K.length - 200).forEach((k) => delete m[k]);
+    s.set("botPick", m);
+  }
+  // 👍👎 משוב על תשובת העוזר – "לא" נשלח לתיבת הרעיונות של העורך (ומגיע אליו גם במייל)
+  function botFbHtml() {
+    return '<div class="bot-fb"><div class="bfb-q"><b>האם התשובה עזרה לך?</b><span><button type="button" class="btn sm" data-fb="1">👍 כן</button><button type="button" class="btn sm" data-fb="0">👎 לא</button></span></div><small>חשוב לנו לשמוע. כל משוב – גם קצר – עוזר לנו לדייק את העוזר לטובת כולם.</small></div>';
+  }
+  function botFbBind(c, q, top) {
+    const b = c && c.querySelector(".bot-fb");
+    if (!b) return;
+    a("[data-fb]", b).forEach(
+      (x) =>
+        (x.onclick = () => {
+          if ("1" === x.dataset.fb) return void (b.innerHTML = '<div class="bfb-ok">🙏 תודה! שמחנו לעזור.</div>');
+          b.innerHTML =
+            '<b>מה חיפשת?</b><small>כתבו במילים פשוטות מה רציתם למצוא – זה יגיע אלינו, ונלמד את העוזר לענות על זה.</small><textarea rows="3" class="bfb-t">' +
+            o(q) +
+            '</textarea><button type="button" class="btn pri sm bfb-s" style="width:100%;margin-top:6px">📨 שליחה</button>';
+          l(".bfb-s", b).onclick = () => {
+            const t = (l(".bfb-t", b).value || "").trim();
+            (ideaSend("👎 העוזר לא עזר\nשאלה: " + q + (top ? "\nהעוזר ענה: " + top : "") + (t && t !== q ? "\nהסבר: " + t : "")),
+              (b.innerHTML = '<div class="bfb-ok">🙏 תודה רבה! קיבלנו, ובעזרת השם נשפר את התשובה.</div>'));
+          };
+        }),
+    );
+  }
+  // 🎓 מצב למידה (לעורך בלבד): מלמדים את העוזר מושג חדש ומקשרים אותו לדף שבו נמצאים
+  function botTeachHere() {
+    const L = Te() || null;
+    let go = null;
+    try {
+      if ("reader" === Bt.v) {
+        const R = document.querySelector("#readerView"),
+          its = R ? [...R.querySelectorAll(".item[data-id]")] : [],
+          top = its.find((t) => t.getBoundingClientRect().bottom > 90) || its[0];
+        top && (go = { id: top.dataset.id });
+        const D = R ? [...R.querySelectorAll("details[open]")].find((d) => d.className && d.getBoundingClientRect().bottom > 0 && d.getBoundingClientRect().top < innerHeight) : null;
+        if (go && D) {
+          const c = D.className.split(" ")[0];
+          go.sel = { c, i: [...R.querySelectorAll("." + c)].indexOf(D) };
+          const it = D.closest(".item[data-id]");
+          it && (go.id = it.dataset.id);
+        }
+      } else L && L.nav && (go = { v: L.nav.v, p: L.nav.p || {} });
+    } catch (t) {}
+    return { lbl: (L && L.lbl) || "", go };
+  }
+  async function botLrnPub(fn) {
+    const e = await Gd("contents/" + Rd),
+      i = JSON.parse(Qd(e.content));
+    ((i.botLearn = fn(Array.isArray(i.botLearn) ? i.botLearn : [])),
+      await Gd("contents/" + Rd, { method: "PUT", body: JSON.stringify({ message: "🎓 העוזר למד מושג", content: Vd(JSON.stringify(i)), sha: e.sha }) }));
+    const c = s.get("live", {}) || {};
+    ((c.botLearn = i.botLearn), s.set("live", c), (botKb = null));
+  }
+  function botTeachHtml(H) {
+    const q = s.get("teachQ", ""),
+      list = botLrnList();
+    return (
+      '<div class="bot-a bot-teach"><b>🎓 מצב למידה – ללמד את העוזר</b><small>מה שתלמדו כאן יתפרסם לכל המשתמשים. כשמישהו ישאל במילים האלה – העוזר יענה ויפתח את הדף.</small>' +
+      '<label>שם המושג</label><input class="bt-t" value="' + o(H.lbl) + '">' +
+      '<label>מילים וביטויים לזיהוי (שורה לכל ביטוי)</label><textarea class="bt-k" rows="4" placeholder="למשל:&#10;למנצח בצורת המנורה&#10;מנורה&#10;צורת המנורה">' + o(q) + "</textarea>" +
+      '<label>הסבר קצר (יופיע בתשובה)</label><textarea class="bt-a" rows="2"></textarea>' +
+      (H.go ? '<label class="bt-ck"><input type="checkbox" class="bt-go" checked> "קח אותי לשם" – לדף שבו אני נמצא עכשיו' + (H.lbl ? " (" + o(H.lbl) + ")" : "") + (H.go.sel ? " + הלשונית הפתוחה" : "") + "</label>" : '<small>💡 כדי לקשר לדף – פתחו אותו, ומשם פתחו את העוזר ← 🎓 מצב למידה.</small>') +
+      '<button type="button" class="btn pri bt-save" style="width:100%;margin-top:8px">💾 שמירה ופרסום לכולם</button>' +
+      (list.length
+        ? '<details class="bt-list"><summary>מה העוזר כבר למד (' + list.length + ")</summary>" +
+          list.map((x, j) => '<div class="bt-it"><span><b>' + o(x.t) + "</b><small>" + o((x.k || []).join(" · ")) + '</small></span><button type="button" class="btn sm" data-btd="' + j + '">🗑</button></div>').join("") +
+          "</details>"
+        : "") +
+      "</div>"
+    );
+  }
+  function botTeachBind(c, H, again) {
+    const sv = l(".bt-save", c);
+    sv &&
+      (sv.onclick = async () => {
+        const t = (l(".bt-t", c).value || "").trim(),
+          k = (l(".bt-k", c).value || "").split(/\n|,/).map((t) => t.trim()).filter(Boolean),
+          x = { id: "L" + Date.now().toString(36), t, k, a: (l(".bt-a", c).value || "").trim(), ts: Date.now() },
+          g = l(".bt-go", c);
+        if (!t || !k.length) return void st("צריך שם למושג ולפחות ביטוי אחד", 2500);
+        g && g.checked && H.go && (x.go = H.go);
+        ((sv.disabled = !0), (sv.textContent = "⏳ מפרסם…"));
+        try {
+          (await botLrnPub((L) => L.filter((y) => y.t !== t).concat([x])), s.del ? s.del("teachQ") : s.set("teachQ", ""), st("✅ העוזר למד: " + t, 3e3), again());
+        } catch (e) {
+          ((sv.disabled = !1), (sv.textContent = "💾 שמירה ופרסום לכולם"), st("❌ " + (/notok/.test(e.message) ? "צריך להתחבר לגיטהאב בהגדרות העורך" : e.message || e), 4e3));
+        }
+      });
+    a("[data-btd]", c).forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const x = botLrnList()[+b.dataset.btd];
+          if (!x || !confirm("למחוק את המושג \"" + x.t + "\"?")) return;
+          try {
+            (await botLrnPub((L) => L.filter((y) => y.t !== x.t)), st("🗑 נמחק", 2e3), again());
+          } catch (e) {
+            st("❌ " + (e.message || e), 4e3);
+          }
+        }),
+    );
   }
   // 📥 תיבת רעיונות: נשלח לגיליון גוגל של העורך (Apps Script). אם עוד אין כתובת – נשמר בתור ונשלח אחר כך.
   function inboxUrl() {
@@ -17143,6 +17306,7 @@ function MAIN(t) {
     }, 450);
   }
   function botOpen(t, pre) {
+    const TH = Tf.on ? botTeachHere() : null;
     const e = Ut(
       '<h3 class="bot-h"><span class="bot-av"></span>העוזר של ברסלב PRO</h3><div class="sh-sub">שאלו על האפליקציה – או על הספרים עצמם: איפה רבנו מדבר על נושא, כמה תורות יש על משהו, מתי נאמרה תורה. אפשר גם לבקש: "צור לי חוברת על שמחה".</div><div class="bot-wrap' +
         (s.get("botThr", !1) ? " thr" : "") +
@@ -17150,13 +17314,20 @@ function MAIN(t) {
         (s.get("botThr", !1) ? " checked" : "") +
         '> 💬 שרשור שיחה (התשובות הקודמות נשארות)</label><label><input type="checkbox" id="botFabC"' +
         (s.get("botFab", !1) ? " checked" : "") +
-        '> 🔘 כפתור צף של העוזר על המסך</label><button class="btn sm" id="botClr">🗑️ ניקוי השיחה</button></div><details class="bot-ex" id="botEx"><summary><span>💡 דוגמאות – מה אפשר לבקש ממני</span><i>▾</i></summary>' +
+        '> 🔘 כפתור צף של העוזר על המסך</label><button class="btn sm" id="botClr">🗑️ ניקוי השיחה</button></div>' + (TH ? '<button type="button" class="btn sm bot-teachb" id="botTeach">🎓 מצב למידה – ללמד את העוזר על הדף הזה</button>' : "") + '<details class="bot-ex" id="botEx"><summary><span>💡 דוגמאות – מה אפשר לבקש ממני</span><i>▾</i></summary>' +
         [["🛠️ פעולות", ["פתח לי תהלים פרק צ ותריץ את המסך", "תקריא לי את התיקון הכללי עם סימון", "פתח לי שמות הצדיקים ותקריא", "צור לי סטטוס על מעלת ההתבודדות", "צור לי חוברת על שמחה", "תזכיר לי תיקון חצות"]], ["✨ בינה מלאכותית (מפתח אישי)", ["תעשה לי סיכום מעשי של תורה רפב", "תסביר לי בפשטות את תורה א", "✨ מה רבנו אומר על שמחה כשקשה?"]], ["📚 על הספרים", ["איפה רבנו מדבר על התבודדות", "כמה תורות יש בחלק ב׳", "כמה פעמים מופיע רצון", "שם אמו של רבנו", "עצה להינצל מכעס"]], ["🧭 לימוד", ["מה כדאי ללמוד עכשיו?", "דיבורים על תפילה", "דיבורים על שמחה"]], ["📖 סיפורים", ["ספר לי סיפור על הבעל שם טוב", "ספר לי משל על שמחה", "תקריא לי את המעשה מהחכם והתם", "ספר לי סיפור", "עוד סיפור"]], ["💪 חיזוק", ["תחזק אותי באמונה", "אני מיואש, קשה לי", "תן לי חיזוק"]], ["🕯️ זמנים", ["מתי נכנסת שבת", "מתי השקיעה היום", "עד מתי קריאת שמע"]], ["⚙️ האפליקציה", ["איך מגדילים אותיות?", "איך משתפים כתמונה?", "מה חדש באפליקציה"]]]
           .map((t) => '<div class="bx-g"><b>' + t[0] + '</b><div class="bx-l">' + t[1].map((t) => '<button type="button" class="bx-i" data-ch="' + o(t) + '">' + o(t) + "</button>").join("") + "</div></div>")
           .join("") +
         '</details><div id="botLog"></div><div class="bot-me" id="botMe" hidden></div><div id="botR" class="bot-res"></div><div class="bot-row"><div class="bot-in"><input type="text" id="botQ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="למשל: איך מגדילים אותיות? · כמה תורות על שמחה?" enterkeyhint="send"><button id="botX" aria-label="ניקוי" hidden>✕</button></div><button class="btn pri" id="botGo">שאל</button></div></div>',
     );
     l("#aiBar", e) && (l("#aiBar", e).onclick = () => (Wt(), setTimeout(aiSheet, 230)));
+    if (TH && l("#botTeach", e)) {
+      const show = () => {
+        const c = l("#botR", e);
+        ((c.innerHTML = botTeachHtml(TH)), botTeachBind(c, TH, show), c.scrollIntoView({ behavior: "smooth", block: "start" }));
+      };
+      l("#botTeach", e).onclick = show;
+    }
     const i = l("#botQ", e),
       c = l("#botR", e),
       LG = l("#botLog", e),
@@ -17414,8 +17585,9 @@ function MAIN(t) {
         W.length && e.r.length && !BOT_SRC_STRONG.test(" " + botNorm(T.rest || "") + " ") && (e.r = e.r.filter((t) => t.sc >= 2.5));
         // 📚 שאלה על תוכן הספרים
         let QV = null;
-        const QT = W.length ? T.rest : t;
-        if (!(W.length && !R) && (!W.length || BOT_SRC_STRONG.test(" " + botNorm(QT) + " ")) && LZ.on) {
+        const QT = W.length ? T.rest : t,
+          LRH = e.r.some((t) => t.sc >= 1e3);
+        if (!LRH && !(W.length && !R) && (!W.length || BOT_SRC_STRONG.test(" " + botNorm(QT) + " ")) && LZ.on) {
           let sc = null;
           try {
             const P = botQAget().parse(QT);
@@ -17423,7 +17595,7 @@ function MAIN(t) {
           } catch (t) {}
           if (GATE(sc || lzBy((b, v) => (LITE ? ["rn"] : ["rn", "rnt", "anash", "tcherin"]).includes(b.cat) && ![1, 26].includes(v)), "טוען את הספרים כדי לענות…")) return;
         }
-        if (!(W.length && !R) && (!W.length || BOT_SRC_STRONG.test(" " + botNorm(QT) + " ")))
+        if (!LRH && !(W.length && !R) && (!W.length || BOT_SRC_STRONG.test(" " + botNorm(QT) + " ")))
           try {
             const r = botQAget().ask(QT);
             if (r) {
@@ -17496,7 +17668,7 @@ function MAIN(t) {
                 )
                 .join("") +
               (QV && !QV.strong ? '<div class="bot-more"><button class="btn sm" id="botQAshow">📚 לחפש את זה גם בתוך הספרים</button></div>' : "") +
-              '<div class="bot-more">לא מה שחיפשתם? <button class="btn sm" id="botIdea">💡 להציע את זה כרעיון לעורך</button></div>'),
+              ""),
             QV && QB(),
             (function () {
               const t = l("#botQAshow", c);
@@ -17507,9 +17679,11 @@ function MAIN(t) {
               (t) =>
                 (t.onclick = () => {
                   const i = e.r[+t.dataset.bg].e.go;
-                  (Wt(), setTimeout(i, 250));
+                  (botPickSet(QT, e.r[+t.dataset.bg].e.t), Wt(), setTimeout(i, 250));
                 }),
-            ))
+            ),
+            c.insertAdjacentHTML("beforeend", botFbHtml()),
+            botFbBind(c, QT, (e.r[0] && e.r[0].e.t) || (QV ? "תשובה מתוך הספרים" : "")))
           : (c.innerHTML =
               '<div class="bot-a bot-new"><b>🙏 אני מצטער, אבל אין ביכולתי לעזור בזה</b><p>לא מצאתי באפליקציה תשובה או פונקציה כזו. אפשר לנסח את השאלה במילים אחרות – או לשלוח תגובה למערכת, ובעזרת השם נקווה שזה יסתדר. ואם זה רעיון לשיפור – העורך ישמח לשמוע!</p><textarea id="botTxt" rows="3">' +
               o(t) +
@@ -17667,12 +17841,13 @@ function doGet(e){
               ? l.rows
                   .map(
                     (t) =>
-                      '<div class="ib-it' + ("טופל" === t.st ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + (t.v ? " · גרסה " + o(t.v) : "") + " · " + o(t.st || "") + "</small><p>" + o(t.t) + '</p><div class="row2"><button class="btn sm" data-ibd="' + t.r + '">✔️ טופל</button><button class="btn sm" data-ibx="' + t.r + '">🗑 מחיקה</button></div></div>',
+                      '<div class="ib-it' + ("טופל" === t.st ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + (t.v ? " · גרסה " + o(t.v) : "") + " · " + o(t.st || "") + "</small><p>" + o(t.t) + '</p><div class="row2"><button class="btn sm" data-ibd="' + t.r + '">✔️ טופל</button><button class="btn sm" data-ibx="' + t.r + '">🗑 מחיקה</button>' + (/^👎/.test(String(t.t)) ? '<button class="btn sm" data-ibl="' + o((String(t.t).match(/שאלה: (.*)/) || [])[1] || "") + '">🎓 ללמד את העוזר</button>' : "") + "</div></div>",
                   )
                   .join("")
               : '<div class="sh-sub">התיבה ריקה.</div>'),
             a("[data-ibd]", c).forEach((t) => (t.onclick = () => f("done", t.dataset.ibd))),
-            a("[data-ibx]", c).forEach((t) => (t.onclick = () => confirm("למחוק את הרעיון?") && f("del", t.dataset.ibx))));
+            a("[data-ibx]", c).forEach((t) => (t.onclick = () => confirm("למחוק את הרעיון?") && f("del", t.dataset.ibx))),
+            a("[data-ibl]", c).forEach((t) => (t.onclick = () => (s.set("teachQ", t.dataset.ibl), alert("השאלה נשמרה ללימוד.\nעכשיו פתחו את הדף שבו נמצאת התשובה, ומשם: העוזר ← 🎓 מצב למידה.")))));
         } catch (t) {
           c.innerHTML = '<div class="sh-sub">❌ לא הצלחתי להתחבר לתיבה. בדקו את החיבור ואת הכתובת.</div>';
         }
@@ -26009,6 +26184,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-06c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר לומד ומשתפר", "אחרי כל תשובה של העוזר אפשר לסמן: האם התשובה עזרה? 👍/👎. אם לא – כותבים בקצרה מה חיפשתם, וזה מגיע אלינו כדי ללמד את העוזר. בנוסף, העוזר זוכר מה בחרתם ומציג זאת ראשון בפעם הבאה. וגם: \"תפתח לי למנצח בצורת המנורה\" – פותח את המנורה."],
       ["2026-12-06b", '<img class="ch-ic" src="ic/printer.webp" alt="">', "ברכת המזון ומעין שלוש להדפסה", "בברכת המזון – כפתור ההדפסה מכין עכשיו דף מעוצב: ברכת המזון המלאה בשני עמודים, ו\"מעין שלוש\" (על המחיה, על הגפן, על העץ) לבחירה: דף A4 שלם, או שתי ברכות בגודל A5 בדף אחד לגזירה. אפשר גם לשמור כקובץ PDF ולשתף."],
       ["2026-12-06", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מעשיות הגמרא", "בלשונית הסיפורים – קבוצה חדשה: \"מעשיות הגמרא\". מעשיות מהתלמוד הבבלי, לפי סדר הש\"ס (ועוד מתווספות), כלשון הגמרא, ומתחת לכל קטע ביאור בעברית פשוטה: חוני המעגל, אבא חלקיה, נחום איש גם זו, תנורו של עכנאי, קמצא ובר קמצא, רבי עקיבא ועוד. בסוף כל מעשה קישור למקומו בגמרא."],
       ["2026-12-05", '<img class="ch-ic" src="ic/books.webp" alt="">', "ש\"ס בבלי – כל הגמרא", "לשונית חדשה בספרייה – \"גמרא\": כל 37 מסכתות התלמוד הבבלי, מנוקדות, מחולקות לפי הסדרים ולפי דף ועמוד. מתחת לכל קטע – לחצן \"מפרשים\" עם רש\"י ותוספות."],
@@ -34573,6 +34749,10 @@ function doGet(e){
       if (e && (Array.isArray(e.hk) || e.hkPay)) {
         const t = s.get("live", {}) || {};
         ((t.hk = e.hk || []), (t.hkPay = e.hkPay || {}), s.set("live", t), setTimeout(hkTick, 300));
+      }
+      if (e && Array.isArray(e.botLearn)) {
+        const t = s.get("live", {}) || {};
+        JSON.stringify(t.botLearn || []) !== JSON.stringify(e.botLearn) && ((t.botLearn = e.botLearn), s.set("live", t), (botKb = null));
       }
       if (e && Array.isArray(e.msgs) && e.msgs.length) {
         const t = s.get("live", {}) || {};
