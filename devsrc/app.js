@@ -23750,10 +23750,11 @@ function doGet(e){
                 .map((r) => {
                   const L = { 0: 0 };
                   L[r.w.length - 1] = r.w[r.w.length - 1].length - 1;
-                  return '<div class="gm-hit"><small>' + o(r.src) + "</small><p>" + hitL(r, 0, r.w.length, L) + "</p>" + goBtn(r.id, "") + "</div>";
+                  return '<div class="gm-hit"><small>' + o(r.src) + "</small><p>" + hitL(r, 0, r.w.length, L) + '</p><div class="gm-row">' + goBtn(r.id, "") + '<button type="button" class="btn sm" data-mp="' + o(r.id) + '" data-mps="' + o(r.src) + '" data-mpt="' + o(r.w.join(" ")) + '">⭐ זה הפסוק שלי</button></div></div>';
                 })
                 .join("")),
-              bindGo(R));
+              bindGo(R),
+              a("[data-mp]", R).forEach((b) => (b.onclick = () => window.__mpPick(b.dataset.mp, b.dataset.mps, b.dataset.mpt, t))));
           },
           ["tanach"],
         );
@@ -28287,7 +28288,7 @@ function doGet(e){
     if (!P) return;
     try {
       const r = await P.quiet({ mode });
-      if (r && r.ok) return ((QT.on = !0), (QT.mode = mode), (QT.back = !1), qtBub(null), void st((quiet ? "🤫 " : "") + ("silent" === mode ? "🔕 הטלפון מושתק" : "📳 הטלפון ברטט") + " – כשתצאו מהתפילה הצליל יחזור לקדמותו", 3500));
+      if (r && r.ok) return ((QT.on = !0), (QT.mode = mode), (QT.back = !1), qtBub(null), setTimeout(() => window.__mpMark && window.__mpMark(), 300), void st((quiet ? "🤫 " : "") + ("silent" === mode ? "🔕 הטלפון מושתק" : "📳 הטלפון ברטט") + " – כשתצאו מהתפילה הצליל יחזור לקדמותו", 3500));
       r && "dnd" === r.need ? qtNeedDnd() : st("לא הצלחתי לשנות את הצליל", 2500);
     } catch (t) {
       st("כדי להשתיק מתוך האפליקציה צריך לעדכן אותה לגרסה האחרונה", 3500);
@@ -28833,6 +28834,96 @@ function doGet(e){
       }
     }
   }
+  // ===== ⭐ פסוק לשמי בתפילה: מוצג בסידור לפני "יהיו לרצון" השני של כל עמידה – ורק כשהטלפון בשקט =====
+  const mpGet = () => s.get("myPs", null);
+  function mpTxt(id, fb) {
+    try {
+      const [sid, ci, ii] = [id.split(".").slice(0, -2).join("."), +id.split(".").slice(-2)[0], +id.split(".").slice(-1)[0]],
+        sec = n.find((x) => x && x.id === sid),
+        it = sec && sec.c[ci] && sec.c[ci].i[ii];
+      if (it) {
+        const t = (it.b || []).filter((b) => "p" === b[0] && "string" == typeof b[1]).map((b) => b[1]).join(" ");
+        const c = t.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3]/g, "").replace(/\((?:ס|פ)\)|\{(?:ס|פ)\}/g, "").replace(/\s+/g, " ").trim();
+        if (c) return c;
+      }
+    } catch (t) {}
+    return fb || "";
+  }
+  function mpPick(id, src, txt, name) {
+    const cur = mpGet(),
+      w = Ut(
+        '<h3>⭐ הפסוק לשמי</h3><div class="mp-v">' + o(mpTxt(id, txt)) + '<small>' + o(src) + "</small></div>" +
+          '<div class="sh-sub" style="line-height:1.7">נוהגים לומר בסוף תפילת העמידה, לפני "יהיו לרצון" השני, פסוק שמתחיל באות הראשונה של השם ומסתיים באות האחרונה שלו.<br>האפליקציה יכולה להזכיר לכם את הפסוק בסידור – בשחרית, מנחה, ערבית ומוסף, בדיוק במקום.</div>' +
+          '<div class="mp-air">🤫 <b>חשוב לנו שהתפילה תהיה בשקט ובריכוז.</b> לכן הפסוק יוצג בתפילה <b>רק כשהטלפון במצב שקט</b> – מצב טיסה, השתקה או רטט – בלי שיחות והודעות שמסיחות את הדעת באמצע העמידה.</div>' +
+          '<div class="sw"><span>להעביר לשקט אוטומטית כשנכנסים לסידור</span><input type="checkbox" id="mpAuto"' + (qtCfg().auto ? " checked" : "") + "></div>" +
+          '<button class="btn pri" id="mpOn" style="width:100%;margin-top:8px">⭐ כן – להציג בתפילה</button><button class="btn" id="mpSave" style="width:100%;margin-top:6px">רק לשמור, בלי להציג בתפילה</button>' +
+          (cur ? '<button class="btn" id="mpDel" style="width:100%;margin-top:6px">🗑️ להסיר את הפסוק הקודם (' + o(cur.src || "") + ")</button>" : ""),
+      ),
+      save = (show) => {
+        (s.set("myPs", { id, src, t: mpTxt(id, txt), name: name || "", show }), Wt(), st(show ? "⭐ הפסוק נשמר – יופיע בסידור בסוף העמידה, כשהטלפון בשקט" : "⭐ הפסוק נשמר", 3500));
+      };
+    ((l("#mpAuto", w).onchange = (e) => {
+      const c = qtCfg();
+      ((c.auto = e.target.checked), s.set("qtCfg", c));
+    }),
+      (l("#mpOn", w).onclick = () => save(!0)),
+      (l("#mpSave", w).onclick = () => save(!1)),
+      l("#mpDel", w) && (l("#mpDel", w).onclick = () => (s.set("myPs", null), Wt(), st("הפסוק הוסר", 2e3))));
+  }
+  window.__mpPick = mpPick;
+  // מצב שקט עכשיו? (טיסה / נא לא להפריע / השתקה / רטט)
+  async function mpQuiet() {
+    if (QT.on) return !0;
+    const P = qtP();
+    if (!P) return null;
+    try {
+      const r = await P.info();
+      return !!(r && (r.air || r.dnd || 0 === r.ringer || 1 === r.ringer));
+    } catch (t) {
+      return null;
+    }
+  }
+  const YLR = /^יהיו לרצון אמרי פי/;
+  async function mpMark() {
+    const M = mpGet(),
+      R = l("#reader");
+    if (!R) return;
+    const old = a(".mp-box", R);
+    if (!M || !M.show || "לסידור" !== qtWhere()) return void old.forEach((x) => x.remove());
+    const its = a(".item", R),
+      tgt = [];
+    let seen = null;
+    its.forEach((it) => {
+      const tx = m((l(".txt", it) || it).textContent || "").replace(/[\u0591-\u05C7]/g, "").replace(/^[^א-ת]+/, "");
+      if (!YLR.test(tx)) return;
+      // השני ברצף: היה "יהיו לרצון" לפני כן באותה עמידה (עד 8 קטעים אחורה)
+      seen && its.indexOf(it) - its.indexOf(seen) <= 8 ? (tgt.push(it), (seen = null)) : (seen = it);
+    });
+    if (!tgt.length) return void old.forEach((x) => x.remove());
+    const q = await mpQuiet(),
+      html = q
+        ? '<div class="mp-h">⭐ הפסוק לשמך' + (M.name ? " – " + o(M.name) : "") + '</div><div class="mp-t">' + o(M.t) + "</div>"
+        : '<div class="mp-h">⭐ כאן יופיע הפסוק לשמך</div><div class="mp-s">כדי שלא יסיחו את הדעת בתפילה – הפסוק מוצג רק כשהטלפון בשקט (מצב טיסה / השתקה / רטט).</div><button type="button" class="btn sm" data-mpq="1">🤫 להעביר לשקט</button>' + (null === q ? ' <button type="button" class="btn sm" data-mpw="1">הטלפון כבר בשקט</button>' : "");
+    tgt.forEach((it) => {
+      let b = it.previousElementSibling;
+      (b && b.classList.contains("mp-box")) || ((b = document.createElement("div")), (b.className = "mp-box"), it.parentNode.insertBefore(b, it));
+      b.dataset.q !== String(q) && ((b.innerHTML = html), (b.dataset.q = String(q)));
+      const bq = l("[data-mpq]", b),
+        bw = l("[data-mpw]", b);
+      (bq && (bq.onclick = () => (NAT.on ? qtSheet() : st("במכשיר: העבירו את הטלפון למצב טיסה או שקט, ואז הפסוק יוצג", 4e3))),
+        bw && (bw.onclick = () => ((b.innerHTML = '<div class="mp-h">⭐ הפסוק לשמך</div><div class="mp-t">' + o(M.t) + "</div>"), (b.dataset.q = "w"))));
+    });
+  }
+  (function () {
+    const R = l("#reader");
+    let t = 0;
+    R && new MutationObserver((ms) => {
+      if (ms.every((x) => [...x.addedNodes, ...x.removedNodes].every((y) => y.classList && y.classList.contains("mp-box")) || (x.target.closest && x.target.closest(".mp-box")))) return;
+      (clearTimeout(t), (t = setTimeout(mpMark, 250)));
+    }).observe(R, { childList: !0, subtree: !0 });
+    document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(mpMark, 900));
+  })();
+  window.__mpMark = mpMark;
   // יציאה מהאפליקציה באמצע תפילה: הצליל כבר חזר (בצד של אנדרואיד). כשחוזרים לתפילה – מחזירים את השקט לבד
   window.__qtPaused = () => {
     QT.on && ((QT.on = !1), (QT.back = QT.mode || "vibrate"));
@@ -34472,7 +34563,14 @@ function doGet(e){
                   '<div class="tn-out"><button class="btn sm" data-tnflow="1">📜 קריאה ברצף</button><button class="btn sm" data-tnpr="1">🖨 הדפסה</button></div>',
                 ),
                 (vd = { title: "פסוקים לשם " + t, groups: [{ L: l }].concat(a.length ? [{ h: "בשיר השירים", L: a, bk: "שיר השירים" }] : []) })),
-              void r()
+              void (r(),
+              a(".res", n).forEach((x) => {
+                const b = document.createElement("button");
+                ((b.type = "button"), (b.className = "btn sm mp-star"), (b.textContent = "⭐ זה הפסוק שלי"), x.appendChild(b));
+                b.onclick = (ev) => {
+                  (ev.stopPropagation(), window.__mpPick(x.dataset.id, ((l(".w", x) || {}).textContent || "").trim(), ((l(".s", x) || {}).textContent || "").trim(), t));
+                };
+              }))
             );
           }
           const f = hd().filter((t) => 119 === t.cn);
