@@ -23,32 +23,40 @@ for vi,b in enumerate(c['books']):
                 if n: VM.setdefault((book,gem(mm.group(1)),gem(n)),(vi,'%d.%d.%d'%(si,ci,ii)))
 print('verses',len(VM))
 IDX=collections.defaultdict(lambda: collections.defaultdict(list)); tot=hit=0
-CIT=re.compile(r'<small>\(([^)<]{3,60})\)')
+CIT=re.compile(r'\(([^()<>]{3,45})\)')
+BOOKS=set(k[0] for k in VM)|set(AB)
+NUM=r'[א-ת]{1,3}'
+def norm(t): return re.sub('[\u0591-\u05C7]','',t).replace('\u200e','').replace('״','').replace('׳','').replace('"','').replace("'",'').strip()
+ABN={norm(k):v for k,v in AB.items()}; BKN={norm(b):b for b in set(k[0] for k in VM)}
+def parse(t,last):
+    t=norm(t)
+    m1=re.match(r'^(.+?) ('+NUM+r')\s*[,:. ]\s*('+NUM+r')(?:$|[ \-–,.])',t)
+    if m1:
+        bk=m1.group(1).strip()
+        if bk=='שם': bk=last and last[0]
+        else: bk=ABN.get(bk) or BKN.get(bk)
+        if bk: return (bk,gem(m1.group(2)),gem(m1.group(3)))
+        return None
+    m2=re.match(r'^שם (?:פסוק )?('+NUM+r')$',t)
+    if m2 and last: return (last[0],last[1],gem(m2.group(1)))
+    return None
 for vi,b in enumerate(c['books']):
     if not(b and b.get('cat')=='midrash'): continue
     d=json.load(open(glob.glob(W+'data/b*_V%d.*.json'%vi)[0]))
     for si,sc in enumerate(d):
         for ci,ch in enumerate(sc['c']):
+            last=None
             for ii,it in enumerate(ch['i']):
-                last=None
                 for bl in it['b']:
                     if bl[0]!='p': continue
                     for mt in CIT.finditer(bl[1]):
-                        t=mt.group(1).replace('‎','').replace('״','"').replace('׳',"'").strip(); tot+=1
-                        r=None
-                        m1=re.match(r'^(.+?) ([א-ת"\']{1,5}), ([א-ת"\']{1,5})',t)
-                        m2=re.match(r'^שם פסוק ([א-ת"\']{1,5})',t)
-                        if m1:
-                            bk=m1.group(1).strip(); bk=AB.get(bk,bk)
-                            if bk=='שם' and last: bk=last[0]
-                            r=(bk,gem(m1.group(2)),gem(m1.group(3)))
-                        elif m2 and last: r=(last[0],last[1],gem(m2.group(1)))
+                        tot+=1; r=parse(mt.group(1),last)
                         if not r: continue
                         last=r; tg=VM.get(r)
                         if not tg: continue
                         L=IDX[tg[0]][tg[1]]; pre='%d:%d.%d.%d:'%(vi,si,ci,ii)
                         if any(x.startswith(pre) for x in L): continue
-                        if len(L)<40: L.append(pre+str(mt.start())); hit+=1
+                        if len(L)<60: L.append(pre+str(mt.start())); hit+=1
 print('citations',tot,'linked',hit)
 for x in glob.glob(W+'data/mdx/*.json'): os.remove(x)
 os.makedirs(W+'data/mdx',exist_ok=True)

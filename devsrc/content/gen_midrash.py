@@ -85,9 +85,83 @@ for k,(en,he_,nq) in enumerate(RAB):
     secs=rabbah(en); secs[0]['short']=he_
     install('Midrash '+en,he_,nq,'מִדְרָשׁ רַבָּה','rabba',WR,'פרשיות',secs,3001+k)
 install('Midrash Tanchuma','מדרש תנחומא','מִדְרַשׁ תַּנְחוּמָא','מִדְרַשׁ תַּנְחוּמָא עַל הַתּוֹרָה','tanchuma',WT,'סימנים',tanchuma(),3101)
+# ===== שלב ג: שאר המדרשים – מבנה כללי לפי הסכמה של ספריא =====
+def W_(ch,one,nx,pv): return {"sections":"חלקים","section":"חלק","chapters":ch,"chapterOne":one,"items":"קטעים","item":"קטע","next":nx,"prev":pv}
+def plain(t): return re.sub('[\u0591-\u05C7]','',t or '')
+def cut(t,mx=1500):
+    # פסקה ארוכה מאוד → כמה קטעים, בסוף משפט (לא בתוך תגית)
+    if len(t)<=mx*1.3: return [t]
+    out=[];cur=''
+    for part in re.split(r'(?<=[.:])\s+(?![^<]*>)',t):
+        if cur and len(cur)+len(part)>mx: out.append(cur);cur=part
+        else: cur=(cur+' '+part) if cur else part
+    if cur: out.append(cur)
+    # איזון <b>/<small> שנחתכו
+    res=[];carry=''
+    for o_ in out:
+        o_=carry+o_;carry=''
+        for tg in ('b','small'):
+            if o_.count('<%s>'%tg)>o_.count('</%s>'%tg): o_+='</%s>'%tg;carry+='<%s>'%tg
+        res.append(o_)
+    return res
+def generic(en,unit,split=0):
+    D=json.load(open(os.path.join(SRC,en+'.json'),encoding='utf-8')); T=D['text']; sch=D.get('schema') or {}
+    def mk(title,x):
+        ps=[q for p in flat(x) for q in cut(com(p))]; ps=[p for p in ps if p]
+        return {'t':title,'i':[{'n':'','b':[['p',p]]} for p in ps]} if ps else None
+    def lst(L):  # רשימה של יחידות
+        if L and all(isinstance(y,str) for y in L): return [c_ for c_ in [mk(unit,L)] if c_]
+        return [c_ for c_ in (mk(unit+' '+gr(heb(i+1)),x) for i,x in enumerate(L)) if c_]
+    if isinstance(T,list):
+        chs=lst(T)
+        if split and len(chs)>split:
+            out=[]
+            for k in range(0,len(T),split):
+                part=[c_ for c_ in (mk(unit+' '+gr(heb(i+1)),T[i]) for i in range(k,min(len(T),k+split))) if c_]
+                if part: out.append({'short':plain(unit)+'ים '+gr(heb(k+1))+'–'+gr(heb(min(len(T),k+split))),'c':part})
+            return out
+        return [{'short':'','c':chs}]
+    nodes={ (n.get('key') or n.get('title') or ''):n for n in sch.get('nodes',[])}
+    hmap=dict(zip(T.keys(),[n.get('heTitle') or '' for n in sch.get('nodes',[])]))
+    nmap=dict(zip(T.keys(),sch.get('nodes',[])))
+    secs=[]
+    for k,v in T.items():
+        name=plain(hmap.get(k) or '') or 'המדרש'
+        if isinstance(v,dict):
+            sub=dict(zip(v.keys(),[n.get('heTitle') or '' for n in (nmap.get(k) or {}).get('nodes',[])]))
+            chs=[c_ for c_ in (mk(sub.get(kk) or kk,vv) for kk,vv in v.items()) if c_]
+        else: chs=lst(v)
+        if chs: secs.append({'short':name,'c':chs})
+    return secs
+C_TE='הטקסט: מתוך תוכנת "תורת אמת" (toratemetfreeware.com) דרך מאגר ספריא (Sefaria), רישיון CC BY-NC – לשימוש לא מסחרי בלבד.'
+C_SF=lambda x: 'הטקסט: '+x+', מתוך מאגר ספריא (Sefaria).'
+MORE=[
+ ('Yalkut Shimoni on Torah','ילקוט שמעוני על התורה','יַלְקוּט שִׁמְעוֹנִי עַל הַתּוֹרָה','yalkut','רֶמֶז',W_('רמזים','רמז אחד','הרמז הבא','הרמז הקודם'),'רמזים',100,C_TE),
+ ('Yalkut Shimoni on Nach','ילקוט שמעוני על נביאים וכתובים','יַלְקוּט שִׁמְעוֹנִי עַל נְבִיאִים וּכְתוּבִים','yalkut','רֶמֶז',W_('רמזים','רמז אחד','הרמז הבא','הרמז הקודם'),'רמזים',100,C_SF('אתר "צל הרים" (tsel.org)')),
+ ('Midrash Tehillim','מדרש תהלים (שוחר טוב)','מִדְרַשׁ תְּהִלִּים','agada','מִזְמוֹר',W_('מזמורים','מזמור אחד','המזמור הבא','המזמור הקודם'),'מזמורים',0,C_SF('נחלת הכלל')),
+ ('Midrash Mishlei','מדרש משלי','מִדְרַשׁ מִשְׁלֵי','agada','פֶּרֶק',W_('פרקים','פרק אחד','הפרק הבא','הפרק הקודם'),'פרקים',0,C_SF('מהדורת שלמה באבער, נחלת הכלל')),
+ ('Midrash Shmuel','מדרש שמואל','מִדְרַשׁ שְׁמוּאֵל','agada','פָּרָשָׁה',W_('פרשיות','פרשה אחת','הפרשה הבאה','הפרשה הקודמת'),'פרשיות',0,C_SF('דפוס קראקא תרנ"ג, נחלת הכלל')),
+ ('Pirkei DeRabbi Eliezer','פרקי דרבי אליעזר','פִּרְקֵי דְּרַבִּי אֱלִיעֶזֶר','agada','פֶּרֶק',W_('פרקים','פרק אחד','הפרק הבא','הפרק הקודם'),'פרקים',0,C_SF('המהדורה המנוקדת של ספריא, נחלת הכלל')),
+ ('Pesikta DeRav Kahana','פסיקתא דרב כהנא','פְּסִיקְתָּא דְּרַב כָּהֲנָא','agada','פִּסְקָא',W_('פסקאות','פסקא אחת','הפסקא הבאה','הפסקא הקודמת'),'פסקאות',0,C_SF('מהדורת דב מנדלבוים (ניו יורק תשמ"ז), רישיון CC BY')),
+ ('Pesikta Rabbati','פסיקתא רבתי','פְּסִיקְתָּא רַבָּתִי','agada','פִּסְקָא',W_('פסקאות','פסקא אחת','הפסקא הבאה','הפסקא הקודמת'),'פסקאות',0,C_SF('נחלת הכלל')),
+ ('Tanna Debei Eliyahu Rabbah','תנא דבי אליהו רבה','תָּנָא דְּבֵי אֵלִיָּהוּ רַבָּה','agada','פֶּרֶק',W_('פרקים','פרק אחד','הפרק הבא','הפרק הקודם'),'פרקים',0,C_SF('נחלת הכלל')),
+ ('Tanna debei Eliyahu Zuta','תנא דבי אליהו זוטא','תָּנָא דְּבֵי אֵלִיָּהוּ זוּטָא','agada','פֶּרֶק',W_('פרקים','פרק אחד','הפרק הבא','הפרק הקודם'),'פרקים',0,C_SF('אתר דעת, נחלת הכלל')),
+ ('Mekhilta DeRabbi Yishmael','מכילתא דרבי ישמעאל','מְכִילְתָּא דְּרַבִּי יִשְׁמָעֵאל','halacha','פָּרָשָׁה',W_('פרשיות','פרשה אחת','הפרשה הבאה','הפרשה הקודמת'),'פרשיות',0,C_SF('מהדורת בארי, הוצאת קורן (ירושלים תשע"ט), רישיון CC BY-NC – לשימוש לא מסחרי בלבד')),
+ ('Sifra','ספרא (תורת כהנים)','סִפְרָא','halacha','פֶּרֶק',W_('פרקים','פרק אחד','הפרק הבא','הפרק הקודם'),'פרקים',0,C_SF('דפוס ונציה ש"ה, ויקיטקסט')),
+ ('Sifrei Bamidbar','ספרי במדבר','סִפְרֵי בְּמִדְבַּר','halacha','פִּסְקָא',W_('פסקאות','פסקא אחת','הפסקא הבאה','הפסקא הקודמת'),'פסקאות',0,C_SF('ויקיטקסט, רישיון CC BY-SA')),
+ ('Sifrei Devarim','ספרי דברים','סִפְרֵי דְּבָרִים','halacha','פִּסְקָא',W_('פסקאות','פסקא אחת','הפסקא הבאה','הפסקא הקודמת'),'פסקאות',0,C_SF('ויקיטקסט ומהדורת פינקלשטיין (JTS), רישיון CC BY')),
+]
+_CR=CRED
+for k,(en,he_,nq,sub,unit,words,plan,split,cred) in enumerate(MORE):
+    secs=generic(en,unit,split)
+    for sc in secs:
+        if not sc['short'] or sc['short']=='המדרש': sc['short']=he_
+    CRED=cred
+    install('Midrash '+en,he_,nq,{'yalkut':'יַלְקוּט שִׁמְעוֹנִי','agada':'מִדְרְשֵׁי אַגָּדָה','halacha':'מִדְרְשֵׁי הֲלָכָה'}[sub],sub,words,plan,secs,3201+k)
+CRED=_CR
 if not any(t['id']=='midrash' for t in c['libTabs']):
     k=[t['id'] for t in c['libTabs']].index('gemara'); c['libTabs'].insert(k+1,{"id":"midrash","t":"מדרשים"})
-c['libSubs']['midrash']=[{"id":"rabba","t":"מדרש רבה"},{"id":"tanchuma","t":"מדרש תנחומא"}]
+c['libSubs']['midrash']=[{"id":"rabba","t":"מדרש רבה"},{"id":"tanchuma","t":"מדרש תנחומא"},{"id":"yalkut","t":"ילקוט שמעוני"},{"id":"agada","t":"מדרשי אגדה"},{"id":"halacha","t":"מדרשי הלכה"}]
 urls.sort(key=lambda u:int(re.search(r'_V(\d+)\.',u).group(1)))
 s=s[:m.start(2)]+json.dumps(c,ensure_ascii=False)+s[m.end(2):]
 mu=re.search(r'window\.BOOK_DATA_URLS=(\[.*?\])',s)
