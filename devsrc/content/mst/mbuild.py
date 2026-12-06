@@ -4,6 +4,7 @@ sys.path.insert(0,'/home/claude/mst')
 from m import V,pl
 ST=[]
 for f in sorted(glob.glob('/home/claude/mst/mst*.py'),key=lambda f:int(re.search(r'mst(\d+)',f).group(1))): ST+=importlib.import_module(os.path.basename(f)[:-3]).ST
+ST.sort(key=lambda S:(S["v"],S["at"]))
 sh=open('/home/claude/breslever-pro/devsrc/shell.html',encoding='utf-8').read()
 cfg=json.loads(re.search(r'id="bookcfg">(.*?)</script>',sh,re.S).group(1))
 NK='[\u0591-\u05C7]*'
