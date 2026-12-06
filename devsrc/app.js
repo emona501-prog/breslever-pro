@@ -23442,6 +23442,7 @@ function doGet(e){
         ["eq", "שווה בגימטריה"],
         ["rt", "ראשי / סופי תיבות"],
         ["els", "דילוגים"],
+        ["name", "פסוק לשמי"],
       ]
         .map((t) => '<button type="button" class="gm-t' + (t[0] === tab ? " on" : "") + '" data-gt="' + t[0] + '">' + t[1] + "</button>")
         .join("") +
@@ -23472,6 +23473,11 @@ function doGet(e){
     );
     IN.oninput = () => {
       (s.set("gimQ", IN.value), clearTimeout(tm), ["calc", "sub"].includes(T) && (tm = setTimeout(draw, 150)));
+      "eq" === T &&
+        a("[data-gm]", OPT).forEach((b) => {
+          const t = q();
+          l("b", b).textContent = t ? GM.val(t, b.dataset.gm) : "–";
+        });
     };
     const q = () => GM.clean(IN.value),
       hit = (r, from, len) =>
@@ -23479,6 +23485,24 @@ function doGet(e){
           .map((w, i) => (i >= from && i < from + len ? "<mark>" + o(w) + "</mark>" : o(w)))
           .slice(Math.max(0, from - 6), from + len + 6)
           .join(" "),
+      // מילים עם אות מודגשת: L = {wordIndex: letterIndex}
+      hitL = (r, from, len, L) => {
+        const a0 = r.w.length <= 45 ? 0 : Math.max(0, from - 10),
+          a1 = r.w.length <= 45 ? r.w.length : Math.min(r.w.length, from + len + 10);
+        return (
+          (a0 > 0 ? "… " : "") +
+          r.w
+            .slice(a0, a1)
+            .map((w, j) => {
+              const i = a0 + j;
+              if (!(i in L)) return o(w);
+              const k = L[i];
+              return '<span class="gm-hw">' + o(w.slice(0, k)) + '<b class="gm-l">' + o(w[k]) + "</b>" + o(w.slice(k + 1)) + "</span>";
+            })
+            .join(" ") +
+          (a1 < r.w.length ? " …" : "")
+        );
+      },
       goBtn = (id, ph) => '<button type="button" class="btn sm" data-gid="' + o(id) + '" data-gph="' + o(ph || "") + '">📖 פתח</button>',
       bindGo = (el) =>
         a("[data-gid]", el).forEach(
@@ -23496,6 +23520,11 @@ function doGet(e){
     function draw() {
       const t = q();
       SC.style.display = ["eq", "rt", "els"].includes(T) ? "" : "none";
+      if ("name" === T) {
+        OPT.innerHTML = '<div class="gm-row"><button type="button" class="btn pri" id="gmGo">🔍 מצא פסוקים</button></div>';
+        l("#gmGo", OPT).onclick = run;
+        return void (R.innerHTML = '<div class="sh-sub">כתבו שם (למשל: נחמן), ונמצא בתנ"ך פסוקים שמתחילים באות הראשונה של השם ומסתיימים באות האחרונה שלו – "פסוק לשמו" שנוהגים לומר בסוף התפילה.</div>');
+      }
       OPT.innerHTML = "";
       if ("calc" === T) {
         if (!t) return void (R.innerHTML = '<div class="sh-sub">כתבו למעלה מילה או משפט, והגימטריה תחושב מיד.</div>');
@@ -23530,14 +23559,26 @@ function doGet(e){
         return bindGo(R);
       }
       if ("eq" === T) {
+        const em = s.get("gimM", "std");
         OPT.innerHTML =
-          '<div class="gm-row"><select id="gmM">' + GM.METH.map((x) => '<option value="' + x[0] + '">' + x[1] + "</option>").join("") + '</select><label><input type="checkbox" id="gmPh" checked> כולל צירופים של 2–3 מילים</label></div><div class="gm-row"><input id="gmNum" type="number" inputmode="numeric" placeholder="או מספר"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div>';
-        l("#gmGo", OPT).onclick = run;
+          '<div class="gm-mc">' +
+          GM.METH.map((x) => '<button type="button" class="gm-m' + (x[0] === em ? " on" : "") + '" data-gm="' + x[0] + '"><span>' + x[1].replace(/ \(.*\)/, "") + "</span><b>" + (t ? GM.val(t, x[0]) : "–") + "</b></button>").join("") +
+          '</div><div class="gm-row"><label><input type="checkbox" id="gmPh" checked> גם צירופים של 2–3 מילים</label><input id="gmNum" type="number" inputmode="numeric" placeholder="או מספר" style="width:110px"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div>';
+        (a("[data-gm]", OPT).forEach((b) => (b.onclick = () => (s.set("gimM", b.dataset.gm), a("[data-gm]", OPT).forEach((x) => x.classList.toggle("on", x === b))))), (l("#gmGo", OPT).onclick = run));
         return void (R.innerHTML = '<div class="sh-sub">מחפש מילים וביטויים בספרים שערכם שווה לגימטריה של מה שכתבתם (או למספר).</div>');
       }
       if ("rt" === T) {
         OPT.innerHTML =
-          '<div class="gm-row"><label><input type="radio" name="gmRt" value="r" checked> ראשי תיבות</label><label><input type="radio" name="gmRt" value="s"> סופי תיבות</label><label><input type="radio" name="gmRt" value="b"> שניהם</label></div><div class="gm-row"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div>';
+          '<div class="gm-row">' +
+          [
+            ["0", "ראשי תיבות"],
+            ["-1", "סופי תיבות"],
+            ["1", "אות שנייה"],
+            ["2", "אות שלישית"],
+          ]
+            .map((x, j) => '<label><input type="radio" name="gmRt" value="' + x[0] + '"' + (String(s.get("gimRtP", 0)) === x[0] ? " checked" : "") + "> " + x[1] + "</label>")
+            .join("") +
+          '</div><div class="gm-row"><label><input type="checkbox" id="gmAny"' + (s.get("gimAny", !1) ? " checked" : "") + '> בכל סדר (לא רק לפי סדר האותיות)</label><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div>';
         l("#gmGo", OPT).onclick = run;
         return void (R.innerHTML = '<div class="sh-sub">כתבו מילה (למשל: ישראל), ונמצא בספרים רצפים של מילים שראשי התיבות או סופי התיבות שלהן יוצרים אותה.</div>');
       }
@@ -23551,7 +23592,7 @@ function doGet(e){
     function run() {
       const t = q();
       if ("eq" === T) {
-        const M = l("#gmM", OPT).value,
+        const M = s.get("gimM", "std"),
           num = +l("#gmNum", OPT).value || (t ? GM.val(t, M) : 0),
           PH = l("#gmPh", OPT).checked;
         if (!num) return st("כתבו מילה או מספר", 2e3);
@@ -23593,7 +23634,16 @@ function doGet(e){
       if ("rt" === T) {
         const W = GM.letters(t).map(GM.base);
         if (W.length < 2) return st("כתבו מילה של שתי אותיות לפחות", 2e3);
-        const md = (a("input[name=gmRt]", OPT).find((x) => x.checked) || {}).value || "r";
+        const P = +((a("input[name=gmRt]", OPT).find((x) => x.checked) || {}).value || 0),
+          ANY = l("#gmAny", OPT).checked,
+          PN = { 0: "ראשי תיבות", "-1": "סופי תיבות", 1: "אות שנייה", 2: "אות שלישית" }[P];
+        (s.set("gimRtP", P), s.set("gimAny", ANY));
+        const WS = W.slice().sort().join(""),
+          li = (w) => (P < 0 ? w.length - 1 : P),
+          ch = (w) => {
+            const k = li(w);
+            return k >= 0 && k < w.length ? GM.base(w[k]) : "";
+          };
         return corpus(() => {
           const out = [];
           let tot = 0;
@@ -23601,19 +23651,53 @@ function doGet(e){
             const w = r.w,
               N = W.length;
             for (let i = 0; i + N <= w.length; i++) {
-              let okR = "s" !== md,
-                okS = "r" !== md;
-              for (let j = 0; j < N && (okR || okS); j++) {
-                (okR && GM.base(w[i + j][0]) !== W[j] && (okR = !1), okS && GM.base(w[i + j].slice(-1)) !== W[j] && (okS = !1));
+              let ok;
+              if (ANY) {
+                const x = [];
+                for (let j = 0; j < N; j++) x.push(ch(w[i + j]));
+                ok = x.sort().join("") === WS;
+              } else {
+                ok = !0;
+                for (let j = 0; j < N && ok; j++) ch(w[i + j]) !== W[j] && (ok = !1);
               }
-              (okR || okS) && (tot++, out.length < 200 && out.push([r, i, N, okR ? "ראשי תיבות" : "סופי תיבות"]));
+              if (ok) {
+                tot++;
+                if (out.length < 200) {
+                  const L = {};
+                  for (let j = 0; j < N; j++) L[i + j] = li(w[i + j]);
+                  out.push([r, i, N, L]);
+                }
+              }
             }
           });
           ((R.innerHTML =
-            '<div class="gm-card"><b>' + tot + ' מקומות שבהם "' + o(W.join("")) + '" יוצא ב' + ("r" === md ? "ראשי תיבות" : "s" === md ? "סופי תיבות" : "ראשי או סופי תיבות") + "</b>" + (tot > 200 ? " <small>(מוצגים 200)</small>" : "") + "</div>" +
-            out.map(([r, i, n, k]) => '<div class="gm-hit"><small>' + o(r.src) + " · " + k + "</small><p>" + hit(r, i, n) + "</p>" + goBtn(r.id, r.w.slice(i, i + n).join(" ")) + "</div>").join("")),
+            '<div class="gm-card"><b>' + tot + ' מקומות שבהם "' + o(W.join("")) + '" יוצא ב' + PN + (ANY ? " (בכל סדר)" : "") + "</b>" + (tot > 200 ? " <small>(מוצגים 200)</small>" : "") + "</div>" +
+            out.map(([r, i, n, L]) => '<div class="gm-hit"><small>' + o(r.src) + "</small><p>" + hitL(r, i, n, L) + "</p>" + goBtn(r.id, r.w.slice(i, i + n).join(" ")) + "</div>").join("")),
             bindGo(R));
         });
+      }
+      if ("name" === T) {
+        const W = GM.letters(t).map(GM.base);
+        if (W.length < 2) return st("כתבו שם", 2e3);
+        const f = W[0],
+          e = W[W.length - 1];
+        return corpus(
+          () => {
+            const out = C.filter((r) => r.w.length > 1 && GM.base(r.w[0][0]) === f && GM.base(r.w[r.w.length - 1].slice(-1)) === e);
+            ((R.innerHTML =
+              '<div class="gm-card"><b>' + out.length + " פסוקים לשם \"" + o(t) + '\"</b><small style="display:block">מתחילים ב־' + f + " ומסתיימים ב־" + e + "</small></div>" +
+              out
+                .slice(0, 200)
+                .map((r) => {
+                  const L = { 0: 0 };
+                  L[r.w.length - 1] = r.w[r.w.length - 1].length - 1;
+                  return '<div class="gm-hit"><small>' + o(r.src) + "</small><p>" + hitL(r, 0, r.w.length, L) + "</p>" + goBtn(r.id, "") + "</div>";
+                })
+                .join("")),
+              bindGo(R));
+          },
+          ["tanach"],
+        );
       }
       if ("els" === T) {
         const W = GM.letters(t).map(GM.base).join("");
@@ -23660,25 +23744,65 @@ function doGet(e){
             pr && (pr.textContent = Math.round((100 * p) / N) + "%");
             if (p < N && out.length < 300 && !stop && "els" === T) return void setTimeout(step, 0);
             out.sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+            const SH = out.slice(0, 150);
             ((R.innerHTML =
-              '<div class="gm-card"><b>' + out.length + (out.length >= 300 ? "+" : "") + ' פעמים "' + o(W) + '" בדילוגי אותיות</b> <small>(' + (stop ? "נעצר · " : "") + "מהדילוג הקטן לגדול)</small></div>" +
-              out
-                .slice(0, 150)
-                .map(([p0, D]) => {
-                  const r = C[at(p0)],
-                    r2 = C[at(p0 + D * (K - 1))];
-                  return '<div class="gm-hit"><small>' + o(r.src) + (r2 !== r ? " ← " + o(r2.src) : "") + "</small><p>דילוג של <b>" + Math.abs(D) + "</b> אותיות" + (D < 0 ? " (הפוך)" : "") + " · מתחיל באות " + (p0 - st0[at(p0)] + 1) + " בקטע</p>" + goBtn(r.id, "") + "</div>";
-                })
-                .join("")),
-              bindGo(R));
+              '<div class="gm-card"><b>' + out.length + (out.length >= 300 ? "+" : "") + ' פעמים "' + o(W) + '" בדילוגי אותיות</b> <small>(' + (stop ? "נעצר · " : "") + "מהדילוג הקטן לגדול · לחצו על תוצאה לראות את הפסוקים)</small></div>" +
+              SH.map(([p0, D], j) => {
+                const r = C[at(p0)],
+                  r2 = C[at(p0 + D * (K - 1))];
+                return '<details class="gm-els" data-ej="' + j + '"><summary><small>' + o(r.src) + (r2 !== r ? " ← " + o(r2.src.replace(/^[^·]+· /, "")) : "") + "</small><span>דילוג של <b>" + Math.abs(D) + "</b> אותיות" + (D < 0 ? " · הפוך" : "") + '</span></summary><div class="gm-elsb"></div></details>';
+              }).join("")),
+              a("details.gm-els", R).forEach(
+                (dt) =>
+                  (dt.ontoggle = () => {
+                    const B = l(".gm-elsb", dt);
+                    if (!dt.open || B.childElementCount) return;
+                    const [p0, D] = SH[+dt.dataset.ej],
+                      ps = [];
+                    for (let k = 0; k < K; k++) ps.push(p0 + D * k);
+                    const PS = new Set(ps),
+                      its = [...new Set(ps.map(at))].sort((a, b) => a - b);
+                    // הפסוקים – רק אלה שיש בהם אותיות של המילה
+                    let h = "",
+                      prev = -1;
+                    its.forEach((ix) => {
+                      const r = C[ix];
+                      let off = st0[ix];
+                      const tx = r.w
+                        .map((w) => {
+                          let x = "";
+                          for (const c of w) (x += PS.has(off) ? '<b class="gm-l">' + c + "</b>" : c), off++;
+                          return x;
+                        })
+                        .join(" ");
+                      (prev >= 0 && ix > prev + 1 && (h += '<div class="gm-gap">⋯ ' + (ix - prev - 1) + " פסוקים ⋯</div>"),
+                        (h += '<div class="gm-v"><small>' + o(r.src) + "</small><p>" + tx + "</p></div>"),
+                        (prev = ix));
+                    });
+                    // טבלת האותיות (כמו בספרי הצופן): שורה = אורך הדילוג
+                    const A = Math.abs(D),
+                      b0 = Math.min(ps[0], ps[K - 1]);
+                    const CW = Math.min(11, A % 2 ? A : A - 1),
+                      HW = (CW - 1) >> 1;
+                    let g = A < 5 ? "" : '<div class="gm-mx" style="grid-template-columns:repeat(' + CW + ',1fr)">';
+                    for (let rr = -2; rr < K + 2; rr++)
+                      for (let c = -HW; A >= 5 && c <= HW; c++) {
+                        const pp = b0 + A * rr + c,
+                          ch = pp >= 0 && pp < N ? S[pp] : "";
+                        g += "<span" + (PS.has(pp) ? ' class="on"' : "") + ">" + ch + "</span>";
+                      }
+                    A >= 5 && (g += "</div>");
+                    ((B.innerHTML = g + h + '<div class="gm-row">' + goBtn(C[its[0]].id, "") + "</div>"), bindGo(B));
+                  }),
+              ));
           };
           setTimeout(step, 30);
         });
       }
     }
     let C = null;
-    function corpus(fn) {
-      const k = scopes();
+    function corpus(fn, force) {
+      const k = force || scopes();
       R.innerHTML = '<div class="sh-sub">טוען…</div>';
       GM.corpus(k, R, (c) => {
         C = c;
