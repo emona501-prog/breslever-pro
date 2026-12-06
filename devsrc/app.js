@@ -23404,11 +23404,16 @@ function doGet(e){
                 .map((b) => b[1])
                 .join(" ");
               if (!tx) return;
-              const w = clean(tx).split(" ").filter(Boolean);
+              const TN0 = "tanach" === ($t[v] || {}).cat;
+              // תנ"ך: סימון עליה ("שביעי - במחוברות מפטיר") לפני הפסוק המנוקד – לא חלק מהפסוק
+              const w = clean(TN0 ? tx.replace(/^(?:&nbsp;?|\s)*[^\u0591-\u05C7<]*?\s{2,}(?=\S*[\u0591-\u05C7])/, "") : tx).split(" ").filter(Boolean);
               if (!w.length) return;
               // תנ"ך – פסוק אחד פעם אחת בלבד (החומש מופיע בכמה מהדורות), ובלי שם המהדורה
               const TN = "tanach" === ($t[v] || {}).cat;
               if (TN) {
+                // סימני פרשה פתוחה/סתומה (פ / ס) אינם חלק מהפסוק
+                for (; w.length > 1 && /^(?:ס|ף|פ+)$/.test(w[w.length - 1]); ) w.pop();
+                for (; w.length > 1 && /^[ספ]$/.test(w[0]); ) w.shift();
                 const kk = w.join(" ");
                 if (SEEN.has(kk)) return;
                 SEEN.add(kk);
@@ -23671,17 +23676,23 @@ function doGet(e){
               }
               if (ok) {
                 tot++;
-                if (out.length < 200) {
+                // כמה מקומות באותו פסוק – כרטיס אחד, כל האותיות מסומנות
+                const lst = out[out.length - 1];
+                if (lst && lst[0] === r) {
+                  for (let j = 0; j < N; j++) lst[3][i + j] = li(w[i + j]);
+                  lst[2] = i + N - lst[1];
+                  lst[4]++;
+                } else if (out.length < 200) {
                   const L = {};
                   for (let j = 0; j < N; j++) L[i + j] = li(w[i + j]);
-                  out.push([r, i, N, L]);
+                  out.push([r, i, N, L, 1]);
                 }
               }
             }
           });
           ((R.innerHTML =
             '<div class="gm-card"><b>' + tot + ' מקומות שבהם "' + o(W.join("")) + '" יוצא ב' + PN + (ANY ? " (בכל סדר)" : "") + "</b>" + (tot > 200 ? " <small>(מוצגים 200)</small>" : "") + "</div>" +
-            out.map(([r, i, n, L]) => '<div class="gm-hit"><small>' + o(r.src) + "</small><p>" + hitL(r, i, n, L) + "</p>" + goBtn(r.id, r.w.slice(i, i + n).join(" ")) + "</div>").join("")),
+            out.map(([r, i, n, L, c]) => '<div class="gm-hit"><small>' + o(r.src) + (c > 1 ? " · " + c + " פעמים בפסוק" : "") + "</small><p>" + hitL(r, i, n, L) + "</p>" + goBtn(r.id, r.w.slice(i, i + n).join(" ")) + "</div>").join("")),
             bindGo(R));
         });
       }
