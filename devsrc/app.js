@@ -23322,6 +23322,20 @@ function doGet(e){
       idx = (c) => AB.indexOf(base(c)),
       letters = (t) => [...clean(t)].filter((c) => idx(c) >= 0);
     const VC = {};
+    // מילוי – כתיב שם האות לבחירה (ה: הא/הי/הה, ו: וו/ויו/ואו …)
+    const MILO = { ג: ["גימל", "גמל"], ה: ["הא", "הי", "הה"], ו: ["וו", "ויו", "ואו"], פ: ["פא", "פה", "פי"], צ: ["צדי", "צדיק"], ת: ["תו", "תיו", "תאו"] };
+    let MILS = {};
+    try {
+      MILS = s.get("gimMil", {}) || {};
+    } catch (t) {}
+    const milOf = (i) => {
+      const c = AB[i];
+      return (MILO[c] && MILO[c].includes(MILS[c]) && MILS[c]) || MIL[i];
+    };
+    function setMil(c, v) {
+      ((MILS[c] = v), s.set("gimMil", MILS));
+      for (const k in VC) /^mil/.test(k) && delete VC[k];
+    }
     function val(w, m) {
       m = m || "std";
       const k = m + "|" + w;
@@ -23336,7 +23350,8 @@ function doGet(e){
           for (; v >= 10; ) v /= 10;
           s += v;
         } else if ("ord" === m) s += i + 1;
-        else if ("mil" === m) s += val(MIL[i], "std");
+        else if ("mil" === m) s += val(milOf(i), "std");
+        else if ("mil0" === m) s += val(milOf(i).slice(1), "std");
         else s += V[i];
       }
       return (VC[k] = s);
@@ -23345,8 +23360,9 @@ function doGet(e){
       ["std", "מספר רגיל"],
       ["big", "מספר גדול (אותיות סופיות)"],
       ["small", "מספר קטן"],
-      ["ord", "מספר סידורי"],
-      ["mil", "מילוי האותיות"],
+      ["ord", "מספר סידורי (א=1 … ת=22)"],
+      ["mil", "מילוי עם האות"],
+      ["mil0", "רק המילוי"],
     ];
     // צירופי האותיות – מסכת שבת קד ע"א (א"ב, את"ב"ש, אח"ס בט"ע, א"ל ב"ם), ואיק בכ"ר
     const SUB = [
@@ -23429,7 +23445,7 @@ function doGet(e){
       }
       build();
     }
-    return { AB, clean, base, idx, letters, val, METH, SUB, sub, SCOPES, corpus };
+    return { AB, clean, base, idx, letters, val, METH, SUB, sub, SCOPES, corpus, MILO, milOf, setMil, MILS: () => MILS };
   })();
   function gimNum(n) {
     try {
@@ -23554,8 +23570,31 @@ function doGet(e){
             ? '<div class="gm-card"><b>לפי מילים</b><div class="gm-ws">' + ws.map((w) => "<span><b>" + o(w) + "</b><i>" + GM.val(w) + "</i></span>").join("") + "</div></div>"
             : "") +
           '<div class="gm-card"><b>ראשי תיבות וסופי תיבות</b><div>ראשי תיבות: <b>' + o(ws.map((w) => w[0]).join("")) + "</b> (" + GM.val(ws.map((w) => w[0]).join("")) + ")</div><div>סופי תיבות: <b>" + o(ws.map((w) => w.slice(-1)).join("")) + "</b> (" + GM.val(ws.map((w) => w.slice(-1)).join("")) + ")</div></div>" +
+          (() => {
+            // כרטיס המילוי: כל אות בשמה המלא, והמילוי (בלי האות עצמה) מודגש
+            const LS = GM.letters(t),
+              used = [...new Set(LS.map((c) => GM.AB[GM.idx(c)]))].filter((c) => GM.MILO[c]),
+              cur = GM.MILS();
+            return (
+              '<div class="gm-card gm-mil"><b>מילוי האותיות</b>' +
+              (used.length
+                ? '<div class="gm-mo">' +
+                  used
+                    .map((c) => '<div><span>' + c + ":</span>" + GM.MILO[c].map((v, j) => '<button type="button" class="gm-mb' + ((cur[c] || GM.MILO[c][0]) === v ? " on" : "") + '" data-mc="' + c + '" data-mv="' + v + '">' + v + "</button>").join("") + "</div>")
+                    .join("") +
+                  "</div>"
+                : "") +
+              '<div class="gm-ws">' +
+              LS.map((c) => {
+                const m = GM.milOf(GM.idx(c));
+                return "<span><b>" + o(c) + '<em class="gm-mf">' + o(m.slice(1)) + "</em></b><i>" + GM.val(m) + " · " + GM.val(m.slice(1)) + "</i></span>";
+              }).join("") +
+              '</div><table class="gm-tb"><tr><td>מילוי עם האות</td><td><b>' + GM.val(t, "mil") + "</b></td></tr><tr><td>רק המילוי</td><td><b>" + GM.val(t, "mil0") + '</b></td></tr></table><small class="gm-note">רק המילוי: <b>' + o(LS.map((c) => GM.milOf(GM.idx(c)).slice(1)).join(" ")) + "</b></small></div>"
+            );
+          })() +
           '<button type="button" class="btn sm" id="gmToEq">⚖️ מה עוד עולה ' + GM.val(t) + " בספרים?</button>";
         l("#gmToEq", R).onclick = () => l('[data-gt="eq"]', V).click();
+        a("[data-mc]", R).forEach((b) => (b.onclick = () => (GM.setMil(b.dataset.mc, b.dataset.mv), draw())));
         return;
       }
       if ("sub" === T) {
