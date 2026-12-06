@@ -25268,6 +25268,7 @@ function doGet(e){
           Math.round(Fn(ps()).brg) +
           '°</b> מהצפון</span></span><span class="ch"><i class="chv chl"></i></span></button>' +
           '<button class="zm-card brc-card" id="brcOpen"><span class="zm-ic">' + IC("kiddush") + '</span><span class="zm-b"><span class="zm-t">ברכות בשלוף</span><span class="zm-n">ראייה · שמיעה · הנהנין · חופה ושמחות</span></span><span class="ch"><i class="chv chl"></i></span></button>' +
+          mdCardHtml() +
           (Tf.on ? '<button class="zm-card gim-card" id="gimOpen"><span class="zm-ic">' + IC("quill") + '</span><span class="zm-b"><span class="zm-t">גימטריות וצירופים</span><span class="zm-n">גימטריה · אתב"ש · ראשי תיבות · דילוגים</span></span><span class="ch"><i class="chv chl"></i></span></button>' : ""),
       ));
     try {
@@ -25297,6 +25298,8 @@ function doGet(e){
     (l("#brcOpen") && (l("#brcOpen").onclick = () => brSheet()),
       (l("#dirOpen").onclick = () => It("dir")),
       l("#gimOpen") && (l("#gimOpen").onclick = () => It("gim")),
+      l("#mdOpen") && (l("#mdOpen").onclick = () => mdOpenToday()),
+      setTimeout(() => "home" === Bt.v && mdOffer(), 5e3),
       (l("#zmOpen").onclick = () => {
         ((ds.off = 0), gn());
       }),
@@ -26772,6 +26775,8 @@ function doGet(e){
       ["2026-12-06", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מעשיות הגמרא", "בלשונית הסיפורים – קבוצה חדשה: \"מעשיות הגמרא\". מעשיות מהתלמוד הבבלי, לפי סדר הש\"ס (ועוד מתווספות), כלשון הגמרא, ומתחת לכל קטע ביאור בעברית פשוטה: חוני המעגל, אבא חלקיה, נחום איש גם זו, תנורו של עכנאי, קמצא ובר קמצא, רבי עקיבא ועוד. בסוף כל מעשה קישור למקומו בגמרא."],
       ["2026-12-05", '<img class="ch-ic" src="ic/books.webp" alt="">', "ש\"ס בבלי – כל הגמרא", "לשונית חדשה בספרייה – \"גמרא\": כל 37 מסכתות התלמוד הבבלי, מנוקדות, מחולקות לפי הסדרים ולפי דף ועמוד. מתחת לכל קטע – לחצן \"מפרשים\" עם רש\"י ותוספות."],
       ["2026-12-04", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "לשונית הסיפורים – מעשיות שלמות", "לשונית \"כל הסיפורים\" סודרה מחדש: רק מעשיות, משלים וחלומות שלמים מכל הספרים – חיי מוהר\"ן, כוכבי אור ואבני\"ה ברזל, שיחות הר\"ן, שבחי הר\"ן, שיח שרפי קודש ועוד – במדורים: חלומות ומראות, משלים, מעשיות מרבנו, מהבעל שם טוב, מצדיקים, ממוהרנ\"ת ומאנשי שלומנו. כל מעשה נפתח בפני עצמו עם \"הקודם / הבא\" וסימון \"קראתי\". ובסוף – קונטרסים לקריאה רציפה: הנסיעה לארץ ישראל, הנסיעה ללמברג וימי התלאות."],
+      ["2026-12-06b", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "דבר תורה על השולחן", "כשפותחים ברכת המזון – אפשר לבחור דיבור קצר מרבנו (ליקוטי עצות, ספר המידות) או הלכה מהשולחן ערוך, לפי הזמן: בחנוכה – על חנוכה, בראש חודש – על ראש חודש, ולקראת כל מועד – על אותו מועד."],
+      ["2026-12-06c", '<img class="ch-ic" src="ic/calendar.webp" alt="">', "לימוד הלכות החג – 30 יום לפני", "שלושים יום לפני כל מועד נציע לכם סדר: הלכות החג בשולחן ערוך מחולקות לימים, עם או בלי שבתות, כך שתסיימו עד החג. הלימוד של היום מחכה במסך הבית."],
       ["2026-12-06", '<img class="ch-ic" src="ic/harp.webp" alt="">', "פסוק לשמי בתפילה", "בתהלים ← פסוקים לפי שמות ← פסוק לשם: לוחצים \"זה הפסוק שלי\", והפסוק יופיע בסידור בסוף כל תפילת עמידה – שחרית, מנחה, ערבית ומוסף – בדיוק לפני \"יהיו לרצון\" השני. כדי לשמור על ריכוז בתפילה, הפסוק מוצג רק כשהטלפון בשקט (מצב טיסה, השתקה או רטט)."],
       ["2026-12-03c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "ששה סדרי משנה", "לשונית חדשה בספרייה – \"משנה\": כל 63 המסכתות, מנוקדות, מחולקות לפי הסדרים (זרעים, מועד, נשים, נזיקין, קדשים, טהרות). מתחת לכל משנה – לחצן \"מפרשים\": ברטנורא, פירוש המשניות לרמב\"ם, תוספות יום טוב ועיקר תוי\"ט, תפארת ישראל (יכין ובועז), מלאכת שלמה ותוספות רבי עקיבא איגר; ובפרקי אבות גם רבינו יונה."],
       ["2026-12-03b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מפרשים חדשים לכל התנ\"ך", "בחומש מקראות גדולות: רשב\"ם, העמק דבר ומלבי\"ם. בנביאים: תרגום יונתן לכל הספרים, אבן עזרא ומלבי\"ם. בכתובים: אבן עזרא כמעט בכל ספר, רד\"ק על תהלים ודברי הימים, רלב\"ג ורמב\"ן על איוב, ספורנו על שיר השירים ועוד. פותחים מהלחצן \"מפרשים\" שמתחת לפסוק."],
@@ -28925,6 +28930,318 @@ function doGet(e){
     document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(mpMark, 900));
   })();
   window.__mpMark = mpMark;
+  // ===== 📜 דבר תורה על השולחן + לימוד הלכות לקראת המועד (30 יום לפני) – מסונכרן עם הלוח העברי =====
+  const MD_VOL = { le: 11, sm: 3, sa: 136 };
+  // מועד: מפתח, שם, פרק בליקוטי עצות, ערך בספר המידות, הלכות בשולחן ערוך, תחילת המועד (חודש, יום)
+  const MD = [
+    { k: "chanuka", n: "חנוכה", le: /חנכה/, sa: /הלכות חנוכה/, sax: /פרשיות/, st: ["Kislev", 25] },
+    { k: "purim", n: "פורים", le: /פורים/, sa: /מגילה ופורים/, st: ["P", 14] },
+    { k: "pesach", n: "פסח", le: /ניסן ופסח/, sa: /הלכות פסח/, st: ["Nisan", 15] },
+    { k: "sefira", n: "ספירת העומר ושבועות", le: /ספירה ושבועות/, sm: /ספירת העמר/, sa: /הלכות יום טוב/, st: ["Sivan", 6], pn: "שבועות" },
+    { k: "bein", n: "בין המצרים ותשעה באב", le: /בין המצרים/, sa: /תשעה באב/, st: ["Av", 9], pn: "תשעה באב" },
+    { k: "elul", n: "חודש אלול", le: /אלול/, sa: /ראש השנה/ },
+    { k: "rh", n: "ראש השנה", le: /ראש השנה/, sa: /הלכות ראש השנה/, st: ["Tishri", 1] },
+    { k: "yk", n: "יום הכיפורים", le: /יום כפור/, sa: /יום הכפורים/, st: ["Tishri", 10] },
+    { k: "sukkot", n: "סוכות", le: /סכות|שלש רגלים/, sa: /הלכות סוכה|הלכות לולב/, st: ["Tishri", 15] },
+    { k: "rch", n: "ראש חודש", le: /ראש חדש/, sa: /הלכות ראש חודש/ },
+    { k: "shabbat", n: "שבת קודש", le: /שבת/, sm: /^שבת$/, sa: /הלכות שבת/ },
+  ];
+  // הלכות כלליות לשולחן: ברכות, סעודה, תפילה
+  const MD_GEN_SA = /ברכות השחר|הלכות תפילה$|נטילת ידים|בציעת הפת|הנוהגים בסעודה|מים אחרונים|ברכת המזון|ברכת הפירות|ברכת הבשמים|ברכות ההודאות|^הלכות ברכות$/;
+  const MD_YT = { Nisan: [15, 21], Sivan: [6], Tishri: [1, 2, 10, 15, 22] };
+  const mdNq = (t) => String(t || "").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/[֑-ׇ]/g, "").replace(/\s+/g, " ").trim();
+  // בלי שורות הפניה (<small>…</small>) ובלי סימני באר היטב "(ד)"
+  const mdPs = (it) => (it.b || []).filter((b) => "p" === b[0] && "string" == typeof b[1] && !/^\s*<small>[\s\S]*<\/small>\s*$/.test(b[1])).map((b) => b[1].replace(/\s?\([א-ת]{1,3}\)(?=[\s,.;:])/g, ""));
+  const mdTxt = (it) => mdNq(mdPs(it).join(" "));
+  const mdHtml = (it) => mdPs(it).map((t) => t.replace(/<(?!\/?(b|i|br)\b)[^>]+>/g, "")).join("<br>");
+  // מה הזמן עכשיו? today – המועד של היום, soon – מועד שמתקרב (עד 30 יום) והימים עד אליו
+  function mdNow() {
+    const h0 = xs(0),
+      r = { today: null, soon: null, days: 0 };
+    if (!h0) return r;
+    const M = h0.mon,
+      D = h0.day,
+      adar = "Adar" === M || "Adar II" === M,
+      by = (k) => MD.find((x) => x.k === k);
+    let t = null;
+    try {
+      chanNow() && (t = "chanuka");
+    } catch (e) {}
+    t ||
+      (adar && (14 === D || 15 === D) ? (t = "purim")
+      : "Nisan" === M && D >= 14 && D <= 22 ? (t = "pesach")
+      : ("Nisan" === M && D > 22) || "Iyar" === M || ("Sivan" === M && D <= 7) ? (t = "sefira")
+      : ("Tamuz" === M && D >= 17) || ("Av" === M && D <= 9) ? (t = "bein")
+      : "Elul" === M ? (t = "elul")
+      : "Tishri" === M && D <= 2 ? (t = "rh")
+      : "Tishri" === M && D <= 10 ? (t = "yk")
+      : "Tishri" === M && D >= 15 && D <= 23 ? (t = "sukkot")
+      : 30 === D || (1 === D && "Tishri" !== M) ? (t = "rch")
+      : 5 === Cs(0) ? (t = "shabbat")
+      : null);
+    r.today = t ? by(t) : null;
+    // המועד הקרוב (1–30 יום)
+    for (let d = 1; d <= 30 && !r.soon; d++) {
+      const h = xs(d);
+      if (!h) continue;
+      const x = MD.find((x) => x.st && ("P" === x.st[0] ? ("Adar" === h.mon || "Adar II" === h.mon) && h.day === x.st[1] : h.mon === x.st[0] && h.day === x.st[1]));
+      x && ((r.soon = x), (r.days = d));
+    }
+    return r;
+  }
+  // אוסף הקטעים לפי מקור ונושא
+  const MDC = {};
+  function mdPool(src, re) {
+    const key = src + "|" + (re ? re.source : "*");
+    if (MDC[key]) return MDC[key];
+    const v = MD_VOL[src],
+      out = [];
+    n.forEach((sec) => {
+      if (!sec || sec.g !== "V" + v || !sec.c) return;
+      const sn = mdNq(sec.short);
+      if ("le" === src && !/חלק/.test(sn)) return;
+      if ("sm" === src && !/כל המדות|כל המידות/.test(sn)) return;
+      if ("sa" === src && !(re ? re : MD_GEN_SA).test(sn)) return;
+      sec.c.forEach((ch, ci) => {
+        const ct = mdNq(ch.t);
+        if ("sa" !== src && re && !re.test(ct)) return;
+        if ("sa" === src && re && MD.some((m) => m.sa === re && m.sax && m.sax.test(ct))) return;
+        if ("le" === src && !re && /מועדי|בין המצרים/.test(ct)) return;
+        (ch.i || []).forEach((it, ii) => {
+          const t = mdTxt(it);
+          t.length >= 40 && t.length <= ("sa" === src ? 520 : 480) && out.push({ id: sec.id + "." + ci + "." + ii, it, ch: ct, chq: String(ch.t || "").replace(/<[^>]+>/g, "").replace(/[\u0591-\u05AF]/g, "").trim(), sec: sn, n: it.n || "" });
+        });
+      });
+    });
+    return (MDC[key] = out);
+  }
+  function mdSrc(src, x) {
+    const nv = mdNq(x.n).replace(/[\[\]()]/g, ""),
+      nn = nv ? ", " + (/^[א-ת"׳״']{1,5}$/.test(nv) ? "אות " : "") + nv : "";
+    if ("le" === src) return "ליקוטי עצות · " + x.chq.replace(/^מוֹעֲדֵי ה' – /, "") + nn;
+    if ("sm" === src) return "ספר המידות · " + x.chq + nn;
+    return "שולחן ערוך אורח חיים · " + x.sec + " · " + x.ch.replace(/ – .*/, "") + (x.n ? ", סעיף " + mdNq(x.n) : "");
+  }
+  function mdPick(kind, topic) {
+    const seen = s.get("mdSeen", []) || [],
+      L = [];
+    if ("rb" === kind) {
+      topic && topic.le && L.push(...mdPool("le", topic.le).map((x) => ["le", x]));
+      topic && topic.sm && L.push(...mdPool("sm", topic.sm).map((x) => ["sm", x]));
+      L.length || (L.push(...mdPool("le", null).map((x) => ["le", x])), L.push(...mdPool("sm", null).map((x) => ["sm", x])));
+    } else {
+      topic && topic.sa && L.push(...mdPool("sa", topic.sa).map((x) => ["sa", x]));
+      L.length || L.push(...mdPool("sa", null).map((x) => ["sa", x]));
+    }
+    if (!L.length) return null;
+    const fr = L.filter((x) => !seen.includes(x[1].id)),
+      P = (fr.length ? fr : L)[Math.floor(Math.random() * (fr.length || L.length))];
+    (seen.push(P[1].id), s.set("mdSeen", seen.slice(-150)));
+    return { src: P[0], x: P[1] };
+  }
+  // 🍞 החלון בברכת המזון
+  function mdSheet(auto) {
+    const need = [MD_VOL.le, MD_VOL.sm, MD_VOL.sa];
+    if (LZ.on && LZ.miss(need).length) return void LZ.ensure(need).then(() => mdSheet(auto)).catch(() => auto || st("לא הצלחתי לטעון את הספרים", 2500));
+    const now = mdNow(),
+      ctx = now.today || now.soon;
+    let kind = s.get("mdKind", "rb"),
+      useCtx = !!ctx;
+    const w = Ut(
+      '<h3>דבר תורה על השולחן</h3><div class="md-q">"שְׁלֹשָׁה שֶׁאָכְלוּ עַל שֻׁלְחָן אֶחָד וְאָמְרוּ עָלָיו דִּבְרֵי תוֹרָה – כְּאִלּוּ אָכְלוּ מִשֻּׁלְחָנוֹ שֶׁל מָקוֹם"<small>(אבות ג, ג)</small></div>' +
+        '<div class="seg" id="mdK"><button data-k="rb">דיבור מרבנו</button><button data-k="hl">הלכה</button></div>' +
+        (ctx ? '<div class="md-ctx" id="mdCtx"></div>' : "") +
+        '<div class="md-card" id="mdC"></div><div class="row2"><button class="btn" id="mdMore">עוד אחד</button><button class="btn" id="mdGo">למקור</button></div><button class="btn pri" id="mdBk" style="width:100%;margin-top:8px">לברכת המזון</button>' +
+        (auto ? '<label class="md-off"><input type="checkbox" id="mdNo"' + (s.get("mdAsk", !0) ? "" : " checked") + "> לא להציע בכל פעם (אפשר תמיד ללחוץ על \"דבר תורה על השולחן\" בברכת המזון)</label>" : ""),
+    );
+    let cur = null;
+    const show = () => {
+      a("#mdK button", w).forEach((b) => b.classList.toggle("on", b.dataset.k === kind));
+      const cx = l("#mdCtx", w);
+      cx &&
+        (cx.innerHTML =
+          '<button type="button" class="md-chip' + (useCtx ? " on" : "") + '" data-c="1">' + (now.today ? o(ctx.n) : "לקראת " + o(ctx.pn || ctx.n) + " · בעוד " + now.days + " ימים") + '</button><button type="button" class="md-chip' + (useCtx ? "" : " on") + '" data-c="0">כללי</button>',
+          a("[data-c]", cx).forEach((b) => (b.onclick = () => ((useCtx = "1" === b.dataset.c), next()))));
+      const C = l("#mdC", w);
+      C.innerHTML = cur ? '<div class="md-t">' + mdHtml(cur.x.it) + '</div><div class="md-s">' + o(mdSrc(cur.src, cur.x)) + "</div>" : '<div class="sh-sub">לא נמצא קטע מתאים</div>';
+    };
+    const next = () => ((cur = mdPick("rb" === kind ? "rb" : "hl", useCtx ? ctx : null)), show());
+    (a("#mdK button", w).forEach((b) => (b.onclick = () => ((kind = b.dataset.k), s.set("mdKind", kind), next()))),
+      (l("#mdMore", w).onclick = next),
+      (l("#mdGo", w).onclick = () => cur && (Wt(), setTimeout(() => Ye(cur.x.id), 250))),
+      (l("#mdBk", w).onclick = () => Wt()),
+      l("#mdNo", w) && (l("#mdNo", w).onchange = (e) => s.set("mdAsk", !e.target.checked)),
+      next());
+  }
+  window.__mdSheet = mdSheet;
+  // כשנכנסים לברכת המזון: כפתור קבוע + הצעה (פעם בשעתיים לכל היותר)
+  function mdBirkat() {
+    const B = l("#bkBody");
+    if (!B) return;
+    if (!l("#mdBtn", B)) {
+      const b = document.createElement("button");
+      ((b.type = "button"), (b.id = "mdBtn"), (b.className = "md-btn"), (b.innerHTML = '<span class="zm-ic">' + IC("scroll") + "</span><span>דבר תורה על השולחן</span>"), (b.onclick = () => mdSheet(!1)), B.insertBefore(b, B.firstChild));
+    }
+    if (!s.get("mdAsk", !0) || Gt) return;
+    const t = s.get("mdLast", 0);
+    Date.now() - t < 72e5 || (s.set("mdLast", Date.now()), setTimeout(() => "birkat" === Bt.v && !Gt && mdSheet(!0), 700));
+  }
+  {
+    const _bk = Ft.birkat;
+    Ft.birkat = function (t) {
+      const r = _bk.apply(this, arguments);
+      try {
+        t && "birkat" === t.m && mdBirkat();
+      } catch (e) {}
+      return r;
+    };
+  }
+  // ===== 📅 לימוד הלכות המועד: מחלקים את ההלכות עד החג (עם או בלי שבתות) =====
+  function mdChs(x) {
+    const L = [];
+    n.forEach((sec, si) => {
+      if (!sec || sec.g !== "V" + MD_VOL.sa || !sec.c || !x.sa.test(mdNq(sec.short))) return;
+      sec.c.forEach((ch, ci) => {
+        if (x.sax && x.sax.test(mdNq(ch.t))) return;
+        const t = mdNq(ch.t).replace(/ – .*/, "");
+        // יחידת הלימוד: סעיף (כך גם מועד עם מעט סימנים מתחלק יפה על כל הימים)
+        (ch.i || []).forEach((it, ii) => L.push({ si, ci, ii, t, n: mdNq(it.n || "").replace(/[\[\]()]/g, ""), w: Math.max(30, mdTxt(it).length) }));
+      });
+    });
+    return L;
+  }
+  const mdIso = (d) => {
+    const e = hs(d);
+    return e.y + "-" + String(e.m).padStart(2, "0") + "-" + String(e.d).padStart(2, "0");
+  };
+  function mdBuild(x, days, skip) {
+    const L = mdChs(x),
+      D = [];
+    for (let d = 0; d < days; d++) {
+      const h = xs(d),
+        yt = h && MD_YT[h.mon] && MD_YT[h.mon].includes(h.day);
+      (skip && (6 === Cs(d) || yt)) || D.push(d);
+    }
+    if (!L.length || !D.length) return null;
+    const tot = L.reduce((a, c) => a + c.w, 0),
+      per = tot / D.length,
+      out = [];
+    let k = 0,
+      acc = 0;
+    D.forEach((d, j) => {
+      const part = [],
+        goal = per * (j + 1),
+        lastDay = j === D.length - 1;
+      for (; k < L.length; ) {
+        const ok = lastDay || acc + L[k].w / 2 <= goal || (!part.length && L.length - k > D.length - j - 1);
+        if (!ok) break;
+        (part.push(k), (acc += L[k].w), k++);
+      }
+      part.length && out.push([mdIso(d), part]);
+    });
+    const nch = new Set(L.map((c) => c.si + "." + c.ci)).size;
+    return { k: x.k, n: x.pn || x.n, y: (xs(0) || {}).year, nch, L: L.map((c) => [c.si, c.ci, c.ii, c.t, c.n]), D: out, skip: !!skip, done: {} };
+  }
+  function mdPlanToday() {
+    const P = s.get("mdPlan", null);
+    if (!P) return null;
+    const t = mdIso(0),
+      last = P.D[P.D.length - 1];
+    if (!last || t > last[0]) return null;
+    const td = P.D.find((x) => x[0] === t);
+    // מה שלא נלמד בימים שעברו – מצטרף להיום
+    const back = P.D.filter((x) => x[0] < t && !P.done[x[0]]).reduce((a, x) => a.concat(x[1]), []);
+    return { P, today: td ? back.concat(td[1]) : back, iso: t, off: !td };
+  }
+  // הלימוד של יום: לפי סימנים, וכמה סעיפים בכל סימן – [{t, from, to, i0}]
+  function mdGroups(P, idx) {
+    const G = [];
+    idx.forEach((i) => {
+      const c = P.L[i],
+        g = G[G.length - 1];
+      g && g.si === c[0] && g.ci === c[1] ? ((g.to = c[4]), g.k++) : G.push({ si: c[0], ci: c[1], t: c[3], from: c[4], to: c[4], i0: i, k: 1 });
+    });
+    G.forEach((g) => {
+      const all = P.L.filter((c) => c[0] === g.si && c[1] === g.ci).length;
+      g.whole = g.k === all;
+    });
+    return G;
+  }
+  function mdRange(P, idx) {
+    if (!idx.length) return "";
+    return mdGroups(P, idx).map((g) => g.t + (g.whole ? "" : g.from && g.to && g.from !== g.to ? " סעיפים " + g.from + "–" + g.to : g.from ? " סעיף " + g.from : "")).join(", ");
+  }
+  function mdCardHtml() {
+    const T = mdPlanToday();
+    if (!T) return "";
+    const tot = T.P.D.length,
+      dn = Object.keys(T.P.done).length;
+    return (
+      '<button class="zm-card md-card-h" id="mdOpen"><span class="zm-ic">' + IC("scroll") + '</span><span class="zm-b"><span class="zm-t">הלכות ' + o(T.P.n) + " – הלימוד של היום</span><span class=\"zm-n\">" +
+      (T.today.length ? (T.P.done[T.iso] ? "✔ למדת היום · " : "") + o(mdRange(T.P, T.today)) : "היום יום מנוחה מהסדר") +
+      " · " + dn + "/" + tot + '</span></span><span class="ch"><i class="chv chl"></i></span></button>'
+    );
+  }
+  function mdOpenToday() {
+    const T = mdPlanToday();
+    if (!T) return;
+    const P = T.P,
+      w = Ut(
+        "<h3>📅 הלכות " + o(P.n) + '</h3><div class="sh-sub" style="line-height:1.7">"שׁוֹאֲלִין וְדוֹרְשִׁין בְּהִלְכוֹת הַפֶּסַח קֹדֶם לַפֶּסַח שְׁלֹשִׁים יוֹם" (פסחים ו.) – וכך בכל מועד. בהצלחה רבה!</div>' +
+          (T.today.length
+            ? '<div class="pcard"><div class="pl-h">הלימוד של היום: ' + o(mdRange(P, T.today)) + '</div><div class="md-list">' + mdGroups(P, T.today).map((g) => '<button type="button" class="btn sm" data-mi="' + g.i0 + '">' + o(g.t + (g.whole ? "" : g.from !== g.to ? " · " + g.from + "–" + g.to : " · " + g.from)) + "</button>").join("") + "</div></div>" +
+              '<button class="btn pri" id="mdDone" style="width:100%;margin-top:8px">' + (P.done[T.iso] ? "✔ סימנתי שלמדתי היום" : "סיימתי את הלימוד של היום") + "</button>"
+            : '<div class="pcard">היום אין לימוד בסדר – יום מנוחה 🙂</div>') +
+          '<div class="md-days">' + P.D.map((x) => '<span class="' + (P.done[x[0]] ? "ok" : x[0] === T.iso ? "td" : "") + '"></span>').join("") + "</div>" +
+          '<button class="btn" id="mdStop" style="width:100%;margin-top:10px">לבטל את הסדר</button>',
+      );
+    (a("[data-mi]", w).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const c = P.L[+b.dataset.mi];
+          (Wt(), setTimeout(() => Ye(n[c[0]].id + "." + c[1] + "." + c[2]), 250));
+        }),
+    ),
+      l("#mdDone", w) &&
+        (l("#mdDone", w).onclick = () => {
+          T.P.D.filter((x) => x[0] <= T.iso).forEach((x) => (P.done[x[0]] = 1));
+          (s.set("mdPlan", P), Wt(), st("אשריך! הלימוד של היום נרשם 🙏", 3e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300));
+        }),
+      (l("#mdStop", w).onclick = () => (s.set("mdPlan", null), Wt(), st("הסדר בוטל", 2e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300))));
+  }
+  window.__mdOpenToday = mdOpenToday;
+  // הצעה – 30 יום לפני המועד, פעם אחת לכל מועד בכל שנה
+  function mdOffer(force) {
+    const now = mdNow(),
+      x = now.soon;
+    if (!x || !x.sa || (!force && (Gt || s.get("mdPlan", null) || s.get("mdOff_" + x.k + "_" + ((xs(0) || {}).year || 0), 0)))) return;
+    s.set("mdOff_" + x.k + "_" + ((xs(0) || {}).year || 0), 1);
+    const need = [MD_VOL.sa];
+    if (LZ.on && LZ.miss(need).length) return void LZ.ensure(need).then(() => mdOffer(!0)).catch(() => {});
+    const L = mdChs(x);
+    if (!L.length) return;
+    let skip = !0;
+    const name = x.pn || x.n,
+      w = Ut(
+        "<h3>📅 בעוד " + now.days + " ימים – " + o(name) + '!</h3><div class="sh-sub" style="line-height:1.75">חז"ל אמרו: "שׁוֹאֲלִין וְדוֹרְשִׁין בְּהִלְכוֹת הַחַג קֹדֶם לֶחָג שְׁלֹשִׁים יוֹם".<br>רוצים שנעשה לכם סדר? נחלק את <b>הלכות ' + o(name) + " בשולחן ערוך</b> (" + new Set(L.map((c) => c.si + "." + c.ci)).size + " סימנים, " + L.length + " סעיפים) כך שתסיימו בעזרת ה׳ עד החג – בנחת, קצת בכל יום.</div>" +
+          '<div class="ed-l" style="margin-top:10px">ומה עם השבתות?</div><div class="md-opt"><button type="button" class="qt-o on" data-s="1"><b>לדלג על שבתות וימים טובים</b><small>בשבת האפליקציה סגורה – הסדר יחולק רק על ימות החול</small></button><button type="button" class="qt-o" data-s="0"><b>לכלול גם את השבתות</b><small>בשבת אלמד מתוך ספר – והמנה תהיה קטנה יותר בכל יום</small></button></div>' +
+          '<div class="pcard" id="mdPrev" style="margin-top:10px"></div><button class="btn pri" id="mdYes" style="width:100%;margin-top:8px">כן, לקבוע לי סדר</button><button class="btn" id="mdNoT" style="width:100%;margin-top:6px">לא עכשיו</button>',
+      ),
+      prev = () => {
+        const P = mdBuild(x, now.days, skip);
+        (a("[data-s]", w).forEach((b) => b.classList.toggle("on", ("1" === b.dataset.s) === skip)),
+          (l("#mdPrev", w).innerHTML = P ? '<div class="pl-h">' + P.D.length + " ימי לימוד · כ־" + Math.round(P.L.length / P.D.length) + ' סעיפים ביום</div><div style="font-size:13.5px;color:var(--ink2)">היום: ' + o(mdRange(P, P.D[0] ? P.D[0][1] : [])) + "</div>" : ""));
+        return P;
+      };
+    (a("[data-s]", w).forEach((b) => (b.onclick = () => ((skip = "1" === b.dataset.s), prev()))),
+      (l("#mdYes", w).onclick = () => {
+        const P = prev();
+        P && (s.set("mdPlan", P), Wt(), st("נקבע סדר! הלימוד של היום מחכה לכם במסך הבית 🙏", 4e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300), setTimeout(mdOpenToday, 700));
+      }),
+      (l("#mdNoT", w).onclick = () => Wt()),
+      prev());
+  }
+  window.__mdOffer = mdOffer;
   // ===== 🙏 מתפללים באמת? כשמגיעים לפי הסדר לתפילת העמידה – תזכורת על כל המסך לא להסיח את הדעת =====
   const AMD = { t0: 0, seen: new Set(), last: null, shown: {} };
   const AMD_RE = /עמידה|תפילת שבע|שמונה עשרה|^מוסף/;
