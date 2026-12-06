@@ -23392,7 +23392,8 @@ function doGet(e){
         vols = [];
       $t.forEach((b, v) => b && !b.hidden && fs.some((f) => f(b)) && vols.push(v));
       const build = () => {
-        const R = [];
+        const R = [],
+          SEEN = new Set();
         n.forEach((sec) => {
           const v = sec && sec.g ? +String(sec.g).slice(1) : -1;
           if (!vols.includes(v) || !sec.c) return;
@@ -23404,7 +23405,15 @@ function doGet(e){
                 .join(" ");
               if (!tx) return;
               const w = clean(tx).split(" ").filter(Boolean);
-              w.length && R.push({ id: sec.id + "." + ci + "." + ii, w, src: m(g(($t[v] && $t[v].title) || sec.short || "")) + " · " + m(g(ch.t || "")) + (it.n ? " · " + m(g(it.n)) : "") });
+              if (!w.length) return;
+              // תנ"ך – פסוק אחד פעם אחת בלבד (החומש מופיע בכמה מהדורות), ובלי שם המהדורה
+              const TN = "tanach" === ($t[v] || {}).cat;
+              if (TN) {
+                const kk = w.join(" ");
+                if (SEEN.has(kk)) return;
+                SEEN.add(kk);
+              }
+              R.push({ id: sec.id + "." + ci + "." + ii, w, src: m(g(($t[v] && $t[v].title) || sec.short || "")).replace(TN ? /\s*[·\-–]?\s*((חומש\s*)?מקראות גדולות|עם מפרשים)\s*/g : /^$/, "").trim() + " · " + m(g(ch.t || "")) + (it.n ? " · " + m(g(it.n)) : "") });
             }),
           );
         });
