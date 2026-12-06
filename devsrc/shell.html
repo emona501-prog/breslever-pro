@@ -1304,6 +1304,9 @@ html.lite .prl-gem,html.lite .prl-sp{animation:none}html.lite .prl-sp{display:no
 body.hk-on #hkTick{display:flex;align-items:center;height:27px;padding:0 8px;background:linear-gradient(90deg,#3a2810,#6a4818,#3a2810);cursor:pointer;overflow:hidden;user-select:none;-webkit-user-select:none;}
 #hkTick .prl-win{height:22px;flex:1}#hkTick .prl-run{color:#f3e3bd;font-size:13.5px;top:2px}#hkTick .prl-run b{color:#ffe3a0;font-weight:600}#hkTick .prl-run i{font-style:normal;margin:0 12px;opacity:.7}.hk-l{margin-inline-end:10px;opacity:.9}
 body.hk-on:not(.hk-sp) #hkTick,body.clean #hkTick{display:none!important}
+body.clean .bk-toolbar,body.clean #mdBtn,body.clean #botFloat,body.clean #chanFab{display:none!important}
+body.clean #birkatView .bk-reader{margin-top:4px}
+#cleanOv{position:fixed;inset:0;z-index:9990;background:var(--bg,#fbf8f1);display:flex;flex-direction:column}#cleanOv .co-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card)}#cleanOv .co-t{flex:1;font-weight:700;font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cleanOv .co-b{min-width:40px;height:38px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px}#cleanOv .co-body{flex:1;overflow:auto;padding:18px 18px 60px;font-family:var(--serif,inherit);line-height:1.9;text-align:justify}#cleanOv .co-body p{margin:0 0 .7em}#cleanOv .co-body .h{font-weight:800;color:var(--gold);margin:.8em 0 .3em}#cleanOv .co-body .ins{font-size:.72em;color:var(--ink2);margin:.4em 0}.brc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 body.hk-sp:not(.clean) #app{padding-bottom:calc(100px + var(--safe-b))}
 body.hk-sp:not(.clean) #fab{bottom:calc(112px + var(--safe-b))}
 body.hk-sp:not(.clean) #bmFab,body.hk-sp:not(.clean) #toast{bottom:calc(114px + var(--safe-b))}

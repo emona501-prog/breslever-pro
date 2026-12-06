@@ -2143,7 +2143,7 @@ function MAIN(t) {
       }, 1400);
     (document.getElementById(jt[t]).classList.add("active"),
       a("#tabbar button").forEach((e) => e.classList.toggle("on", e.dataset.tab === Nt[t])),
-      "reader" !== t && (document.body.classList.remove("clean"), (l("#progressLine").style.width = "0")));
+      "reader" !== t && (["tikkun", "birkat"].includes(t) || document.body.classList.remove("clean"), (l("#progressLine").style.width = "0")));
     {
       let i = null,
         c = null;
@@ -11380,7 +11380,7 @@ function MAIN(t) {
     let b =
       '<div class="bk-reader" style="--bk-big:' +
       Jc() +
-      'px"><div class="bk-toolbar bk-round"><button id="bkCopy" class="bk-rb" aria-label="העתקה"><i>📋</i>העתקה</button><button id="bkPrint" class="bk-rb" aria-label="הדפסה"><i>🖨️</i>הדפסה</button></div>';
+      'px"><div class="bk-toolbar bk-round"><button id="bkCopy" class="bk-rb" aria-label="העתקה"><i>📋</i>העתקה</button><button id="bkPrint" class="bk-rb" aria-label="הדפסה"><i>🖨️</i>הדפסה</button><button id="bkClean" class="bk-rb" aria-label="תצוגה נקייה"><i><img class="ic3" data-ic="glasses" src="ic/glasses.webp" alt=""></i>תצוגה נקייה</button></div>';
     (r.forEach((t) => {
       const e = t.h && Kc.some((e) => t.h.includes(e)),
         i = t.h && t.h.includes(Xc);
@@ -11492,6 +11492,7 @@ function MAIN(t) {
           st("לא הצלחתי להכין את ההדפסה", 3e3);
         }
       }),
+      (l("#bkClean").onclick = () => (document.body.classList.add("clean"), window.scrollTo({ top: Math.max(0, l("#birkatView .bk-reader").getBoundingClientRect().top + scrollY - 10) }), st("תצוגה נקייה — ✕ למעלה ליציאה", 1800))),
       (l("#bkPrint").onclick = () => {
         if (!n) return g.__go("full");
         const u = Ut('<h3>הדפסת ברכת מעין שלוש</h3><div class="acts"><button class="act" data-bkp="one"><span class="ic">📄</span>דף A4 – ברכה אחת בדף שלם</button><button class="act" data-bkp="two"><span class="ic">📑</span>A5 – שתי ברכות בדף A4 לרוחב (לגזירה)</button></div>');
@@ -16950,6 +16951,37 @@ function MAIN(t) {
       .map((t) => "<p>" + t[1] + "</p>")
       .join("");
   }
+  // 👓 תצוגה נקייה לכל נוסח שנפתח בחלון (ברכות, סדר ההדלקה וכו'): מסך מלא, רק הטקסט, אותיות גדולות
+  function cleanOv(html, title) {
+    const old = l("#cleanOv");
+    old && old.remove();
+    const fs = () => Math.max(16, Math.min(44, +s.get("cleanOvFs", 24) || 24)),
+      w = document.createElement("div");
+    ((w.id = "cleanOv"),
+      (w.innerHTML =
+        '<div class="co-bar"><button type="button" class="co-b" data-co="x" aria-label="סגירה">✕</button><span class="co-t">' + o(title || "") + '</span><button type="button" class="co-b" data-co="-" aria-label="הקטנת אותיות">א−</button><button type="button" class="co-b" data-co="+" aria-label="הגדלת אותיות">א+</button></div><div class="co-body txt">' + html + "</div>"),
+      document.body.appendChild(w));
+    const B = l(".co-body", w),
+      setF = () => (B.style.fontSize = fs() + "px");
+    setF();
+    const close = () => (w.remove(), document.removeEventListener("keydown", esc), window.__coBack && (window.__coBack = 0));
+    function esc(e) {
+      "Escape" === e.key && close();
+    }
+    (document.addEventListener("keydown", esc),
+      a("[data-co]", w).forEach(
+        (b) =>
+          (b.onclick = () => {
+            const k = b.dataset.co;
+            "x" === k ? close() : (s.set("cleanOvFs", fs() + ("+" === k ? 2 : -2)), setF());
+          }),
+      ));
+    try {
+      NAT.on && NAT.keepAwake && NAT.keepAwake(!0);
+    } catch (t) {}
+  }
+  window.__cleanOv = cleanOv;
+  setTimeout(() => (window.__brSheet = (c, k) => brSheet(c, k)), 0);
   function brSheet(cat, key) {
     const w = Ut(
         '<h3>' + IC("kiddush") + ' ברכות בשלוף</h3><div class="sh-sub">כל הברכות במקום אחד – בוחרים נושא, לוחצים על הברכה והנוסח נפתח כאן. הטקסטים מהסידור, מקונטרסי הברכות ומהשולחן ערוך.</div>' +
@@ -16992,9 +17024,13 @@ function MAIN(t) {
                 const R = brcRes(sp);
                 if (!R.length) return "";
                 acts.push(R[0]);
-                return '<div class="brc-src"><div class="brc-sl">' + o(brcLbl(sp, R)) + '</div><div class="txt brc-tx">' + R.map(brcBody).join("") + '</div><button class="btn sm" data-o="' + (acts.length - 1) + '">📖 לפתוח במקור</button></div>';
+                return '<div class="brc-src"><div class="brc-sl">' + o(brcLbl(sp, R)) + '</div><div class="txt brc-tx">' + R.map(brcBody).join("") + '</div><div class="brc-acts"><button class="btn sm" data-cl="' + (acts.length - 1) + '"><img class="ic3" data-ic="glasses" src="ic/glasses.webp" alt="" style="width:18px;height:18px;vertical-align:middle"> תצוגה נקייה</button><button class="btn sm" data-o="' + (acts.length - 1) + '">📖 לפתוח במקור</button></div></div>';
               })
               .join("") || '<div class="sh-sub">הטקסט לא נמצא כרגע.</div>';
+            a("[data-cl]", X).forEach((t) => (t.onclick = () => {
+              const src = t.closest(".brc-src");
+              cleanOv(l(".brc-tx", src).innerHTML, E[0]);
+            }));
             a("[data-o]", X).forEach((t) => (t.onclick = () => {
               const x = acts[+t.dataset.o];
               (Wt(), setTimeout(() => We(x.si, x.ci, x.id), 230));
@@ -26852,6 +26888,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-07e", '<img class="ch-ic" src="ic/glasses.webp" alt="">', "תצוגה נקייה בכל מקום", "בברכת המזון – כפתור \"תצוגה נקייה\" ליד העתקה והדפסה: רק הנוסח, בלי תפריטים. וגם בכל נוסח שנפתח בחלון – ברכות בשלוף, סדר הדלקת נרות חנוכה ועוד – כפתור \"תצוגה נקייה\" שפותח את הנוסח על כל המסך, עם הגדלה והקטנה של האותיות."],
       ["2026-12-07d", '<img class="ch-ic" src="ic/books.webp" alt="">', "עוד 14 מדרשים", "בלשונית \"מדרשים\" נוספו: ילקוט שמעוני על התורה ועל נביאים וכתובים, מדרש תהלים (שוחר טוב), מדרש משלי, מדרש שמואל, פרקי דרבי אליעזר, פסיקתא דרב כהנא, פסיקתא רבתי, תנא דבי אליהו רבה וזוטא, מכילתא, ספרא, ספרי במדבר וספרי דברים. כולם משולבים גם בלשונית \"מדרשים\" שמתחת לכל פסוק בתנ\"ך."],
       ["2026-12-07c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מדרשים על כל פסוק", "בתנ\"ך עם מפרשים – בלחיצה על \"מפרשים\" מתחת לפסוק נוספה לשונית \"מדרשים\": כל המקומות במדרש רבה ובתנחומא שדורשים את הפסוק, עם קטע מהמדרש וכפתור שפותח את המדרש במקומו."],
       ["2026-12-07b", '<img class="ch-ic" src="ic/books.webp" alt="">', "לשונית חדשה – מדרשים", "בספרייה נוספה לשונית \"מדרשים\": מדרש רבה על חמשה חומשי תורה ועל חמש המגילות, ומדרש תנחומא – מנוקדים, מסודרים לפי הסדר, עם מראי מקומות לפסוקים. בנוסף: זוהר במדבר והאדרא זוטא – עם תרגום ללשון הקודש."],
@@ -34610,9 +34647,9 @@ function doGet(e){
               else l("#rFlow").click();
             if (
               ("clean" === r &&
-                ("reader" === Bt.v || "tikkun" === Bt.v
+                ("reader" === Bt.v || "tikkun" === Bt.v || ("birkat" === Bt.v && l("#birkatView .bk-reader"))
                   ? (document.body.classList.add("clean"), st("תצוגה נקייה — ✕ למעלה ליציאה", 1800))
-                  : st("תצוגה נקייה זמינה בזמן קריאה")),
+                  : st("תצוגה נקייה זמינה בזמן קריאה – בספר, בסידור, בברכת המזון ובכל נוסח שנפתח")),
               "tts" === r)
             )
               if ("reader" === Bt.v) mf.fromItem(wi());
