@@ -28925,6 +28925,59 @@ function doGet(e){
     document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && setTimeout(mpMark, 900));
   })();
   window.__mpMark = mpMark;
+  // ===== 🙏 מתפללים באמת? כשמגיעים לפי הסדר לתפילת העמידה – תזכורת על כל המסך לא להסיח את הדעת =====
+  const AMD = { t0: 0, seen: new Set(), last: null, shown: {} };
+  const AMD_RE = /עמידה|תפילת שבע|שמונה עשרה|^מוסף/;
+  function amdCh(id) {
+    try {
+      const p = String(id).split("."),
+        sid = p.slice(0, -2).join("."),
+        ci = +p[p.length - 2],
+        ii = +p[p.length - 1],
+        sec = n.find((x) => x && x.id === sid),
+        t = sec && sec.c[ci] ? m(sec.c[ci].t || "").replace(/[\u0591-\u05C7]/g, "") : "";
+      return { sid, ci, ii, amd: AMD_RE.test(t) };
+    } catch (t) {
+      return null;
+    }
+  }
+  function amdShow() {
+    const w = document.createElement("div");
+    ((w.id = "amdOv"),
+      (w.innerHTML =
+        '<div class="amd-c"><h2>שים לב, אח יקר</h2><p>אם אין לך סידור ואתה מוכרח להתפלל מהמסך – אל תסיח את דעתך מהתפילה בשום דבר: לא הודעות, ולא שום דבר שייקח ממך את הריכוז בתפילה, שלא יצא שכרו בהפסדו.</p><p class="amd-b">אשריך צדיק – ה׳ אוהב אותך!<br>תתקבל תפילתך ברצון, אמן.</p>' +
+        (NAT.on && !QT.on ? '<button type="button" class="btn pri" id="amdQ">להעביר את הטלפון לשקט ולהתפלל</button>' : "") +
+        '<button type="button" class="btn" id="amdOk">אמן</button></div>'),
+      document.body.appendChild(w));
+    const close = () => w.remove();
+    (l("#amdOk", w).onclick = close),
+      l("#amdQ", w) && (l("#amdQ", w).onclick = () => (close(), qtGo(qtCfg().mode || "vibrate")));
+  }
+  function amdTick() {
+    if ("לסידור" !== qtWhere()) return void ((AMD.t0 = 0), AMD.seen.clear(), (AMD.last = null));
+    const now = Date.now();
+    AMD.t0 || (AMD.t0 = now);
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight * 0.45),
+      it = el && el.closest && el.closest("#reader .item");
+    if (!it || !it.dataset.id) return;
+    const id = it.dataset.id,
+      c = amdCh(id);
+    if (!c) return;
+    const L = AMD.last;
+    if (c.amd && L && !L.amd && L.sid === c.sid && L.ci < c.ci) {
+      // הגיעו לעמידה מתוך התפילה שלפניה: לפחות דקה בסידור ו־6 קטעים שנקראו בדרך
+      const k = c.sid + "." + c.ci;
+      now - AMD.t0 >= 6e4 && AMD.seen.size >= 6 && !(now - (AMD.shown[k] || 0) < 18e5) && !l("#amdOv") && ((AMD.shown[k] = now), amdShow());
+    }
+    (AMD.seen.add(id), (AMD.last = c));
+  }
+  (function () {
+    let t = 0;
+    window.addEventListener("scroll", () => {
+      t || (t = setTimeout(() => ((t = 0), amdTick()), 700));
+    }, { passive: !0 });
+    window.__amdTest = () => amdShow();
+  })();
   // יציאה מהאפליקציה באמצע תפילה: הצליל כבר חזר (בצד של אנדרואיד). כשחוזרים לתפילה – מחזירים את השקט לבד
   window.__qtPaused = () => {
     QT.on && ((QT.on = !1), (QT.back = QT.mode || "vibrate"));
