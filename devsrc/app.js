@@ -11384,7 +11384,7 @@ function MAIN(t) {
               '<div class="bkp-ft"><div class="q"><img src="ic/qr_app.png" alt=""><span>אפליקציית<br><b>ברסלב PRO</b></span></div><div class="c">מוגש בהוקרה על ידי מערכת<br><b>חי אפליקציות</b><br>לזיכוי הרבים</div><div class="q"><img src="ic/qr_yt.png" alt=""><span>ערוץ היוטיוב<br><b>גאולה וישועה</b></span></div></div>',
             card =
               '<div class="bkp-card"><div class="bkp-tt">' +
-              (n ? "בְּרָכָה מֵעֵין שָׁלֹשׁ" : "בִּרְכַּת הַמָּזוֹן") +
+              (n ? "בִּרְכַּת מֵעֵין שָׁלֹשׁ" : "בִּרְכַּת הַמָּזוֹן") +
               "<small>" +
               o(i.name) +
               '</small></div><div class="bkp-tx">' +
