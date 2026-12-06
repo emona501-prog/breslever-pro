@@ -23167,37 +23167,34 @@ function doGet(e){
         [CX, TOP],
         [CX, base - 14],
       ]);
-    let T = "";
-    const place = (ln, txt, s0, s1) => {
-      const ws = words(txt),
-        gap = 0.38,
-        tot = ws.reduce((a, w) => a + wd(w), 0) + gap * (ws.length - 1),
-        fs = Math.min(15.5, (s1 - s0) / tot);
-      let s = s0 + ((s1 - s0) - tot * fs) / 2;
-      ws.forEach((w) => {
-        const wl = wd(w) * fs,
-          p = ln.at(s + wl / 2),
-          ang = (Math.atan2(-p[3], -p[2]) * 180) / Math.PI;
-        T += '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" font-size="' + fs.toFixed(1) + '" text-anchor="middle" dominant-baseline="central" transform="rotate(' + ang.toFixed(1) + " " + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')">' + o(w) + "</text>";
-        s += wl + gap * fs;
-      });
-    };
-    // קני המנורה: מימין פסוקים ב-ג-ד, באמצע ה, משמאל ו-ז-ח
+    let T = "",
+      DF = "";
+    // סדר הקנים: משמאל (של הצופה) לימין – פסוקים ב-ג-ד, באמצע ה, ומימין ו-ז-ח. כל קנה נקרא מהנר כלפי מטה אל גזע המנורה.
     const A = [
-      [arm(3, 1), V[1]],
-      [arm(2, 1), V[2]],
-      [arm(1, 1), V[3]],
-      [arm(1, -1), V[5]],
-      [arm(2, -1), V[6]],
-      [arm(3, -1), V[7]],
+      [arm(3, -1), V[1]],
+      [arm(2, -1), V[2]],
+      [arm(1, -1), V[3]],
+      [arm(1, 1), V[5]],
+      [arm(2, 1), V[6]],
+      [arm(3, 1), V[7]],
     ];
     let G = "";
     (A.forEach(([ln]) => (G += '<path d="' + ln.d + '"/>')), (G += '<path d="' + stem.d + '"/>'));
-    A.forEach(([ln, t]) => place(ln, t, 6, ln.L - 24));
-    // באמצע: הפסוק החמישי, וסופו על בסיס המנורה
     const v5 = words(V[4]),
-      tail = v5.length > 6 ? v5.splice(v5.length - 3) : [];
-    place(stem, v5.join(" "), 6, stem.L - 4);
+      tail = v5.length > 6 ? v5.splice(v5.length - 3) : [],
+      rows = A.map(([ln, t]) => [ln, t, ln.L - 30]).concat([[stem, v5.join(" "), stem.L - 10]]),
+      tw = (t) => words(t).reduce((a, w) => a + wd(w), 0) + 0.3 * (words(t).length - 1),
+      // גודל אות אחיד לכל המנורה
+      fs = Math.min(15, ...rows.map(([, t, av]) => av / tw(t)));
+    rows.forEach(([ln, t, av], j) => {
+      const n = words(t).length,
+        ws = n > 1 ? Math.max(0, (av - tw(t) * fs) / (n - 1)) : 0,
+        id = "mnrp" + j + "_" + Math.random().toString(36).slice(2, 7),
+        // הנתיב הפוך (מהגזע אל הנר) – כך הכתב העברי נקרא מהנר כלפי מטה
+        rv = ln.d.slice(1).split(" L").reverse();
+      DF += '<path id="' + id + '" d="M' + rv.join(" L") + '"/>';
+      T += '<text direction="rtl" font-size="' + fs.toFixed(2) + '" word-spacing="' + Math.min(ws, fs * 1.6).toFixed(2) + '" dominant-baseline="central"><textPath href="#' + id + '" startOffset="' + (ln.L - 6).toFixed(1) + '" text-anchor="start">' + o(words(t).join(" ")) + "</textPath></text>";
+    });
     let lamps = "";
     [-3, -2, -1, 0, 1, 2, 3].forEach((k) => {
       const x = CX + k * ST;
@@ -23223,7 +23220,7 @@ function doGet(e){
     return (
       '<svg class="mnr" viewBox="0 0 ' + W + " " + (base + 46) + '" xmlns="' + NS + '" font-family="' + o(ff) + '">' +
       (v1 || '<text class="mnr-t" x="' + CX + '" y="22" text-anchor="middle" font-size="17">' + o(V[0]) + "</text>") +
-      '<g class="mnr-g">' + G + '<path d="M' + (CX - 95) + " " + base + " Q" + CX + " " + (base - 26) + " " + (CX + 95) + " " + base + 'Z" class="mnr-b"/></g>' +
+      "<defs>" + DF + "</defs>" + '<g class="mnr-g">' + G + '<path d="M' + (CX - 95) + " " + base + " Q" + CX + " " + (base - 26) + " " + (CX + 95) + " " + base + 'Z" class="mnr-b"/></g>' +
       lamps +
       '<g class="mnr-w">' + T + "</g>" +
       (tail.length ? '<text class="mnr-tl" x="' + CX + '" y="' + (base + 26) + '" text-anchor="middle" font-size="15">' + o(tail.join(" ")) + "</text>" : "") +
