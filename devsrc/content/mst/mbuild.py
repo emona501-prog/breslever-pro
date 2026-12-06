@@ -4,7 +4,7 @@ sys.path.insert(0,'/home/claude/mst')
 from m import V,pl
 ST=[]
 for f in sorted(glob.glob('/home/claude/mst/mst*.py'),key=lambda f:int(re.search(r'mst(\d+)',f).group(1))): ST+=importlib.import_module(os.path.basename(f)[:-3]).ST
-ST.sort(key=lambda S:(S["v"],S["at"]))
+ST.sort(key=lambda S:(S["v"],S.get("at") or S["items"][0]))
 sh=open('/home/claude/breslever-pro/devsrc/shell.html',encoding='utf-8').read()
 cfg=json.loads(re.search(r'id="bookcfg">(.*?)</script>',sh,re.S).group(1))
 NK='[\u0591-\u05C7]*'
@@ -57,7 +57,13 @@ def paras(t,mx=420):
     return fix
 chs=[];items=[]
 for S in ST:
-    t,ch=cutstory(S); ps=paras(t); gls=dict(S.get('gl') or {})
+    if S.get('items'):
+        S['at']=S['items'][0]; ch=V(S['v'])[S['at'][0]]['c'][S['at'][1]]
+        ps=[V(S['v'])[x[0]]['c'][x[1]]['i'][x[2]]['b'][0][1] for x in S['items']]; t=' '.join(ps)
+        if S.get('chname'): ch={'t':S['chname']}
+    else:
+        t,ch=cutstory(S); ps=paras(t)
+    gls=dict(S.get('gl') or {})
     def gloss(tx):
         for w in sorted(gls,key=len,reverse=True):
             pat='(?<![א-ת])'+(r'[,.:;]?\s+').join(NK.join(map(re.escape,part))+NK for part in w.split())+'(?![א-ת\u0591-\u05C7])'
