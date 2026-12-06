@@ -22,7 +22,11 @@ public class WebPrintPlugin extends Plugin {
                 WebView wv = getBridge().getWebView();
                 PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
                 PrintDocumentAdapter adapter = wv.createPrintDocumentAdapter(name);
-                pm.print(name, adapter, new PrintAttributes.Builder().build());
+                // ברירת מחדל: נייר A4 (בלי זה חלון ההדפסה לפעמים פותח על Letter האמריקאי)
+                PrintAttributes attrs = new PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .build();
+                pm.print(name, adapter, attrs);
                 call.resolve();
             } catch (Exception e) {
                 call.reject("print failed: " + e.getMessage());
