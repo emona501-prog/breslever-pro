@@ -11371,7 +11371,7 @@ function MAIN(t) {
         st("לא ניתן להעתיק");
       }
     }),
-      (l("#bkPrint").onclick = async () => {
+      (g.__go = async (M) => {
         try {
           const lbl = /^\(([^)]*:)\)\s*/,
             para = (t) => {
@@ -11393,19 +11393,20 @@ function MAIN(t) {
               foot +
               "</div>";
           let P = l("#bkPrintRoot");
-          (P && P.remove(), (P = document.createElement("div")), (P.id = "bkPrintRoot"), (P.className = n ? "four" : "full"), (P.innerHTML = n ? card.repeat(4) : card), document.body.appendChild(P));
+          (P && P.remove(), (P = document.createElement("div")), (P.id = "bkPrintRoot"), (P.className = M), (P.innerHTML = "two" === M ? card + card : card), document.body.appendChild(P));
           const css = document.createElement("style");
           ((css.id = "bkPrintCss"),
             (css.textContent =
-              "#bkPrintRoot{display:none}@media print{@page{size:A4 portrait;margin:" +
-              (n ? "0" : "9mm") +
+              "#bkPrintRoot{display:none}@media print{@page{size:A4 " +
+              ("two" === M ? "landscape;margin:0" : "one" === M ? "portrait;margin:0" : "portrait;margin:9mm") +
               "}html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}body>*:not(#bkPrintRoot){display:none!important}body>#bkPrintRoot{display:block!important;position:static!important;margin:0!important;padding:0!important;direction:rtl;color:#1a1408;font-family:'Frank Ruhl Libre','David Libre','David',serif}" +
               "#bkPrintRoot .bkp-card{border:1.2pt solid #9a7b2e;outline:.5pt solid #9a7b2e;outline-offset:-3.2pt;border-radius:4mm;padding:6mm 7mm 4mm;box-sizing:border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}" +
               "#bkPrintRoot .bkp-tt{text-align:center;font-weight:800;font-size:25pt;color:#6b4e10;line-height:1.25;border-bottom:.6pt solid #c9ab5c;padding-bottom:2.5mm;margin-bottom:4mm}#bkPrintRoot .bkp-tt small{display:block;font-size:10.5pt;font-weight:500;color:#8a7440;letter-spacing:.5pt}" +
               "#bkPrintRoot .bkp-tx p{margin:0 0 1.6mm;text-align:justify;line-height:1.55;font-size:11.8pt}#bkPrintRoot .bkp-tx p.s{font-size:9.8pt;color:#3d3420;line-height:1.45}#bkPrintRoot .bkp-tx p.s b{color:#8a5a00;font-family:'Heebo','Assistant',sans-serif;font-size:8.5pt;font-weight:700}#bkPrintRoot .bkp-tx h3{font-size:10pt;font-family:'Heebo','Assistant',sans-serif;color:#8a5a00;margin:3mm 0 1.2mm;font-weight:800;break-after:avoid;border-bottom:.4pt dotted #c9ab5c;padding-bottom:.6mm}" +
               "#bkPrintRoot .bkp-ft{display:flex;align-items:center;justify-content:space-between;gap:4mm;border-top:.6pt solid #c9ab5c;margin-top:4mm;padding-top:3mm;break-inside:avoid;font-family:'Heebo','Assistant',sans-serif}#bkPrintRoot .bkp-ft .q{display:flex;align-items:center;gap:2mm;font-size:8pt;line-height:1.3;color:#3d3420}#bkPrintRoot .bkp-ft .q img{width:17mm;height:17mm;image-rendering:pixelated}#bkPrintRoot .bkp-ft .c{text-align:center;font-size:9pt;line-height:1.45;color:#6b4e10}#bkPrintRoot .bkp-ft .c b{font-size:11pt}" +
               "#bkPrintRoot.full .bkp-tx{column-count:2;column-gap:8mm;column-rule:.4pt solid #e2d3a4}" +
-              "#bkPrintRoot.four{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:210mm;height:296mm;padding:7mm;gap:7mm;box-sizing:border-box}#bkPrintRoot.four .bkp-card{padding:4mm 5mm 3mm;display:flex;flex-direction:column;overflow:hidden}#bkPrintRoot.four .bkp-tt{font-size:15pt;margin-bottom:2mm;padding-bottom:1.5mm}#bkPrintRoot.four .bkp-tt small{font-size:7.5pt}#bkPrintRoot.four .bkp-tx{flex:1}#bkPrintRoot.four .bkp-tx p{font-size:9.6pt;line-height:1.42;margin-bottom:.7mm}#bkPrintRoot.four .bkp-tx p.s{font-size:8pt;line-height:1.3}#bkPrintRoot.four .bkp-tx p.s b{font-size:6.5pt}#bkPrintRoot.four .bkp-ft{margin-top:1.5mm;padding-top:1.5mm;gap:1mm}#bkPrintRoot.four .bkp-ft .q{font-size:5.6pt;gap:1mm}#bkPrintRoot.four .bkp-ft .q img{width:11mm;height:11mm}#bkPrintRoot.four .bkp-ft .c{font-size:6pt}#bkPrintRoot.four .bkp-ft .c b{font-size:7.5pt}}"),
+              "#bkPrintRoot.one{display:flex!important;width:210mm;height:296mm;padding:12mm;box-sizing:border-box}#bkPrintRoot.one .bkp-card{flex:1;display:flex;flex-direction:column;padding:10mm 12mm 6mm}#bkPrintRoot.one .bkp-tt{font-size:34pt;margin-bottom:7mm;padding-bottom:4mm}#bkPrintRoot.one .bkp-tt small{font-size:13pt}#bkPrintRoot.one .bkp-tx{flex:1}#bkPrintRoot.one .bkp-tx p{font-size:19pt;line-height:1.6;margin-bottom:2mm}#bkPrintRoot.one .bkp-tx p.s{font-size:14pt;line-height:1.45}#bkPrintRoot.one .bkp-tx p.s b{font-size:10.5pt}#bkPrintRoot.one .bkp-ft .q img{width:22mm;height:22mm}#bkPrintRoot.one .bkp-ft .q{font-size:10pt}#bkPrintRoot.one .bkp-ft .c{font-size:11pt}#bkPrintRoot.one .bkp-ft .c b{font-size:14pt}" +
+              "#bkPrintRoot.two{display:grid!important;grid-template-columns:1fr 1fr;width:297mm;height:209mm;padding:8mm;gap:12mm;box-sizing:border-box}#bkPrintRoot.two .bkp-card{display:flex;flex-direction:column;padding:6mm 7mm 4mm;overflow:hidden}#bkPrintRoot.two .bkp-tt{font-size:22pt;margin-bottom:3.5mm;padding-bottom:2.5mm}#bkPrintRoot.two .bkp-tt small{font-size:9.5pt}#bkPrintRoot.two .bkp-tx{flex:1}#bkPrintRoot.two .bkp-tx p{font-size:13.2pt;line-height:1.5;margin-bottom:1.2mm}#bkPrintRoot.two .bkp-tx p.s{font-size:10.2pt;line-height:1.35}#bkPrintRoot.two .bkp-tx p.s b{font-size:8pt}#bkPrintRoot.two .bkp-ft{margin-top:2mm;padding-top:2mm}#bkPrintRoot.two .bkp-ft .q img{width:15mm;height:15mm}#bkPrintRoot.two .bkp-ft .q{font-size:7.5pt}#bkPrintRoot.two .bkp-ft .c{font-size:8pt}#bkPrintRoot.two .bkp-ft .c b{font-size:10pt}}"),
             document.head.appendChild(css));
           await Promise.all(a("#bkPrintRoot img").map((t) => (t.decode ? t.decode().catch(() => {}) : 0)));
           const done = () => {
@@ -11417,6 +11418,16 @@ function MAIN(t) {
         } catch (t) {
           st("לא הצלחתי להכין את ההדפסה", 3e3);
         }
+      }),
+      (l("#bkPrint").onclick = () => {
+        if (!n) return g.__go("full");
+        const u = Ut('<h3>הדפסת ברכת מעין שלוש</h3><div class="acts"><button class="act" data-bkp="one"><span class="ic">📄</span>דף A4 – ברכה אחת בדף שלם</button><button class="act" data-bkp="two"><span class="ic">📑</span>A5 – שתי ברכות בדף A4 לרוחב (לגזירה)</button></div>');
+        a("[data-bkp]", u).forEach(
+          (t) =>
+            (t.onclick = () => {
+              (Wt(), setTimeout(() => g.__go(t.dataset.bkp), 150));
+            }),
+        );
       }));
   }),
     (Ft.pearls = function () {
@@ -23149,7 +23160,7 @@ function doGet(e){
         P = [];
       for (let y = TOP; y < Y0; y += 4) P.push([CX + side * r, y]);
       for (let a = 0; a <= 90; a += 3) P.push([CX + side * r * Math.cos((a * Math.PI) / 180), Y0 + r * Math.sin((a * Math.PI) / 180)]);
-      return line(side < 0 ? P.reverse() : P);
+      return line(P);
     };
     const base = Y0 + 3 * ST + 32,
       stem = line([
@@ -23182,7 +23193,7 @@ function doGet(e){
     ];
     let G = "";
     (A.forEach(([ln]) => (G += '<path d="' + ln.d + '"/>')), (G += '<path d="' + stem.d + '"/>'));
-    A.forEach(([ln, t], j) => (j < 3 ? place(ln, t, 6, ln.L - 24) : place(ln, t, 24, ln.L - 6)));
+    A.forEach(([ln, t]) => place(ln, t, 6, ln.L - 24));
     // באמצע: הפסוק החמישי, וסופו על בסיס המנורה
     const v5 = words(V[4]),
       tail = v5.length > 6 ? v5.splice(v5.length - 3) : [];
@@ -23192,10 +23203,26 @@ function doGet(e){
       const x = CX + k * ST;
       lamps += '<path class="cup" d="M' + (x - 9) + " " + (TOP - 12) + " Q" + x + " " + (TOP + 2) + " " + (x + 9) + " " + (TOP - 12) + 'Z"/><ellipse class="fl" cx="' + x + '" cy="' + (TOP - 24) + '" rx="4.6" ry="9"/><ellipse class="fl2" cx="' + x + '" cy="' + (TOP - 21) + '" rx="2" ry="4.4"/>';
     });
+    // הפסוק הראשון מחולק לשבע על שבעת הנרות (מימין לשמאל): למנ · צח · בנגי · נת · מז · מור · שיר
+    let v1 = "";
+    {
+      const cl = (w) => w.match(/[\u05d0-\u05ea][\u0591-\u05c7]*/g) || [w],
+        w1 = words(V[0]),
+        cut = [3, 4, 2];
+      let parts = [];
+      if (4 === w1.length) {
+        w1.slice(0, 3).forEach((w, j) => {
+          const c = cl(w);
+          parts.push(c.slice(0, cut[j]).join(""), c.slice(cut[j]).join(""));
+        });
+        parts.push(w1[3]);
+      }
+      7 === parts.length && parts.every(Boolean) && parts.forEach((t, j) => (v1 += '<text class="mnr-t" x="' + (CX + (3 - j) * ST) + '" y="' + (TOP - 42) + '" text-anchor="middle" font-size="11.5">' + o(t) + "</text>"));
+    }
     ms.remove();
     return (
       '<svg class="mnr" viewBox="0 0 ' + W + " " + (base + 46) + '" xmlns="' + NS + '" font-family="' + o(ff) + '">' +
-      '<text class="mnr-t" x="' + CX + '" y="22" text-anchor="middle" font-size="17">' + o(V[0]) + "</text>" +
+      (v1 || '<text class="mnr-t" x="' + CX + '" y="22" text-anchor="middle" font-size="17">' + o(V[0]) + "</text>") +
       '<g class="mnr-g">' + G + '<path d="M' + (CX - 95) + " " + base + " Q" + CX + " " + (base - 26) + " " + (CX + 95) + " " + base + 'Z" class="mnr-b"/></g>' +
       lamps +
       '<g class="mnr-w">' + T + "</g>" +
@@ -25997,7 +26024,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-06b", '<img class="ch-ic" src="ic/printer.webp" alt="">', "ברכת המזון ומעין שלוש להדפסה", "בברכת המזון – כפתור ההדפסה מכין עכשיו דף מעוצב: ברכת המזון המלאה בשני עמודים, ו\"מעין שלוש\" (על המחיה, על הגפן, על העץ) כארבעה כרטיסים בדף לגזירה. אפשר גם לשמור כקובץ PDF ולשתף."],
+      ["2026-12-06b", '<img class="ch-ic" src="ic/printer.webp" alt="">', "ברכת המזון ומעין שלוש להדפסה", "בברכת המזון – כפתור ההדפסה מכין עכשיו דף מעוצב: ברכת המזון המלאה בשני עמודים, ו\"מעין שלוש\" (על המחיה, על הגפן, על העץ) לבחירה: דף A4 שלם, או שתי ברכות בגודל A5 בדף אחד לגזירה. אפשר גם לשמור כקובץ PDF ולשתף."],
       ["2026-12-06", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מעשיות הגמרא", "בלשונית הסיפורים – קבוצה חדשה: \"מעשיות הגמרא\". מעשיות מהתלמוד הבבלי, לפי סדר הש\"ס (ועוד מתווספות), כלשון הגמרא, ומתחת לכל קטע ביאור בעברית פשוטה: חוני המעגל, אבא חלקיה, נחום איש גם זו, תנורו של עכנאי, קמצא ובר קמצא, רבי עקיבא ועוד. בסוף כל מעשה קישור למקומו בגמרא."],
       ["2026-12-05", '<img class="ch-ic" src="ic/books.webp" alt="">', "ש\"ס בבלי – כל הגמרא", "לשונית חדשה בספרייה – \"גמרא\": כל 37 מסכתות התלמוד הבבלי, מנוקדות, מחולקות לפי הסדרים ולפי דף ועמוד. מתחת לכל קטע – לחצן \"מפרשים\" עם רש\"י ותוספות."],
       ["2026-12-04", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "לשונית הסיפורים – מעשיות שלמות", "לשונית \"כל הסיפורים\" סודרה מחדש: רק מעשיות, משלים וחלומות שלמים מכל הספרים – חיי מוהר\"ן, כוכבי אור ואבני\"ה ברזל, שיחות הר\"ן, שבחי הר\"ן, שיח שרפי קודש ועוד – במדורים: חלומות ומראות, משלים, מעשיות מרבנו, מהבעל שם טוב, מצדיקים, ממוהרנ\"ת ומאנשי שלומנו. כל מעשה נפתח בפני עצמו עם \"הקודם / הבא\" וסימון \"קראתי\". ובסוף – קונטרסים לקריאה רציפה: הנסיעה לארץ ישראל, הנסיעה ללמברג וימי התלאות."],
