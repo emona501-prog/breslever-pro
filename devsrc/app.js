@@ -29931,7 +29931,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         h +
         '<main class="hl-min"><div class="hl-bsd">בס״ד</div><h1>ליקוטי מוהר״ן</h1><div class="hl-rule"></div>' +
         (last ? '<button type="button" class="hl-mcont" data-hg="cont"><small>להמשיך מאיפה שעצרת</small><b>' + o(M(last)) + "</b></button>" : '<button type="button" class="hl-mcont" data-hg="lm"><small>לפתוח את הספר</small><b>ליקוטי מוהר״ן</b></button>') +
-        '<div class="hl-mlinks"><button type="button" data-hg="lm">כל התורות</button><button type="button" data-hg="search">חיפוש</button><button type="button" data-hg="lib">כל הספרייה</button></div></main>' +
+        '<div class="hl-mlinks"><button type="button" data-hg="lm">כל התורות</button><button type="button" data-hg="search">חיפוש</button><button type="button" data-hg="lib">כל הספרייה</button><button type="button" data-hg="more">עוד</button></div></main>' +
         hlDedHtml()
       );
     }
@@ -29975,7 +29975,32 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     });
     return h + "</main>" + hlDedHtml();
   }
+  // מגירת "עוד" – לתצוגה המינימלית
+  function hlMore() {
+    const P = hlPray(),
+      A = hlAdds(),
+      H = hlHil(),
+      Z = hlNextZ();
+    let brg = "";
+    try {
+      brg = Math.round(Fn(ps()).brg) + "° מצפון";
+    } catch (t) {}
+    const cmp = '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2l-1.6 4-4 1.6 1.6-4z"/>',
+      R = [
+        ["pray", HL_IC.sid, "עכשיו זמן " + P.t, P.s + (A ? " · " + A : "")],
+        ["dir", cmp, "מצפן תפילה", brg ? "לכיוון הר הבית · " + brg : ""],
+        ["zm", HL_IC.zm, "זמני היום", Z],
+        ["cal", HL_IC.cal, "לוח ומועדים · הילולות", H ? "היום: " + H : ""],
+        ["sid", HL_IC.sid, "סידור", ""],
+        ["th", HL_IC.th, "תהלים", ""],
+        ["bk", HL_IC.bk, "ברכת המזון", ""],
+        ["thm", HL_IC.th, "תהלים מחולק", "לקחת פרק"],
+      ];
+    const w = Ut('<h3>עוד</h3><div class="hl-mo">' + R.map((r) => '<button type="button" data-hm="' + r[0] + '"' + (r[0] === "pray" ? ' data-id="' + P.id + '"' : "") + ">" + HL_SV(r[1]) + "<span><b>" + o(r[2]) + "</b>" + (r[3] ? "<small>" + o(r[3]) + "</small>" : "") + "</span>" + HL_SV(HL_IC.chv) + "</button>").join("") + "</div>");
+    a("[data-hm]", w).forEach((b) => (b.onclick = () => (Wt(), setTimeout(() => hlGo(b.dataset.hm, b), 230))));
+  }
   function hlGo(g, b) {
+    if (g === "more") return void hlMore();
     if (g === "lib") return void ((HL.lib = 1), hlSync(), window.scrollTo(0, 0));
     if (g === "pray") return void Ye(b.dataset.id);
     if (g === "dir") return void It("dir");
