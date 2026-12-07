@@ -21,7 +21,7 @@ def pmap(h):
 def anc(p): return re.sub(r'\\?\s+',r'\\s+',re.escape(p))
 def cutstory(S):
     si,ci,ii=S['at']; ch=V(S['v'])[si]['c'][ci]
-    h=ch['i'][ii]['b'][0][1]
+    h=' '.join(ch['i'][k]['b'][0][1] for k in range(ii,S.get('to',ii)+1))
     P,pos=pmap(h)
     m1=re.search(anc(S['a']),P); assert m1,('start',S['t'])
     m2=re.search(anc(S['b']),P[m1.start():]); assert m2,('end',S['t'])
