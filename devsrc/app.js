@@ -29906,8 +29906,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       return (
         h +
         '<main class="hl-min"><div class="hl-bsd">בס״ד</div><h1>ליקוטי מוהר״ן</h1><div class="hl-rule"></div>' +
-        (last ? '<button type="button" class="hl-mcont" data-go="cont"><small>להמשיך מאיפה שעצרת</small><b>' + o(M(last)) + "</b></button>" : '<button type="button" class="hl-mcont" data-go="lm"><small>לפתוח את הספר</small><b>ליקוטי מוהר״ן</b></button>') +
-        '<div class="hl-mlinks"><button type="button" data-go="lm">כל התורות</button><button type="button" data-go="search">חיפוש</button><button type="button" data-go="lib">כל הספרייה</button></div></main>' +
+        (last ? '<button type="button" class="hl-mcont" data-hg="cont"><small>להמשיך מאיפה שעצרת</small><b>' + o(M(last)) + "</b></button>" : '<button type="button" class="hl-mcont" data-hg="lm"><small>לפתוח את הספר</small><b>ליקוטי מוהר״ן</b></button>') +
+        '<div class="hl-mlinks"><button type="button" data-hg="lm">כל התורות</button><button type="button" data-hg="search">חיפוש</button><button type="button" data-hg="lib">כל הספרייה</button></div></main>' +
         hlDedHtml()
       );
     }
@@ -29925,29 +29925,29 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         } catch (t) {}
         h +=
           '<div class="hl-hero">' +
-          (has("pray") ? '<button type="button" class="hl-pray" data-go="pray" data-id="' + P.id + '"><span class="hl-now">עכשיו זמן</span><span class="hl-pt">' + o(P.t) + '</span><span class="hl-ps">' + o(P.s) + (A ? "<br>" + o(A) : "") + "</span></button>" : "") +
+          (has("pray") ? '<button type="button" class="hl-pray" data-hg="pray" data-id="' + P.id + '"><span class="hl-now">עכשיו זמן</span><span class="hl-pt">' + o(P.t) + '</span><span class="hl-ps">' + o(P.s) + (A ? "<br>" + o(A) : "") + "</span></button>" : "") +
           (withC
-            ? '<button type="button" class="hl-cmp" data-go="dir" aria-label="מצפן תפילה – לכיוון הר הבית"><svg width="112" height="112" viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="58" fill="#1f1a10" stroke="#c9a55a" stroke-width="2"/><circle cx="62" cy="62" r="46" fill="none" stroke="#4a3f28"/><path d="M62 8v8M62 108v8M8 62h8M108 62h8" stroke="#8c7a52" stroke-width="1.5"/><text x="62" y="30" text-anchor="middle" font-size="12" fill="#d9c08a" font-weight="700">צ</text><g transform="rotate(' + brg + ' 62 62)"><path d="M62 20 L69 62 L62 58 L55 62 Z" fill="#e3c27a"/><path d="M62 104 L69 62 L62 66 L55 62 Z" fill="#5a4c2e"/><circle cx="62" cy="62" r="4" fill="#f7f3ea"/></g></svg><span>הר הבית · ' + brg + "° מצפון</span></button>"
+            ? '<button type="button" class="hl-cmp" data-hg="dir" aria-label="מצפן תפילה – לכיוון הר הבית"><svg width="112" height="112" viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="58" fill="#1f1a10" stroke="#c9a55a" stroke-width="2"/><circle cx="62" cy="62" r="46" fill="none" stroke="#4a3f28"/><path d="M62 8v8M62 108v8M8 62h8M108 62h8" stroke="#8c7a52" stroke-width="1.5"/><text x="62" y="30" text-anchor="middle" font-size="12" fill="#d9c08a" font-weight="700">צ</text><g transform="rotate(' + brg + ' 62 62)"><path d="M62 20 L69 62 L62 58 L55 62 Z" fill="#e3c27a"/><path d="M62 104 L69 62 L62 66 L55 62 Z" fill="#5a4c2e"/><circle cx="62" cy="62" r="4" fill="#f7f3ea"/></g></svg><span>הר הבית · ' + brg + "° מצפון</span></button>"
             : "") +
           "</div>";
       } else if (x === "cont") {
         const last = tt.last && y[tt.last.id] ? y[tt.last.id] : null;
-        last && (h += '<button type="button" class="hl-row hl-cont" data-go="cont"><span><small>להמשיך מאיפה שעצרת</small><b>' + o(M(last)) + "</b></span>" + HL_SV(HL_IC.chv) + "</button>");
+        last && (h += '<button type="button" class="hl-row hl-cont" data-hg="cont"><span><small>להמשיך מאיפה שעצרת</small><b>' + o(M(last)) + "</b></span>" + HL_SV(HL_IC.chv) + "</button>");
       } else if (x === "tiles") {
         const T = [["lib", "הספרייה", HL_IC.lib], ["sid", "סידור", HL_IC.sid], ["bk", "ברכת המזון", HL_IC.bk], ["th", "תהלים", HL_IC.th], ["zm", "זמני היום", HL_IC.zm], ["cal", "לוח ומועדים", HL_IC.cal]];
-        h += '<div class="hl-tiles">' + T.map((t) => '<button type="button" data-go="' + t[0] + '">' + HL_SV(t[2]) + "<span>" + t[1] + "</span></button>").join("") + "</div>";
+        h += '<div class="hl-tiles">' + T.map((t) => '<button type="button" data-hg="' + t[0] + '">' + HL_SV(t[2]) + "<span>" + t[1] + "</span></button>").join("") + "</div>";
       } else if (x === "zmanim") {
         const z = hlNextZ();
-        z && (h += '<button type="button" class="hl-line" data-go="zm"><span>זמני היום</span><b>' + o(z) + "</b></button>");
+        z && (h += '<button type="button" class="hl-line" data-hg="zm"><span>זמני היום</span><b>' + o(z) + "</b></button>");
       } else if (x === "hil") {
         const t = hlHil();
-        t && (h += '<button type="button" class="hl-line" data-go="cal"><span>הילולת היום</span><b>' + o(t) + "</b></button>");
-      } else if (x === "thm") h += '<button type="button" class="hl-line" data-go="thm"><span>תהלים מחולק</span><b class="hl-gold">לקחת פרק</b></button>';
+        t && (h += '<button type="button" class="hl-line" data-hg="cal"><span>הילולת היום</span><b>' + o(t) + "</b></button>");
+      } else if (x === "thm") h += '<button type="button" class="hl-line" data-hg="thm"><span>תהלים מחולק</span><b class="hl-gold">לקחת פרק</b></button>';
       else if (x === "wx") {
         try {
           h += '<div class="hl-wx">' + wxRow() + "</div>";
         } catch (t) {}
-      } else if (x === "lm") h += '<button type="button" class="hl-row" data-go="lm"><span><small>ספר</small><b>ליקוטי מוהר״ן</b></span>' + HL_SV(HL_IC.chv) + "</button>";
+      } else if (x === "lm") h += '<button type="button" class="hl-row" data-hg="lm"><span><small>ספר</small><b>ליקוטי מוהר״ן</b></span>' + HL_SV(HL_IC.chv) + "</button>";
     });
     return h + "</main>" + hlDedHtml();
   }
@@ -29971,7 +29971,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     ((w.className = "hl2 hl-" + (k === "dark" ? "dk" : "lt")), (w.innerHTML = hlBuild()));
     const tb = document.getElementById("tabbar");
     w.style.bottom = (tb ? tb.offsetHeight : 64) + "px";
-    a("[data-go]", w).forEach((b) => (b.onclick = () => hlGo(b.dataset.go, b)));
+    a("[data-hg]", w).forEach((b) => (b.onclick = () => hlGo(b.dataset.hg, b)));
     l("#hlMenu", w).onclick = () => hlPick();
     l("#hlDed", w).onclick = () => hkForm();
     clearInterval(HL.dedT);
@@ -30016,6 +30016,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     } catch (t) {}
   }
   setInterval(() => ("home" !== Bt.v && (HL.lib = 0), hlSync()), 700);
+  // לחיצה על "הספר" בסרגל התחתון מחזירה מהספרייה לתצוגה שנבחרה
+  try {
+    const hb = document.querySelector('#tabbar [data-tab="home"]');
+    hb && hb.addEventListener("click", () => ((HL.lib = 0), setTimeout(hlSync, 60)), !0);
+  } catch (t) {}
   function hlThumb(k) {
     const P = {
       cur: ["#dfe9f5", "#2b3b63", "#f4ecd8", "#c9e8d2"],
@@ -30074,7 +30079,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     draw();
   }
   window.__hlPick = () => hlAdmin() && hlPick();
-  window.__hlDbg = () => ({ admin: hlAdmin(), v: Bt.v, ee, Gt, k: hlCfg().k, lib: HL.lib });
+  window.__hlDbg = () => ({ admin: hlAdmin(), v: Bt.v, ee, Gt, k: hlCfg().k, lib: HL.lib, vs: [hlVol(/^סידור/), hlVol(/^ליקוטי מוהר/), hlVol(/^(ספר )?תה[י]?לים/)], t0: VOLS.slice(0, 6).map((t) => m(t || "")) });
   // יציאה מהאפליקציה באמצע תפילה: הצליל כבר חזר (בצד של אנדרואיד). כשחוזרים לתפילה – מחזירים את השקט לבד
   window.__qtPaused = () => {
     QT.on && ((QT.on = !1), (QT.back = QT.mode || "vibrate"));
