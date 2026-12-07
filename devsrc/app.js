@@ -33173,6 +33173,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     ],
     xf = { status: [1080, 1920, "סטטוס"], post: [1080, 1350, "פוסט"], square: [1080, 1080, "ריבוע"] };
   let Cf = { tpl: 0, fs: 0, text: "", id: null, fmt: s.get("shfmt", "status"), u: "", al: s.get("shAl", "c"), font: s.get("shFont", ""), lh: s.get("shLh", 1.62) };
+  window.__kf = (t) => kf(t);
   function kf(t, i) {
     const c = y[t];
     if (!c) return;
@@ -33181,6 +33182,21 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     if (!i && LZ.miss([kv]).length) return (st("📖 טוען את הקטע…", 2500), void LZ.ensure([kv]).then(() => kf(t)).catch(() => st("לא הצלחתי לטעון – נסו שוב")));
     Cf.id = t;
     let n = i ? i.replace(/\s+/g, " ").trim() : x(c.it, { noNiqud: !O.niqud }).replace(/\n+/g, " ");
+    // קטע שכל התפילה שלו בתוך "פתיחה וסגירה" (למשל ליקוטי תפילות לכל נר בקונטרס חנוכה) – לוקחים את החלק הפתוח, ואם אין – את הראשון
+    if (!i && !n.trim()) {
+      const F = c.it.b.filter((b) => "fold" === b[0]);
+      if (F.length) {
+        let k = 0;
+        try {
+          const D = a('#reader .item[data-id="' + t + '"] details.fold');
+          const j = D.findIndex((d) => d.open);
+          j >= 0 && (k = j);
+        } catch (t) {}
+        const f = F[k] || F[0];
+        n = g(f[1]).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+        O.niqud || (n = m(n));
+      }
+    }
     (!i && n.length > 700 && (n = n.slice(0, 700).replace(/\s\S*$/, "") + " …"), (Cf.text = n), (Cf.fs = 0));
     const r = xf[Cf.fmt] || xf.status,
       f = Ut(
