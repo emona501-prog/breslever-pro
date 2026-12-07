@@ -29811,7 +29811,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     ["אֵין שׁוּם יֵאוּשׁ בָּעוֹלָם כְּלָל", "ליקוטי מוהר״ן תנינא עח"],
     ["כָּל הָעוֹלָם כֻּלּוֹ גֶּשֶׁר צַר מְאֹד, וְהָעִקָּר לֹא לְפַחֵד כְּלָל", "ליקוטי מוהר״ן תנינא מח"],
   ];
-  const hlAdmin = () => !!s.get("ghTok", "");
+  const hlAdmin = () => !!s.get("ghTok", "") || 1 === s.get("admDev", 0) || !!(Tf && Tf.on);
   const hlCfg = () => Object.assign({ k: "cur", on: ["pray", "compass", "cont", "tiles", "zmanim", "hil"], order: HL_PARTS.map((x) => x[0]) }, s.get("homeLay", {}) || {});
   const hlVol = (re) => VOLS.findIndex((t, i) => re.test(m(t || "").replace(/[֑-ׇ]/g, "")) && $t[i] && !$t[i].hidden);
   const HL_SV = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
