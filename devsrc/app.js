@@ -33178,6 +33178,24 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     xf = { status: [1080, 1920, "סטטוס"], post: [1080, 1350, "פוסט"], square: [1080, 1080, "ריבוע"] };
   let Cf = { tpl: 0, fs: 0, text: "", id: null, fmt: s.get("shfmt", "status"), u: "", al: s.get("shAl", "c"), font: s.get("shFont", ""), lh: s.get("shLh", 1.62) };
   window.__kf = (t) => kf(t);
+  // 📄 הורדת קבצי PDF (דף למינציה וכו') – באפליקציה: חלון "שמירה / שליחה"; בדפדפן: הורדה רגילה
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest && e.target.closest("a.pdf-dl");
+      if (!b) return;
+      e.preventDefault();
+      st("📄 מכין את הקובץ…", 2500);
+      fetch(b.getAttribute("href"))
+        .then((r) => {
+          if (!r.ok) throw 0;
+          return r.blob();
+        })
+        .then((bl) => NAT.saveFile(b.getAttribute("href").split("/").pop(), bl, "application/pdf", "הקובץ נשמר בהורדות ✓"))
+        .catch(() => NAT.openUrl("https://emona501-prog.github.io/breslever-pro/" + b.getAttribute("href")));
+    },
+    !0,
+  );
   function kf(t, i) {
     const c = y[t];
     if (!c) return;
