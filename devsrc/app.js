@@ -27009,6 +27009,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-07l", '<img class="ch-ic" src="ic/layout.webp" alt="">', "בחירת תצוגה למסך הראשי", "אפשר עכשיו לבחור איך ייראה המסך הראשי: קלאסי בהיר, קלאסי כהה, עם מצפן תפילה, עם דיבורים רצים למעלה, מינימלי – רק ליקוטי מוהר״ן, או תצוגה אישית שמרכיבים לבד. כל התצוגות שקטות ונקיות, ומהן נכנסים ישר לסידור, לתהלים, לברכת המזון, לזמני היום ולספרייה. נמצא בכפתור הצף ✦ ← שינוי תצוגה, ותמיד אפשר לחזור לתצוגה הרגילה בלחיצה אחת."],
       ["2026-12-07k", '<img class="ch-ic" src="ic/candle.webp" alt="">', "מה מוסיפים היום – בתפילה ובברכת המזון", "מתפללים מהסידור או מברכים ברכת המזון, ומגיעים בדפדוף למקום של תוספת שצריך לומר היום – וקופץ למטה חלון קטן עם הנוסח עצמו: בחנוכה ובפורים «על הניסים» (עם «בימי מתתיהו» או «בימי מרדכי»), בראש חודש ובחול המועד «יעלה ויבוא», בתענית «עננו», בתשעה באב «נחם», במוצאי שבת «אתה חוננתנו», ובעשרת ימי תשובה «המלך הקדוש» ושאר התוספות. בחודש הראשון אחרי החלפת העונה – גם תזכורת ל«משיב הרוח» ול«ברך עלינו». בתוך הסידור הקטע של היום מסומן בזהב, והנוסח שלא אומרים היום מעומעם. בברכת המזון – הקטע נפתח לבד."],
       ["2026-12-07j", '<img class="ch-ic" src="ic/bell.webp" alt="">', "תזכורת יומית ללימוד הלכות החג", "בסדר לימוד הלכות החג (30 יום לפני כל מועד) אפשר עכשיו לבחור שעה – וכל יום תגיע תזכורת עם הלימוד של אותו יום. לחיצה על התזכורת פותחת ישר את ההלכות. אפשר לשנות את השעה או לבטל בכל רגע מתוך כרטיס הלימוד במסך הבית. בשבת וביום טוב התזכורת לא מגיעה."],
       ["2026-12-07i", '<img class="ch-ic" src="ic/books.webp" alt="">', "ילקוט שמעוני לפי פרשות וספרים", "ילקוט שמעוני על התורה מחולק עכשיו לפי 54 פרשות השבוע – בראשית, נח, לך לך וכו', וילקוט שמעוני על נביאים וכתובים מחולק לפי הספרים – יהושע, שופטים, שמואל ועד דברי הימים. כך קל למצוא את הילקוט על הפרשה או על הספר שלומדים."],
@@ -29804,7 +29805,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   // ===== 🖼️ תצוגות למסך הראשי (בבדיקה – רק במכשיר המנהל): קיימת / קלאסי בהיר / כהה / מצפן / דיבורים / מינימלית / אישית.
   // פס ההקדשה קבוע למטה בכל התצוגות ואי אפשר להסיר אותו.
   const HL_LAY = [
-    ["cur", "הקיימת", "כמו היום"],
+    ["cur", "התצוגה הרגילה (ברירת מחדל)", "מחזיר למסך שהיה תמיד"],
     ["light", "קלאסי בהיר", "שמנת וזהב"],
     ["dark", "קלאסי כהה", "כחול וזהב"],
     ["compass", "עם מצפן", "תפילה ומצפן"],
@@ -29837,7 +29838,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     ["אֵין שׁוּם יֵאוּשׁ בָּעוֹלָם כְּלָל", "ליקוטי מוהר״ן תנינא עח"],
     ["כָּל הָעוֹלָם כֻּלּוֹ גֶּשֶׁר צַר מְאֹד, וְהָעִקָּר לֹא לְפַחֵד כְּלָל", "ליקוטי מוהר״ן תנינא מח"],
   ];
-  const hlAdmin = () => !!s.get("ghTok", "") || 1 === s.get("admDev", 0) || !!(Tf && Tf.on);
+  // פתוח לכולם
+  const hlAdmin = () => !0;
   const hlCfg = () => Object.assign({ k: "cur", on: ["pray", "compass", "cont", "tiles", "zmanim", "hil"], order: HL_PARTS.map((x) => x[0]) }, s.get("homeLay", {}) || {});
   const hlVol = (re) => VOLS.findIndex((t, i) => re.test(m(t || "").replace(/[֑-ׇ]/g, "")) && $t[i] && !$t[i].hidden);
   const HL_SV = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
@@ -30127,11 +30129,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       null != HL.vol && ((null != ee && ee !== HL.vol) || (null == ee && "home" === Bt.v)) && (HL.vol = null);
       document.body.classList.toggle("hl-libonly", !!(q && HL.lib && null == ee));
       document.body.classList.toggle("hl-volonly", !!(q && null != ee && ee === HL.vol));
-      "settings" === Bt.v && hlSetCard();
+      const sc = document.getElementById("hlSetCard");
+      sc && sc.remove();
+      hlIntroTick();
       // כפתור כניסה לבחירה (מנהל בלבד) בתצוגה הקיימת / בספרייה
       const hv = document.getElementById("homeView");
       let ent = document.getElementById("hlEntry");
-      if (hlAdmin() && "home" === Bt.v && null == ee && hv) {
+      if (!1) {
         ent || (hv.insertAdjacentHTML("afterbegin", '<button type="button" id="hlEntry" class="hl-entry"></button>'), (ent = document.getElementById("hlEntry")));
         ent.textContent = HL.lib && "cur" !== hlCfg().k ? "חזרה למסך הראשי שלי" : "תצוגת המסך הראשי · בבדיקה";
         ent.onclick = () => (HL.lib && "cur" !== hlCfg().k ? ((HL.lib = 0), hlSync()) : hlPick());
@@ -30159,17 +30163,18 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function hlPick() {
     let sel = hlCfg().k;
     const w = Ut(
-      '<h3>בחר את המסך הראשי שלך</h3><div class="sh-sub">בבדיקה – כרגע מופיע רק אצלך. אפשר להחליף בכל רגע. פס ההקדשה נשאר קבוע למטה בכל התצוגות.</div>' +
+      '<h3>בחרו את התצוגה של המסך הראשי</h3><div class="sh-sub">אפשר להחליף בכל רגע דרך הכפתור הצף ✦ ← שינוי תצוגה. פס ההקדשה נשאר קבוע למטה בכל התצוגות.</div>' +
         ("cur" !== hlCfg().k ? '<button class="btn" id="hlBackDef" style="width:100%;margin:4px 0 10px">חזרה מיידית לתצוגה הרגילה</button>' : "") +
         '<div class="hl-pick">' +
-        HL_LAY.map((x) => '<button type="button" data-k="' + x[0] + '">' + hlThumb(x[0]) + "<b>" + x[1] + "</b><small>" + x[2] + "</small></button>").join("") +
+        HL_LAY.map((x) => '<button type="button" data-k="' + x[0] + '"' + (x[0] === "cur" ? ' class="hl-pcur"' : "") + ">" + hlThumb(x[0]) + (x[0] === "cur" ? "<span>" : "") + "<b>" + x[1] + "</b><small>" + x[2] + "</small>" + (x[0] === "cur" ? "</span>" : "") + "</button>").join("") +
         '</div><div class="hl-lockn">' + HL_SV(HL_IC.lock) + '<span>בכל תצוגה – גם במינימלית ובאישית – יופיע למטה פס "לעילוי נשמת" עם אפשרות להקדיש.</span></div><button class="btn pri" id="hlSave" style="width:100%;margin-top:10px"></button><button class="btn" id="hlEd" style="width:100%;margin-top:6px">לעצב תצוגה משלי</button>',
     );
     const paint = () => {
       a("[data-k]", w).forEach((b) => b.classList.toggle("on", b.dataset.k === sel));
-      l("#hlSave", w).textContent = "שמירה – " + HL_LAY.find((x) => x[0] === sel)[1];
+      l("#hlSave", w).textContent = sel === "cur" ? "שמירה – התצוגה הרגילה" : "שמירה – " + HL_LAY.find((x) => x[0] === sel)[1];
     };
     a("[data-k]", w).forEach((b) => (b.onclick = () => ((sel = b.dataset.k), paint())));
+    // שמירה של "הקיימת" מחזירה מיד לתצוגה הרגילה
     l("#hlSave", w).onclick = () => {
       if (sel === "mine") return void (Wt(), setTimeout(hlEdit, 250));
       (s.set("homeLay", Object.assign(hlCfg(), { k: sel })), (HL.lib = 0), Wt(), hlHide(), hlSync(), st("המסך הראשי עודכן", 2e3));
@@ -30205,7 +30210,27 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     l("#hlEdSave", w).onclick = () => (s.set("homeLay", { k: "mine", on: S.on, order: S.order }), (HL.lib = 0), Wt(), hlHide(), hlSync(), st("התצוגה האישית נשמרה", 2e3));
     draw();
   }
-  window.__hlPick = () => hlAdmin() && hlPick();
+  window.__hlPick = () => hlPick();
+  // ✦ שינוי תצוגה – בכפתור הצף
+  try {
+    const fb = document.querySelector('#fabPanel [data-f="lay"]');
+    fb && fb.addEventListener("click", () => setTimeout(hlPick, 120));
+  } catch (t) {}
+  // חלון חד־פעמי: אפשר לבחור תצוגה
+  const HL_T0 = Date.now();
+  function hlIntroTick() {
+    if (s.get("hlIntro", 0) || Date.now() - HL_T0 < 9e3 || document.hidden) return;
+    if ("home" !== Bt.v || Gt || document.getElementById("hlIntro") || document.getElementById("chanOv") || document.getElementById("guideOv") || document.getElementById("amdOv")) return;
+    const sp = document.getElementById("splash");
+    if (sp && sp.offsetParent) return;
+    const w = document.createElement("div");
+    w.id = "hlIntro";
+    w.innerHTML =
+      '<div class="hli-c"><img src="ic/layout.webp" alt="" class="hli-ic"><h2>חדש: בחרו תצוגה למסך הראשי</h2><p>אפשר לבחור תצוגה שונה – קלילה ונקייה, קלאסית יותר, או ליצור תצוגה אישית בשבילך. כל אחד לפי בחירתו.</p><button class="btn pri" id="hliTry">לנסות תצוגה חדשה</button><button class="btn" id="hliNo">המשך כרגיל</button><small>תמיד אפשר לחזור לתצוגה הרגילה דרך הכפתור הצף ✦ ← שינוי תצוגה</small></div>';
+    document.body.appendChild(w);
+    const done = () => (s.set("hlIntro", 1), w.remove());
+    ((l("#hliTry", w).onclick = () => (done(), setTimeout(hlPick, 150))), (l("#hliNo", w).onclick = done));
+  }
   window.__hlDbg = () => ({ admin: hlAdmin(), v: Bt.v, ee, Gt, k: hlCfg().k, lib: HL.lib, vs: [hlVol(/^סידור/), hlVol(/^ליקוטי מוהר/), hlVol(/^(ספר )?תה[י]?לים/)], t0: VOLS.slice(0, 6).map((t) => m(t || "")) });
   // יציאה מהאפליקציה באמצע תפילה: הצליל כבר חזר (בצד של אנדרואיד). כשחוזרים לתפילה – מחזירים את השקט לבד
   window.__qtPaused = () => {
