@@ -26983,6 +26983,9 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-07j", '<img class="ch-ic" src="ic/bell.webp" alt="">', "תזכורת יומית ללימוד הלכות החג", "בסדר לימוד הלכות החג (30 יום לפני כל מועד) אפשר עכשיו לבחור שעה – וכל יום תגיע תזכורת עם הלימוד של אותו יום. לחיצה על התזכורת פותחת ישר את ההלכות. אפשר לשנות את השעה או לבטל בכל רגע מתוך כרטיס הלימוד במסך הבית. בשבת וביום טוב התזכורת לא מגיעה."],
+      ["2026-12-07i", '<img class="ch-ic" src="ic/books.webp" alt="">', "ילקוט שמעוני לפי פרשות וספרים", "ילקוט שמעוני על התורה מחולק עכשיו לפי 54 פרשות השבוע – בראשית, נח, לך לך וכו', וילקוט שמעוני על נביאים וכתובים מחולק לפי הספרים – יהושע, שופטים, שמואל ועד דברי הימים. כך קל למצוא את הילקוט על הפרשה או על הספר שלומדים."],
+      ["2026-12-07h", '<img class="ch-ic" src="ic/dove.webp" alt="">', "תזכורת לפני תפילת העמידה", "מי שמתפלל מהסידור שבאפליקציה לפי הסדר, ומגיע לתפילת העמידה – תופיע לו על כל המסך תזכורת עדינה: אם אין סידור ומוכרחים להתפלל מהמסך, לא להסיח את הדעת מהתפילה, שלא יצא שכרו בהפסדו. \"אשריך צדיק, ה׳ אוהב אותך – תתקבל תפילתך ברצון, אמן\"."],
       ["2026-12-07g", '<img class="ch-ic" src="ic/quill.webp" alt="">', "גימטריות וצירופים", "כלי חדש במסך הבית: מחשבון גימטריה בכל השיטות (רגיל, קטן, סידורי, מילוי ועוד), צירופי אותיות (אתב\"ש, אלב\"ם ועוד), מילים וביטויים שווים בגימטריה מהתנ\"ך, מהש\"ס ומספרי רבנו, חיפוש ראשי וסופי תיבות, דילוגי אותיות, ו\"פסוק לשמי\". בנוסף – מאגר מילים, שמות ומושגים: כל מילה שמחפשים נשמרת, והמאגר גדל עם הזמן (בלשון נקייה בלבד)."],
       ["2026-12-07f", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מעשיות המדרשים", "בלשונית הסיפורים – קבוצה חדשה: \"מעשיות המדרשים\". מעשיות ומשלים שלמים ממדרשי חז\"ל, כלשון המדרש, עם ביאור למילים הקשות ולארמית: אברהם אבינו והצלמים, משה והגדי, רבי שמעון בן שטח והאבן הטובה, אבא יודן, משל השועל והכרם ועוד. בסוף כל מעשה – קישור למקומו במדרש."],
       ["2026-12-07e", '<img class="ch-ic" src="ic/glasses.webp" alt="">', "תצוגה נקייה בכל מקום", "בברכת המזון – כפתור \"תצוגה נקייה\" ליד העתקה והדפסה: רק הנוסח, בלי תפריטים. וגם בכל נוסח שנפתח בחלון – ברכות בשלוף, סדר הדלקת נרות חנוכה ועוד – כפתור \"תצוגה נקייה\" שפותח את הנוסח על כל המסך, עם הגדלה והקטנה של האותיות."],
@@ -29402,6 +29405,13 @@ function doGet(e){
       " · " + dn + "/" + tot + '</span></span><span class="ch"><i class="chv chl"></i></span></button>'
     );
   }
+const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00", "21:00", "22:00"];
+  const mdTmSel = (v) => '<select id="mdTm" class="md-tm">' + MD_TMS.map((t) => '<option value="' + t + '"' + (t === (v || "") ? " selected" : "") + ">" + (t ? "בשעה " + t : "בלי תזכורת") + "</option>").join("") + "</select>";
+  function mdAskNtf() {
+    try {
+      NAT.on && NAT.P("LocalNotifications") && NAT.P("LocalNotifications").requestPermissions();
+    } catch (t) {}
+  }
   function mdOpenToday() {
     const T = mdPlanToday();
     if (!T) return;
@@ -29413,6 +29423,7 @@ function doGet(e){
               '<button class="btn pri" id="mdDone" style="width:100%;margin-top:8px">' + (P.done[T.iso] ? "✔ סימנתי שלמדתי היום" : "סיימתי את הלימוד של היום") + "</button>"
             : '<div class="pcard">היום אין לימוד בסדר – יום מנוחה 🙂</div>') +
           '<div class="md-days">' + P.D.map((x) => '<span class="' + (P.done[x[0]] ? "ok" : x[0] === T.iso ? "td" : "") + '"></span>').join("") + "</div>" +
+          '<div class="ed-l" style="margin-top:12px">תזכורת יומית ללימוד</div>' + mdTmSel(P.tm) +
           '<button class="btn" id="mdStop" style="width:100%;margin-top:10px">לבטל את הסדר</button>',
       );
     (a("[data-mi]", w).forEach(
@@ -29427,6 +29438,10 @@ function doGet(e){
           T.P.D.filter((x) => x[0] <= T.iso).forEach((x) => (P.done[x[0]] = 1));
           (s.set("mdPlan", P), Wt(), st("אשריך! הלימוד של היום נרשם 🙏", 3e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300));
         }),
+      (l("#mdTm", w).onchange = (e) => {
+        const v = e.target.value;
+        (P.tm = v || null), s.set("mdPlan", P), v && mdAskNtf(), st(v ? "התזכורת היומית תגיע בשעה " + v : "התזכורת היומית בוטלה", 2500);
+      }),
       (l("#mdStop", w).onclick = () => (s.set("mdPlan", null), Wt(), st("הסדר בוטל", 2e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300))));
   }
   window.__mdOpenToday = mdOpenToday;
@@ -29445,6 +29460,7 @@ function doGet(e){
       w = Ut(
         "<h3>📅 בעוד " + now.days + " ימים – " + o(name) + '!</h3><div class="sh-sub" style="line-height:1.75">חז"ל אמרו: "שׁוֹאֲלִין וְדוֹרְשִׁין בְּהִלְכוֹת הַחַג קֹדֶם לֶחָג שְׁלֹשִׁים יוֹם".<br>רוצים שנעשה לכם סדר? נחלק את <b>הלכות ' + o(name) + " בשולחן ערוך</b> (" + new Set(L.map((c) => c.si + "." + c.ci)).size + " סימנים, " + L.length + " סעיפים) כך שתסיימו בעזרת ה׳ עד החג – בנחת, קצת בכל יום.</div>" +
           '<div class="ed-l" style="margin-top:10px">ומה עם השבתות?</div><div class="md-opt"><button type="button" class="qt-o on" data-s="1"><b>לדלג על שבתות וימים טובים</b><small>בשבת האפליקציה סגורה – הסדר יחולק רק על ימות החול</small></button><button type="button" class="qt-o" data-s="0"><b>לכלול גם את השבתות</b><small>בשבת אלמד מתוך ספר – והמנה תהיה קטנה יותר בכל יום</small></button></div>' +
+          '<div class="ed-l" style="margin-top:10px">תזכורת יומית ללימוד</div>' + mdTmSel("20:00") +
           '<div class="pcard" id="mdPrev" style="margin-top:10px"></div><button class="btn pri" id="mdYes" style="width:100%;margin-top:8px">כן, לקבוע לי סדר</button><button class="btn" id="mdNoT" style="width:100%;margin-top:6px">לא עכשיו</button>',
       ),
       prev = () => {
@@ -29456,7 +29472,7 @@ function doGet(e){
     (a("[data-s]", w).forEach((b) => (b.onclick = () => ((skip = "1" === b.dataset.s), prev()))),
       (l("#mdYes", w).onclick = () => {
         const P = prev();
-        P && (s.set("mdPlan", P), Wt(), st("נקבע סדר! הלימוד של היום מחכה לכם במסך הבית 🙏", 4e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300), setTimeout(mdOpenToday, 700));
+        P && ((P.tm = l("#mdTm", w).value || null), P.tm && mdAskNtf(), s.set("mdPlan", P), Wt(), st("נקבע סדר! הלימוד של היום מחכה לכם במסך הבית" + (P.tm ? ", ותזכורת תגיע כל יום בשעה " + P.tm : ""), 4e3), setTimeout(() => "home" === Bt.v && Ft.home(Bt.p || {}), 300), setTimeout(mdOpenToday, 700));
       }),
       (l("#mdNoT", w).onclick = () => Wt()),
       prev());
@@ -35634,12 +35650,12 @@ function doGet(e){
   !(function () {
     const t = NAT.P("LocalNotifications");
     if (!t) return;
-    const e = { ntfCfg: 1, ntfMode: 1, goals: 1, goalsRem: 1, halPlan: 1, pgRem: 1, dayRem: 1, rem: 1, tchRem: 1, zmAlert: 1, zmCity: 1, zmMode: 1, zmCl: 1, zmRem: 1, lvE: 1, lvL: 1, lvClk: 1, omNus: 1 };
+    const e = { ntfCfg: 1, ntfMode: 1, goals: 1, goalsRem: 1, halPlan: 1, mdPlan: 1, pgRem: 1, dayRem: 1, rem: 1, tchRem: 1, zmAlert: 1, zmCity: 1, zmMode: 1, zmCl: 1, zmRem: 1, lvE: 1, lvL: 1, lvClk: 1, omNus: 1 };
     let i = null;
     async function c() {
       try {
         const e = ((await t.getPending()).notifications || [])
-          .filter((t) => (t.id >= 100 && t.id < 300) || (t.id >= 1e3 && t.id < 3400) || (t.id >= 3600 && t.id < 5000))
+          .filter((t) => (t.id >= 100 && t.id < 300) || (t.id >= 1e3 && t.id < 3400) || (t.id >= 3470 && t.id < 3490) || (t.id >= 3600 && t.id < 5000))
           .map((t) => ({ id: t.id }));
         e.length && (await t.cancel({ notifications: e }));
         const i = [],
@@ -35828,6 +35844,19 @@ function doGet(e){
             }
           }
         } catch (t) {}
+        try {
+          const P = s.get("mdPlan", null);
+          if (P && P.tm) {
+            const [h, mi] = P.tm.split(":").map(Number);
+            let k = 0;
+            P.D.forEach((x) => {
+              if (k >= 14 || P.done[x[0]]) return;
+              const [y, mo, d] = x[0].split("-").map(Number),
+                at = new Date(y, mo - 1, d, h, mi, 0, 0);
+              at > new Date(Date.now() + 3e4) && i.push({ id: 3470 + k++, title: "הלכות " + P.n + " – הלימוד של היום", body: mdRange(P, x[1]), schedule: { at, allowWhileIdle: !0 }, extra: { md: 1 } });
+            });
+          }
+        } catch (t) {}
         // 🔔 מתג ההתראות: מסננים לפי מה שהמשתמש בחר
         for (let k = i.length - 1; k >= 0; k--) ntfOk(ntfCat(i[k].id)) || i.splice(k, 1);
         if (
@@ -35913,6 +35942,7 @@ function doGet(e){
         if (e.nav) return void It(e.nav.v, e.nav.p);
         if (e.zk) return void goZman(e.zk);
         if (e.hal) return void halOpen(0);
+        if (e.md) return void mdOpenToday();
         if (e.goals) return void goalsOpen();
         if (e.open) return void ("cal" === e.open ? It("calendar") : Ye(e.open));
         "tch" === e.go ? td() : "day" === e.go && It(jl().has ? "day" : "home");
@@ -35973,6 +36003,7 @@ function doGet(e){
         if (e.nav) return void It(e.nav.v, e.nav.p);
         if (e.zk) return void goZman(e.zk);
         if (e.hal) return void halOpen(0);
+        if (e.md) return void mdOpenToday();
         if (e.goals) return void goalsOpen();
         if (e.ed) return void edMsgShow(e.ed);
         if (e.open) return void ("cal" === e.open ? It("calendar") : Ye(e.open));

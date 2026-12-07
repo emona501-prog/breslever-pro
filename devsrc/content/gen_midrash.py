@@ -1,5 +1,6 @@
 # מדרשים מספריא → לשונית "מדרשים": מדרש רבה (תורה + חמש מגילות) ומדרש תנחומא
 # שימוש: python3 gen_midrash.py <תיקיית mid>
+# אחרי הריצה: python3 regroup_yalkut.py <mid> <schemas> – חלוקת ילקוט שמעוני לפי פרשות (תורה) ולפי ספרים (נ"ך)
 import json,re,glob,os,sys,hashlib,html
 SRC=sys.argv[1]
 W='/home/claude/breslever-pro/www/'; SH='/home/claude/src/shell.html'
