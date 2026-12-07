@@ -29804,7 +29804,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     compass: ["pray", "compass", "cont", "tiles", "hil", "zmanim"],
     ticker: ["say", "pray", "compass", "cont", "tiles", "hil"],
   };
-  const HL = { lib: 0, sayT: null, dedT: null, dedI: 0 };
+  const HL = { lib: 0, vol: null, sayT: null, dedT: null, dedI: 0 };
   const HL_SAY = [
     ["מִצְוָה גְּדוֹלָה לִהְיוֹת בְּשִׂמְחָה תָּמִיד", "ליקוטי מוהר״ן תנינא כד"],
     ["אִם אַתָּה מַאֲמִין שֶׁיְּכוֹלִין לְקַלְקֵל – תַּאֲמִין שֶׁיְּכוֹלִין לְתַקֵּן", "ליקוטי מוהר״ן תנינא קיב"],
@@ -29891,6 +29891,29 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       src = p.src || PRL.srcOf(p) || "";
     return '<section class="hl-say" aria-label="מדברי רבנו"><span class="hl-sayh">מדברי רבנו</span><span class="hl-sayt">' + o(txt.length > 170 ? txt.slice(0, 165).replace(/\s\S*$/, "") + "…" : txt) + "</span>" + (src ? '<span class="hl-says">' + o(src) + "</span>" : "") + "</section>";
   }
+  // פס דיבורים רץ דק – בסגנון התצוגה הרגילה
+  function hlTickHtml() {
+    const L = [],
+      seen = {};
+    for (let i = 0; i < 12 && L.length < 5; i++) {
+      let p = null;
+      try {
+        p = prlPick();
+      } catch (t) {}
+      if (!p || !p.t) {
+        const F = HL_SAY[i % HL_SAY.length];
+        p = { t: F[0], src: F[1] };
+      }
+      const t = String(p.t || "").replace(/\s+/g, " ").trim();
+      if (!t || seen[t]) continue;
+      seen[t] = 1;
+      const src = p.src || (PRL.srcOf ? PRL.srcOf(p) : "") || "";
+      L.push('<span class="hl-tk-i">' + o(t.length > 220 ? t.slice(0, 215).replace(/\s\S*$/, "") + "…" : t) + (src ? ' <small>(' + o(src) + ")</small>" : "") + "</span>");
+    }
+    const run = L.join('<i class="hl-tk-d"></i>'),
+      len = run.replace(/<[^>]+>/g, "").length;
+    return '<div class="hl-tk" aria-label="מדברי רבנו"><div class="hl-tk-r" style="animation-duration:' + Math.max(30, Math.round(len / 7)) + 's">' + run + '<i class="hl-tk-d"></i>' + run + "</div></div>";
+  }
   function hlBuild() {
     const C = hlCfg(),
       k = C.k,
@@ -29899,6 +29922,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       date = "יום " + zt[d.getDay()] + " · " + is(d),
       ttl = '<div class="hl-logo">ברסלב <span>PRO</span></div>';
     let h =
+      (on.includes("say") || k === "min" ? hlTickHtml() : "") +
       '<header class="hl-hd"><div><div class="hl-logo-w">' + ttl + '</div><div class="hl-date">' + o(date) + '</div></div><button type="button" class="hl-mn" id="hlMenu" aria-label="בחירת תצוגה">' + HL_SV(HL_IC.menu) + "</button></header>";
     if (k === "min") {
       const lm = hlVol(/^ליקוטי מוהר/),
@@ -29914,7 +29938,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     h += '<main class="hl-main">';
     const has = (x) => on.includes(x);
     on.forEach((x) => {
-      if (x === "say") h += hlSayHtml();
+      if (x === "say") return;
       else if (x === "pray" || (x === "compass" && !has("pray"))) {
         const P = hlPray(),
           A = hlAdds(),
@@ -29962,7 +29986,18 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     if (g === "thm") return void thmOpen();
     if (g === "search") return void It("search");
     const v = g === "sid" ? hlVol(/^סידור/) : g === "th" ? hlVol(/^(ספר )?תה[י]?לים/) : g === "lm" ? hlVol(/^ליקוטי מוהר/) : -1;
-    v >= 0 && It("home", { b: v });
+    v >= 0 && ((HL.vol = v), It("home", { b: v }), setTimeout(() => (hlSync(), g === "th" ? hlTehTop() : g === "sid" ? hlSidTop() : window.scrollTo(0, 0)), 120));
+  }
+  // סידור: לגלול ישר לרשימת התפילות
+  function hlSidTop() {
+    const t = document.getElementById("partsGrid"),
+      e = t ? (t.querySelector(".parts-sub") || t) : null;
+    e && window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - 60));
+  }
+  // תהלים: לגלול ישר ל"תהלים להיום"
+  function hlTehTop() {
+    const t = document.getElementById("tehBox");
+    t && t.offsetHeight && window.scrollTo(0, Math.max(0, t.getBoundingClientRect().top + window.scrollY - 70));
   }
   function hlShow() {
     let w = document.getElementById("hl2");
@@ -30027,7 +30062,10 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       document.body.classList.toggle("hl2-on", !!want);
       want ? document.getElementById("hl2") || hlShow() : hlHide();
       // "כל הספרייה" מתוך התצוגה החדשה – רק רשימת הספרים
-      document.body.classList.toggle("hl-libonly", !!(hlAdmin() && HL.lib && "home" === Bt.v && null == ee && "cur" !== hlCfg().k));
+      const q = hlAdmin() && "home" === Bt.v && "cur" !== hlCfg().k;
+      null != HL.vol && ((null != ee && ee !== HL.vol) || (null == ee && "home" === Bt.v)) && (HL.vol = null);
+      document.body.classList.toggle("hl-libonly", !!(q && HL.lib && null == ee));
+      document.body.classList.toggle("hl-volonly", !!(q && null != ee && ee === HL.vol));
       "settings" === Bt.v && hlSetCard();
       // כפתור כניסה לבחירה (מנהל בלבד) בתצוגה הקיימת / בספרייה
       const hv = document.getElementById("homeView");
