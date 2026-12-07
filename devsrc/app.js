@@ -29974,6 +29974,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         } catch (t) {}
       } else if (x === "lm") h += '<button type="button" class="hl-row" data-hg="lm"><span><small>ספר</small><b>ליקוטי מוהר״ן</b></span>' + HL_SV(HL_IC.chv) + "</button>";
     });
+    h += '<button type="button" class="hl-row" data-hg="more"><span><small>מצפן · זמנים · לוח והילולות · סידור · תהלים</small><b>עוד</b></span>' + HL_SV(HL_IC.chv) + "</button>";
     return h + "</main>" + hlDedHtml();
   }
   // מגירת "עוד" – לתצוגה המינימלית
