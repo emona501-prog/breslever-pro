@@ -1571,6 +1571,11 @@ function MAIN(t) {
       its.length && grp.push({ id: "b" + g, t: xe[g], book: 1, items: its });
     });
     STY.g.forEach((g) => grp.push(g));
+    // מעשיות הזוהר, הגמרא והמדרשים – בסוף הרשימה, תחת כותרת נפרדת
+    const CHZ = [/^מעשיות הזוהר/, /^מעשיות הגמרא/, /^מעשיות המדרש/],
+      chz = CHZ.map((r) => grp.find((g) => r.test(g.t || ""))).filter(Boolean);
+    chz.forEach((g) => grp.splice(grp.indexOf(g), 1));
+    chz.length && ((chz[0].sep = "מעשיות הזוהר, הגמרא והמדרשים"), grp.push(...chz));
     let c =
       '<div class="sty"><div class="sty-h"><b>' + IC("scroll") + ' כל הסיפורים, המעשיות והמשלים ' +
       cr("stories") +
@@ -1585,6 +1590,7 @@ function MAIN(t) {
         .join("") +
       "</div>";
     grp.forEach((g) => {
+      g.sep && (c += '<div class="sty-sep"><span>' + o(g.sep) + "</span></div>");
       c +=
         '<details class="sty-g' + (g.kun ? " sty-kun" : "") + '" data-g="' + g.id + '"' + (ke.q || (ke.open && ke.open[g.id]) ? " open" : "") + "><summary>" + o(g.t) + ' <span class="sty-c">(' + g.items.length + ")</span></summary>" +
         (g.sub ? '<div class="sty-sub">' + o(g.sub) + "</div>" : "") +
