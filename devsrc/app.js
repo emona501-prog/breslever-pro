@@ -29895,6 +29895,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function hlTickHtml() {
     const L = [],
       seen = {};
+    HL.tk = [];
     for (let i = 0; i < 12 && L.length < 5; i++) {
       let p = null;
       try {
@@ -29907,8 +29908,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const t = String(p.t || "").replace(/\s+/g, " ").trim();
       if (!t || seen[t]) continue;
       seen[t] = 1;
-      const src = p.src || (PRL.srcOf ? PRL.srcOf(p) : "") || "";
-      L.push('<span class="hl-tk-i">' + o(t.length > 220 ? t.slice(0, 215).replace(/\s\S*$/, "") + "…" : t) + (src ? ' <small>(' + o(src) + ")</small>" : "") + "</span>");
+      HL.tk.push(p);
+      L.push('<span class="hl-tk-i" data-tk="' + (HL.tk.length - 1) + '">' + o(t.length > 220 ? t.slice(0, 215).replace(/\s\S*$/, "") + "…" : t) + " <small>(למקור – לחצו כאן)</small></span>");
     }
     const run = L.join('<i class="hl-tk-d"></i>'),
       len = run.replace(/<[^>]+>/g, "").length;
@@ -30033,6 +30034,14 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     w.style.bottom = (tb ? tb.offsetHeight : 64) + "px";
     a("[data-hg]", w).forEach((b) => (b.onclick = () => hlGo(b.dataset.hg, b)));
     l("#hlMenu", w).onclick = () => hlPick();
+    // לחיצה על דיבור בפס הרץ – פתיחה במקור (או כרטיס הדיבור כשאין מקור בספרייה)
+    const tk = l(".hl-tk", w);
+    tk &&
+      (tk.onclick = (e) => {
+        const i = e.target.closest && e.target.closest("[data-tk]"),
+          p = i && HL.tk[+i.dataset.tk];
+        p && (p.id && y[p.id] ? prlGo(p) : prlCard(p));
+      });
     l("#hlDed", w).onclick = () => hkForm();
     clearInterval(HL.dedT);
     HL.dedT = setInterval(() => {
