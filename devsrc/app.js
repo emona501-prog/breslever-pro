@@ -20995,6 +20995,7 @@ function doGet(e){
               ? M(y[t.ids[0]])
               : (t.ids ? t.ids.length : 0) + " קטעים";
   }
+  window.__prt = (t) => oo(t);
   function oo(t) {
     // 📦 הדפסה של ספר / חוברת שהטקסט שלהם עוד לא נטען – טוענים קודם (אחרת יוצאים דפים ריקים)
     try {
@@ -21502,6 +21503,33 @@ function doGet(e){
                   }
                   (c.forEach((i) => {
                     if ("LT" === i[0]) return void e.push({ cls: "lt", html: (t.tk ? "מִזְמוֹר " : "") + i[1], keep: !0, grp: t.title });
+                    if ("tabs" === i[0]) {
+                      // לשוניות (נוסחים) – בהדפסה: הלשונית שנבחרה, כפסקאות רגילות
+                      const T = (Array.isArray(i[1]) ? i[1] : []).filter((x) => !(x[2] && x[2].h));
+                      if (!T.length) return;
+                      let pr = "";
+                      try {
+                        pr = JSON.parse(localStorage.getItem("lmhrn_" + (i[2] || "hafNus")) || '""');
+                      } catch (t) {}
+                      const
+                        x = T.find((x) => x[0] === pr) || T[0];
+                      T.length > 1 && x[0] && e.push({ cls: "h", html: o(x[0]), keep: !0, grp: t.title });
+                      return void String(x[1] || "")
+                        .split(/(?=<p|<div|<h3|<h4)/)
+                        .forEach((h) => {
+                          let c = h;
+                          (Ya.gloss || (c = c.replace(/<small>[\s\S]*?<\/small>/g, "")), Ya.niqud || (c = m(c)));
+                          if (!g(c).trim()) return;
+                          const hd = /^<(h3|h4)|class="h"/.test(c);
+                          e.push({
+                            cls: hd ? "h" : /class="ins"/.test(c) ? "ins" : "",
+                            html: c.replace(/^<(p|div|h3|h4)[^>]*>|<\/(p|div|h3|h4)>$/g, ""),
+                            keep: hd,
+                            split: !hd,
+                            grp: t.title,
+                          });
+                        });
+                    }
                     if ("f" === i[0] && !Ya.gloss) return;
                     if ("go" === i[0] || "tch" === i[0] || "img" === i[0] || "am" === i[0]) return;
                     let c = i[1];
@@ -21740,6 +21768,15 @@ function doGet(e){
       const t = B.shift();
       if ("bkp" === t.cls && (2 === Ya.cols || Ya.bookPage)) {
         N(t);
+        continue;
+      }
+      // בשני טורים – כותרת של פרק נפרשת על כל רוחב העמוד (ולא נדחסת לטור אחד)
+      if ("ttl" === t.cls && 2 === Ya.cols && !t.cont) {
+        (b.some((t) => t.childElementCount) && !O() && L(), b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
+        ((x = t.grp), (p[p.length - 1].grp = p[p.length - 1].grp || x));
+        const e = A(t);
+        (null != t.bi && (e.dataset.bi = t.bi), e.classList.add("wide"), y.appendChild(e));
+        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < 5 * C && y.childElementCount > 1 && (e.remove(), L(), u.remove(), y.appendChild(e)), w());
         continue;
       }
       if (!t.cont && null != t.bi) {
@@ -30221,8 +30258,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function hlIntroTick() {
     if (s.get("hlIntro", 0) || Date.now() - HL_T0 < 9e3 || document.hidden) return;
     if ("home" !== Bt.v || Gt || document.getElementById("hlIntro") || document.getElementById("chanOv") || document.getElementById("guideOv") || document.getElementById("amdOv")) return;
-    const sp = document.getElementById("splash");
-    if (sp && sp.offsetParent) return;
+    const sp = document.getElementById("splash"),
+      pv = document.getElementById("printPreview");
+    if ((sp && sp.offsetParent) || (pv && !pv.classList.contains("hidden")) || document.body.classList.contains("clean")) return;
     const w = document.createElement("div");
     w.id = "hlIntro";
     w.innerHTML =
