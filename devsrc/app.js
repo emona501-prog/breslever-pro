@@ -29999,12 +29999,36 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     const w = document.getElementById("hl2");
     w && (w.remove(), clearInterval(HL.sayT), clearInterval(HL.dedT));
   }
+  // חזרה מיידית לתצוגה הרגילה (ברירת המחדל)
+  function hlReset() {
+    (s.set("homeLay", Object.assign(hlCfg(), { k: "cur" })), (HL.lib = 0), Wt(), hlHide(), hlSync(), st("חזרת לתצוגה הרגילה", 2e3));
+  }
+  // כרטיס בראש ההגדרות (מנהל בלבד בשלב הבדיקה)
+  function hlSetCard() {
+    const b = document.getElementById("setBody");
+    if (!b) return;
+    let c = document.getElementById("hlSetCard");
+    if (!hlAdmin()) return void (c && c.remove());
+    const k = hlCfg().k,
+      nm = (HL_LAY.find((x) => x[0] === k) || HL_LAY[0])[1];
+    if (c && c.dataset.k === k && b.firstChild === c) return;
+    c || ((c = document.createElement("div")), (c.id = "hlSetCard"), (c.className = "pcard"));
+    c.dataset.k = k;
+    c.innerHTML = '<div class="set-h" style="font:700 16px var(--text-font);margin-bottom:4px">תצוגת המסך הראשי <small style="font-weight:400;color:var(--muted)">· בבדיקה</small></div><div style="font-size:14px;color:var(--ink2);margin-bottom:8px">עכשיו: <b>' + o(nm) + '</b></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" id="hlSetPick">בחירת תצוגה</button>' + (k !== "cur" ? '<button class="btn sm" id="hlSetReset">חזרה לתצוגה הרגילה</button>' : "") + "</div>";
+    b.firstChild !== c && b.insertBefore(c, b.firstChild);
+    l("#hlSetPick", c).onclick = () => hlPick();
+    const r = l("#hlSetReset", c);
+    r && (r.onclick = () => (hlReset(), hlSetCard()));
+  }
   // מוצג רק במסך הראשי של הספרייה, רק במכשיר המנהל, ורק כשנבחרה תצוגה שאינה "הקיימת"
   function hlSync() {
     try {
       const want = hlAdmin() && "home" === Bt.v && null == ee && "cur" !== hlCfg().k && !HL.lib;
       document.body.classList.toggle("hl2-on", !!want);
       want ? document.getElementById("hl2") || hlShow() : hlHide();
+      // "כל הספרייה" מתוך התצוגה החדשה – רק רשימת הספרים
+      document.body.classList.toggle("hl-libonly", !!(hlAdmin() && HL.lib && "home" === Bt.v && null == ee && "cur" !== hlCfg().k));
+      "settings" === Bt.v && hlSetCard();
       // כפתור כניסה לבחירה (מנהל בלבד) בתצוגה הקיימת / בספרייה
       const hv = document.getElementById("homeView");
       let ent = document.getElementById("hlEntry");
@@ -30036,7 +30060,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function hlPick() {
     let sel = hlCfg().k;
     const w = Ut(
-      '<h3>בחר את המסך הראשי שלך</h3><div class="sh-sub">בבדיקה – כרגע מופיע רק אצלך. אפשר להחליף בכל רגע. פס ההקדשה נשאר קבוע למטה בכל התצוגות.</div><div class="hl-pick">' +
+      '<h3>בחר את המסך הראשי שלך</h3><div class="sh-sub">בבדיקה – כרגע מופיע רק אצלך. אפשר להחליף בכל רגע. פס ההקדשה נשאר קבוע למטה בכל התצוגות.</div>' +
+        ("cur" !== hlCfg().k ? '<button class="btn" id="hlBackDef" style="width:100%;margin:4px 0 10px">חזרה מיידית לתצוגה הרגילה</button>' : "") +
+        '<div class="hl-pick">' +
         HL_LAY.map((x) => '<button type="button" data-k="' + x[0] + '">' + hlThumb(x[0]) + "<b>" + x[1] + "</b><small>" + x[2] + "</small></button>").join("") +
         '</div><div class="hl-lockn">' + HL_SV(HL_IC.lock) + '<span>בכל תצוגה – גם במינימלית ובאישית – יופיע למטה פס "לעילוי נשמת" עם אפשרות להקדיש.</span></div><button class="btn pri" id="hlSave" style="width:100%;margin-top:10px"></button><button class="btn" id="hlEd" style="width:100%;margin-top:6px">לעצב תצוגה משלי</button>',
     );
@@ -30051,6 +30077,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     };
     l("#hlEd", w).onclick = () => (Wt(), setTimeout(hlEdit, 250));
     paint();
+    const bd = l("#hlBackDef", w);
+    bd && (bd.onclick = () => hlReset());
   }
   function hlEdit() {
     const C = hlCfg(),
