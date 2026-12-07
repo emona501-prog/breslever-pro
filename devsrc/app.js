@@ -30713,7 +30713,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       thmEl.innerHTML =
         '<button class="btn sm" id="thmBack">→ כל הספרים</button><div class="thm-card thm-hl"><b class="thm-t">' + o(B.title) + "</b>" + (B.ded ? '<div class="thm-ded">' + o(B.ded) + "</div>" : "") + thmBar(B) + "</div>" +
         (mine.length ? '<div class="thm-sub"><b>הפרקים שלקחת:</b> ' + mine.map((n) => '<button class="btn sm" data-thm-open="' + n + '">פרק ' + k(+n) + "</button>").join(" ") + "</div>" : "") +
-        '<button class="btn pri" id="thmNext" style="width:100%;margin:10px 0">📖 תנו לי פרק פנוי</button><div class="thm-sub">או בחרו פרק פנוי:</div><div class="thm-grid">' +
+        '<button class="btn pri" id="thmNext" style="width:100%;margin:10px 0 6px">📖 תנו לי פרק פנוי</button><button type="button" class="btn thm-sh" id="thmShB" style="width:100%;margin:0 0 10px">' + THM_SHI + ' שיתוף הספר ברשתות – להזמין עוד קוראים</button><div class="thm-sub">או בחרו פרק פנוי:</div><div class="thm-grid">' +
         Array.from({ length: 150 }, (_, i) => {
           const n = i + 1,
             x = THM.st(B, n);
@@ -30724,21 +30724,45 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         (l("#thmNext", thmEl).onclick = () => thmTake(B.id, THM.next(B))),
         a("[data-thm-n]", thmEl).forEach((e) => (e.onclick = () => ("mine" === THM.st(B, +e.dataset.thmN) ? thmRead(B.id, +e.dataset.thmN) : thmTake(B.id, +e.dataset.thmN)))),
         a("[data-thm-open]", thmEl).forEach((e) => (e.onclick = () => thmRead(B.id, +e.dataset.thmOpen))),
-        (l("#thmNew2", thmEl).onclick = () => thmTzedaka()));
+        (l("#thmNew2", thmEl).onclick = () => thmTzedaka()),
+        (l("#thmShB", thmEl).onclick = () => thmShare(B.id)));
       return;
     }
     const act = THM.active();
     thmEl.innerHTML =
       '<button class="btn pri thm-ded-btn" id="thmNew">💝 להקדיש ספר תהילים – לרפואה, לעילוי נשמת, להצלחה</button><div class="thm-sub">כל אחד לוקח פרק פנוי, קורא ומסמן – וביחד מסיימים ספר תהילים שלם. משותף לכל מי שקורא בברסלב PRO ובאפליקציית "אשריכם ישראל".</div><div class="thm-stat"><div><b>' + THM.total + "</b>ספרים שסיימנו</div><div><b>" + act.length + "</b>ספרים פתוחים</div><div><b>" + (s.get("thmMine", 0) || 0) + "</b>פרקים שקראתם</div></div>" +
       act
-        .map((b) => '<div class="thm-card" data-thm-b="' + o(b.id) + '"><b class="thm-t">' + o(b.title) + "</b>" + (b.ded ? '<div class="thm-ded">' + o(b.ded) + "</div>" : "") + thmBar(b) + '<button class="btn pri sm" data-thm-take="' + o(b.id) + '" style="width:100%;margin-top:8px">📖 תנו לי פרק פנוי</button></div>')
-        .join("");
+        .map((b) => '<div class="thm-card" data-thm-b="' + o(b.id) + '"><b class="thm-t">' + o(b.title) + "</b>" + (b.ded ? '<div class="thm-ded">' + o(b.ded) + "</div>" : "") + thmBar(b) + '<button class="btn pri sm" data-thm-take="' + o(b.id) + '" style="width:100%;margin-top:8px">📖 תנו לי פרק פנוי</button><button type="button" class="btn sm thm-sh" data-thm-sh="' + o(b.id) + '">' + THM_SHI + " שיתוף הספר – להזמין עוד קוראים</button></div>")
+        .join("") +
+      '<button type="button" class="btn thm-sh thm-sh-all" data-thm-sh="">' + THM_SHI + " שיתוף תהילים מחולק ברשתות</button>";
     (a("[data-thm-b]", thmEl).forEach((e) => (e.onclick = (t) => (t.target.closest("[data-thm-take]") || ((thmView = e.dataset.thmB), thmRender())))),
       a("[data-thm-take]", thmEl).forEach((e) => (e.onclick = () => {
         const b = THM.books.find((b) => b.id === e.dataset.thmTake);
         b && thmTake(b.id, THM.next(b));
       })),
-      (l("#thmNew", thmEl).onclick = () => thmTzedaka()));
+      (l("#thmNew", thmEl).onclick = () => thmTzedaka()),
+      a("[data-thm-sh]", thmEl).forEach((e) => (e.onclick = (t) => (t.stopPropagation(), thmShare(e.dataset.thmSh)))));
+  }
+  // 🔗 שיתוף תהילים מחולק ברשתות – עם קישור שפותח ישר את הספר
+  const THM_SHI = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  async function thmShare(bid) {
+    const b = bid ? THM.books.find((b) => b.id === bid) : THM.active()[0],
+      u = "https://emona501-prog.github.io/breslever-pro/?thm=" + encodeURIComponent((b && b.id) || "1"),
+      dn = b ? THM.doneCnt(b) : 0,
+      t =
+        "📖 *תהילים מחולק*" +
+        (b && b.ded ? "\n" + b.ded : b && b.title ? "\n" + b.title : "") +
+        "\n\nכל אחד לוקח פרק אחד, קורא ומסמן – וביחד מסיימים ספר תהילים שלם." +
+        (b ? "\nכבר נקראו " + dn + " מתוך 150 פרקים – " + (dn >= 140 ? "כמעט סיימנו!" : "בואו להשלים!") : "") +
+        "\n\n👈 לקחת פרק עכשיו:\n" + u;
+    if (await NAT.shareText(t, "תהילים מחולק")) return;
+    if (navigator.share)
+      try {
+        return void (await navigator.share({ text: t }));
+      } catch (e) {
+        if (e && "AbortError" === e.name) return;
+      }
+    window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
   }
   // כרטיס בולט בראש מסך הבית
   function thmHome() {
@@ -36392,7 +36416,10 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           LT = t.get("tab"),
           BK = t.get("bk"),
           SC = t.get("sec"),
-          HKQ = t.get("hk");
+          HKQ = t.get("hk"),
+          THQ = t.get("thm");
+        // 📖 קישור ששותף לתהילים מחולק
+        THQ && setTimeout(() => thmOpen("1" === THQ ? null : THQ), 1800);
         // 🕯️ קישור להקדשה
         HKQ && setTimeout(() => hkForm(), 1800);
         // 🔗 קישור ששותף ללשונית / לספר
