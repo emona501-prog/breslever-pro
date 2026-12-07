@@ -8770,16 +8770,28 @@ function MAIN(t) {
     }
     Ye(t.id);
   }
+  // כפתורים צפים: נצמדים לקצה המסך וחלקם "נבלע" בתוכו
+  const FL_TK = 18;
+  function flSnap(el) {
+    const r = el.getBoundingClientRect(),
+      x = r.left + r.width / 2 < innerWidth / 2 ? -FL_TK : innerWidth - r.width + FL_TK,
+      yy = Math.max(60, Math.min(innerHeight - r.height - 70, r.top));
+    return [x, yy];
+  }
   function Fi() {
     const t = document.getElementById("fab");
     if (!t) return;
     const e = s.get("fabPos", null);
     if (e && null != e.x) {
-      const i = Math.max(0, Math.min(e.x * innerWidth, innerWidth - 56)),
+      const i = Math.max(-FL_TK, Math.min(e.x * innerWidth, innerWidth - 56 + FL_TK)),
         c = Math.max(0, Math.min(e.y * innerHeight, innerHeight - 56));
       ((t.style.left = i + "px"), (t.style.top = c + "px"), (t.style.bottom = "auto"));
     }
     t.classList.remove("fdown", "fright");
+    try {
+      const r = t.getBoundingClientRect();
+      (t.classList.toggle("tkl", r.left < 0), t.classList.toggle("tkr", r.left + 52 > innerWidth));
+    } catch (e) {}
   }
   function Gi(t, e) {
     let i = null,
@@ -8817,11 +8829,16 @@ function MAIN(t) {
             c = Math.max(0, Math.min(innerWidth - i.width, r.clientX - s)),
             l = Math.max(0, Math.min(innerHeight - i.height, r.clientY - n));
           (e.place(c, l), r.preventDefault());
-        } else Math.hypot(r.clientX - a, r.clientY - o) > 12 && (clearTimeout(i), clearTimeout(c), (l = -1));
+        } else if (Math.hypot(r.clientX - a, r.clientY - o) > 12) {
+          (clearTimeout(i), clearTimeout(c));
+          // גרירה מיידית (בלי לחיצה ארוכה) – לכפתורים הצפים
+          if (e.quick && 0 === l) return void ((l = 2), t.classList.add("moving"));
+          l = -1;
+        }
       }),
       t.addEventListener("pointerup", () => {
         if ((clearTimeout(i), clearTimeout(c), 2 === l)) {
-          t.classList.remove("moving");
+          (t.classList.remove("moving"), e.snap && e.snap());
           const i = t.getBoundingClientRect();
           (e.save(i.left / innerWidth, i.top / innerHeight), (t._skip = !0));
         } else 1 === l ? ((t._skip = !0), e.menu()) : -1 === l && (t._skip = !0);
@@ -15584,6 +15601,15 @@ function MAIN(t) {
         b.setAttribute("aria-label", "חנוכיה");
         b.onclick = () => chanOpen();
         document.body.appendChild(b);
+        const pl = (x, y) => ((b.style.left = x + "px"), (b.style.top = y + "px"), (b.style.bottom = "auto"));
+        Gi(b, {
+          quick: 1,
+          place: pl,
+          snap: () => pl.apply(null, flSnap(b)),
+          save: (x, y) => s.set("chanFabPos", { x, y }),
+        });
+        const P = s.get("chanFabPos", null);
+        P && null != P.x && pl(Math.max(-FL_TK, Math.min(P.x * innerWidth, innerWidth - 58 + FL_TK)), Math.max(0, Math.min(P.y * innerHeight, innerHeight - 58)));
       }
       b.dataset.n !== String(c.n) && ((b.dataset.n = String(c.n)), (b.innerHTML = chanHtml(c.n)));
       // בחצי השעה של זמן ההדלקה – פעם אחת החנוכיה נפתחת בגדול
@@ -35327,6 +35353,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         (t.classList.add("awake"), clearTimeout(e), (e = setTimeout(() => t.classList.remove("awake"), 3e3)));
       };
       (Gi(l("#fabMain"), {
+        quick: 1,
+        snap: () => {
+          const P = flSnap(t);
+          ((t.style.left = P[0] + "px"), (t.style.top = P[1] + "px"), (t.style.bottom = "auto"));
+        },
         place: (e, i) => {
           ((t.style.left = e + "px"), (t.style.top = i + "px"), (t.style.bottom = "auto"));
         },
