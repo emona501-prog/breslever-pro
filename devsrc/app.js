@@ -7711,6 +7711,10 @@ function MAIN(t) {
       i.t +
       "</h2>" +
       bi +
+      // 🕎 סדר הדלקת הנרות – דף למינציה להורדה
+      ("V36" === e.g && /הדלקת/.test(m(i.t))
+        ? '<a class="pdf-dl" href="files/chanuka-hadlaka-A4.pdf" target="_blank" rel="noopener" download="סדר הדלקת נר חנוכה - דף למינציה.pdf"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg><span><b>סדר הדלקת נר חנוכה – דף להדפסה ולמינציה</b><small>קובץ PDF · 2 עמודים A4 · לחצו להורדה</small></span></a>'
+        : "") +
       ("tikkun" !== e.id ? me(+String(e.g || "").slice(1), "rd") : "") +
       pi(+String(e.g || "").slice(1)) +
       "</div>" +
