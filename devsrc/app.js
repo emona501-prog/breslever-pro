@@ -14378,11 +14378,13 @@ function MAIN(t) {
     ((t = document.createElement("button")), (t.id = "botFloat"), t.setAttribute("aria-label", "העוזר של ברסלב PRO"), (t.innerHTML = '<span class="bot-av"></span>'), document.body.appendChild(t));
     const e = s.get("botFabPos", null),
       i = (e, i) => {
-        const c = window.innerWidth - t.offsetWidth - 4,
+        const c = window.innerWidth - t.offsetWidth + 20,
           l = window.innerHeight - t.offsetHeight - 4;
-        ((t.style.left = Math.max(4, Math.min(c, e)) + "px"), (t.style.top = Math.max(4, Math.min(l, i)) + "px"));
+        ((t.style.left = Math.max(-20, Math.min(c, e)) + "px"), (t.style.top = Math.max(4, Math.min(l, i)) + "px"));
       };
-    e ? i(e.x * window.innerWidth, e.y * window.innerHeight) : i(14, window.innerHeight - 220);
+    // נצמד לקצה הקרוב ונבלע מעט בתוכו – כמו שאר הכפתורים הצפים
+    const sn = () => i(t.offsetLeft + t.offsetWidth / 2 < window.innerWidth / 2 ? -20 : window.innerWidth, t.offsetTop);
+    (e ? i(e.x * window.innerWidth, e.y * window.innerHeight) : i(-20, window.innerHeight - 220), sn());
     let c = null;
     const l = () => {
       (clearTimeout(c), t.classList.remove("idle"), (c = setTimeout(() => t.classList.add("idle"), 3500)));
@@ -14404,7 +14406,7 @@ function MAIN(t) {
       (t.onpointerup = () => {
         if (!a) return;
         const e = a.m;
-        ((a = null), t.classList.remove("drag"), l(), e && ((t._drg = Date.now()), s.set("botFabPos", { x: t.offsetLeft / window.innerWidth, y: t.offsetTop / window.innerHeight })));
+        ((a = null), t.classList.remove("drag"), l(), e && sn(), e && ((t._drg = Date.now()), s.set("botFabPos", { x: t.offsetLeft / window.innerWidth, y: t.offsetTop / window.innerHeight })));
       }),
       (t.onpointercancel = () => ((a = null), t.classList.remove("drag"))),
       (t.onclick = () => {
@@ -23855,7 +23857,7 @@ function doGet(e){
               (b.onclick = async () => {
                 b.disabled = !0;
                 try {
-                  const n = await GB.pub(l("#gmPubT", R).value.split(/\n+/));
+                  const n = await GB.pub(l("#gmPubT", R).value.split(/\n+/), 1);
                   (st(n ? "נוספו " + n + " מילים למאגר המשותף" : "אין מילים חדשות להוסיף", 3e3), n && s.set("gimMine", []));
                 } catch (t) {
                   st("הפרסום נכשל – בדקו את החיבור ואת המפתח", 3500);
@@ -24102,11 +24104,12 @@ function doGet(e){
       // לשון נקייה: מילים שאינן נכנסות למאגר ואינן מוצגות
       BADW = "זונה|זונות|שרמוטה|מניאק|חרא|תחת|זין|כוס|שד|שדיים|ישבן|קקי|פיפי|מטומטם|מטומטמת|אידיוט|דפוק|דפוקה|מפגר|מפגרת|טמבל|סתום|מכוער|מכוערת|מנוול|נבלה|כלב|כלבה|חזיר|חמור|שטן|מוות|רצח|הרג|גנב|שקרן|נאצי|היטלר|ישו|סקס|מין|ערום|עירום|סמים|שיכור".split("|"),
       BADS = "זיינ|זיון|מזדי|שרמוט|כוסאמ|כוס אמ|בן זונ|בת זונ|פורנו|לעזאזל|ימח שמ|חארות|מניאכ".split("|"),
-      clean = (w) => {
+      clean = (w, lax) => {
         const t = nrm(w),
           k = key(t);
         if (t.length < 2 || t.length > 28 || t.split(" ").length > 4) return "";
         if (/(.)\1\1/.test(t)) return "";
+        if (lax) return t;
         if (t.split(" ").some((x) => BADW.includes(x) || BADW.includes(x.replace(/^[והבלמכש]/, "")))) return "";
         if (BADS.some((b) => k.includes(key(b)))) return "";
         return t;
@@ -24116,9 +24119,10 @@ function doGet(e){
       all = () => {
         const seen = new Set(),
           out = [];
-        [[BASE, ""], [live(), ""], [mine(), "שלך"]].forEach(([L, tag]) =>
+        [[BASE, ""], [live(), ""], [mine(), "שלך"]].forEach(([L, tag], j) =>
           L.forEach((w) => {
-            const c = clean(w),
+            // מה שכבר פורסם במאגר המשותף עבר סינון (או אישור של העורך) – מוצג כמו שהוא
+            const c = clean(w, 1 === j),
               k = key(c);
             c && !seen.has(k) && (seen.add(k), out.push({ w: c, tag }));
           }),
@@ -24127,7 +24131,15 @@ function doGet(e){
       };
     function add(w) {
       const c = clean(w);
-      if (!c) return !1;
+      if (!c) {
+        // מילה שנתפסה בסינון הלשון – לא נכנסת למאגר, ונשלחת לעורך לאישור בלבד
+        const x = clean(w, 1);
+        if (x) {
+          const q = s.get("gimAsk", []) || [];
+          q.includes(x) || (q.push(x), s.set("gimAsk", q.slice(-30)));
+        }
+        return !1;
+      }
       const k = key(c);
       if (all().some((x) => key(x.w) === k)) return !1;
       const m = mine();
@@ -24142,16 +24154,35 @@ function doGet(e){
       if (!o.length || Tf.on || Date.now() - s.get("gimOutT", 0) < 864e5) return;
       try {
         (ideaSend("📚 מילים חדשות למאגר הגימטריות:\n" + o.join("\n")), s.set("gimOut", []), s.set("gimOutT", Date.now()));
+        const q = s.get("gimAsk", []) || [];
+        q.length && (ideaSend("⚠️ מילים שנעצרו בסינון הלשון – ייכנסו למאגר רק באישור שלך:\n" + q.join("\n")), s.set("gimAsk", []));
       } catch (t) {}
     }
-    async function pub(words) {
+    // במכשיר של העורך: מילים נקיות שהגיעו מהמשתמשים נכנסות למאגר המשותף לבד, בלי אישור
+    async function auto() {
+      try {
+        const u = inboxUrl(),
+          k = s.get("inboxKey", "");
+        if (!u || !k || !s.get("ghTok", "") || !navigator.onLine || Date.now() - s.get("gimAutoT", 0) < 216e5) return;
+        s.set("gimAutoT", Date.now());
+        const j = await (await fetch(u + "?key=" + encodeURIComponent(k) + "&_=" + Date.now())).json(),
+          R = (j.rows || []).filter((r) => "טופל" !== r.st && /^📚 מילים חדשות למאגר/.test(String(r.t || "")));
+        if (!R.length) return;
+        const W = [];
+        R.forEach((r) => String(r.t).split("\n").slice(1).forEach((w) => W.push(w)));
+        await pub(W);
+        // מסמנים "טופל" מהשורה הגבוהה לנמוכה
+        for (const r of R.sort((a, b) => b.r - a.r)) await fetch(u + "?key=" + encodeURIComponent(k) + "&a=done&r=" + r.r + "&_=" + Date.now()).catch(() => {});
+      } catch (t) {}
+    }
+    async function pub(words, lax) {
       const e = await Gd("contents/" + Rd),
         i = JSON.parse(Qd(e.content)),
         cur = Array.isArray(i.gimBank) ? i.gimBank : [],
         ks = new Set(BASE.concat(cur).map(key));
       let n = 0;
       words.forEach((w) => {
-        const c = clean(w);
+        const c = clean(w, lax);
         c && !ks.has(key(c)) && (ks.add(key(c)), cur.push(c), n++);
       });
       if (!n) return 0;
@@ -24159,9 +24190,9 @@ function doGet(e){
       const c = s.get("live", {}) || {};
       return ((c.gimBank = cur), s.set("live", c), n);
     }
-    return { all, add, flush, pub, clean, mine, live };
+    return { all, add, flush, pub, clean, mine, live, auto };
   })();
-  setTimeout(() => GB.flush(), 2e4);
+  (setTimeout(() => GB.flush(), 2e4), setTimeout(() => GB.auto(), 4e4));
   // פתיחת "למנצח" בצורת המנורה (מהעוזר)
   function mnrOpen() {
     Ye("v36g0.0.1");
