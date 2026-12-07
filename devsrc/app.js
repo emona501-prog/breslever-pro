@@ -26983,6 +26983,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-07k", '<img class="ch-ic" src="ic/candle.webp" alt="">', "מה מוסיפים היום – בתפילה ובברכת המזון", "מתפללים מהסידור או מברכים ברכת המזון, ומגיעים בדפדוף למקום של תוספת שצריך לומר היום – וקופץ למטה חלון קטן עם הנוסח עצמו: בחנוכה ובפורים «על הניסים» (עם «בימי מתתיהו» או «בימי מרדכי»), בראש חודש ובחול המועד «יעלה ויבוא», בתענית «עננו», בתשעה באב «נחם», במוצאי שבת «אתה חוננתנו», ובעשרת ימי תשובה «המלך הקדוש» ושאר התוספות. בחודש הראשון אחרי החלפת העונה – גם תזכורת ל«משיב הרוח» ול«ברך עלינו». בתוך הסידור הקטע של היום מסומן בזהב, והנוסח שלא אומרים היום מעומעם. בברכת המזון – הקטע נפתח לבד."],
       ["2026-12-07j", '<img class="ch-ic" src="ic/bell.webp" alt="">', "תזכורת יומית ללימוד הלכות החג", "בסדר לימוד הלכות החג (30 יום לפני כל מועד) אפשר עכשיו לבחור שעה – וכל יום תגיע תזכורת עם הלימוד של אותו יום. לחיצה על התזכורת פותחת ישר את ההלכות. אפשר לשנות את השעה או לבטל בכל רגע מתוך כרטיס הלימוד במסך הבית. בשבת וביום טוב התזכורת לא מגיעה."],
       ["2026-12-07i", '<img class="ch-ic" src="ic/books.webp" alt="">', "ילקוט שמעוני לפי פרשות וספרים", "ילקוט שמעוני על התורה מחולק עכשיו לפי 54 פרשות השבוע – בראשית, נח, לך לך וכו', וילקוט שמעוני על נביאים וכתובים מחולק לפי הספרים – יהושע, שופטים, שמואל ועד דברי הימים. כך קל למצוא את הילקוט על הפרשה או על הספר שלומדים."],
       ["2026-12-07h", '<img class="ch-ic" src="ic/dove.webp" alt="">', "תזכורת לפני תפילת העמידה", "מי שמתפלל מהסידור שבאפליקציה לפי הסדר, ומגיע לתפילת העמידה – תופיע לו על כל המסך תזכורת עדינה: אם אין סידור ומוכרחים להתפלל מהמסך, לא להסיח את הדעת מהתפילה, שלא יצא שכרו בהפסדו. \"אשריך צדיק, ה׳ אוהב אותך – תתקבל תפילתך ברצון, אמן\"."],
@@ -29527,10 +29528,253 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   (function () {
     let t = 0;
     window.addEventListener("scroll", () => {
-      t || (t = setTimeout(() => ((t = 0), amdTick()), 700));
+      t || (t = setTimeout(() => ((t = 0), amdTick(), insTick()), 700));
     }, { passive: !0 });
     window.__amdTest = () => amdShow();
   })();
+  // ===== ✨ תוספות לפי הזמן בתפילה ובברכת המזון: מגיעים בדפדוף למקום – וקופץ מה מוסיפים היום (על הניסים, יעלה ויבוא, עננו, נחם, אתה חוננתנו, עשרת ימי תשובה, ברך עלינו / משיב הרוח) =====
+  const INS_MON = ["Tishri", "Heshvan", "Kislev", "Tevet", "Shevat", "Adar I", "Adar", "Adar II", "Nisan", "Iyar", "Sivan", "Tamuz", "Av", "Elul"];
+  const insPl = (t) => String(t || "").replace(/[֑-ׇ]/g, "").replace(/[״]/g, '"').replace(/\s+/g, " ").trim();
+  let INSF = null;
+  function insFlags() {
+    if (INSF && Date.now() - INSF.t < 6e4) return INSF;
+    const F = { t: Date.now() };
+    try {
+      let night = !1;
+      try {
+        night = Date.now() > gs(ms(0).v.set);
+      } catch (t) {
+        night = new Date().getHours() >= 18;
+      }
+      const pd = night ? 1 : 0,
+        h = xs(pd);
+      if (!h) return (INSF = F);
+      const ord = INS_MON.indexOf(h.mon) * 100 + h.day;
+      let chan = !1;
+      for (let e = 0; e < 8; e++) {
+        const x = xs(pd - e);
+        x && "Kislev" === x.mon && 25 === x.day && (chan = !0);
+      }
+      let jer = !1;
+      try {
+        jer = /ירושלים/.test(JSON.stringify(s.get("zmCity", null) || ""));
+      } catch (t) {}
+      const fs = Ms(pd);
+      Object.assign(F, {
+        chan,
+        purim: ks(h) && h.day === (jer ? 15 : 14),
+        rc: 30 === h.day || (1 === h.day && "Tishri" !== h.mon),
+        chm: !!Ls(h),
+        fast: fs && !fs.yk ? fs.n : "",
+        av: !!(fs && "תשעה באב" === fs.n),
+        ayt: "Tishri" === h.mon && h.day >= 3 && h.day <= 9,
+        motz: night && (6 === Cs(0) || !!ws(xs(0))),
+        winter: ord >= 22 && ord < 815,
+        rain: ord >= 107 && ord < 815,
+        // בחודש הראשון אחרי המעבר – כדי שלא יטעו
+        winterNew: (ord >= 22 && ord <= 121) || (ord >= 815 && ord <= 914),
+        rainNew: (ord >= 107 && ord <= 207) || (ord >= 815 && ord <= 915),
+        night,
+      });
+    } catch (t) {}
+    return (INSF = F);
+  }
+  // כל כלל: מתי (when), איזה קטע מפעיל את ההודעה (at), ומה מסמנים בזהב / מעמעמים בטקסט
+  const INS_R = [
+    {
+      k: "nisim",
+      when: (F) => F.chan || F.purim,
+      at: (p) => /^\(?ב(חנוכה|חנכה)( ופורים)?[^)]{0,30}על הנ[י]?סים|^על הנ[י]?סים ועל הפ/.test(p) && !/שכח/.test(p),
+      on: (p, F) => /^על הנ[י]?סים ועל הפ/.test(p) || (F.chan ? /^\(ב(חנוכה|חנכה) אומרים/.test(p) : /^\(בפורים אומרים/.test(p)),
+      off: (p, F) => (F.chan ? /^\(בפורים אומרים/.test(p) : /^\(ב(חנוכה|חנכה) אומרים/.test(p)),
+      t: (F) => (F.chan ? "היום חנוכה" : "היום פורים") + " – אומרים כאן «על הניסים»",
+      sub: (F) => (F.chan ? "ואחריו «בימי מתתיהו»." : "ואחריו «בימי מרדכי ואסתר»."),
+      take: (p, F) => /^על הנ[י]?סים ועל הפ/.test(p) || (F.chan ? /^\(ב(חנוכה|חנכה) אומרים/.test(p) : /^\(בפורים אומרים/.test(p)),
+    },
+    {
+      k: "yaale",
+      when: (F) => F.rc || F.chm,
+      at: (p) => (/^\(?(בראש חודש|בר"ח)[^)]{0,40}(מוסיפים|אומרים)/.test(p) || /^(\([^)]{0,60}\))?\s*אלהינו ואלהי אבותינו,? ו?יעלה ויב/.test(p)) && !/שכח|בברכת/.test(p),
+      on: (p) => /^(\([^)]{0,60}\))?\s*אלהינו ואלהי אבותינו,? ו?יעלה ויב/.test(p),
+      t: (F) => (F.rc ? "היום ראש חודש" : "היום חול המועד") + " – אומרים כאן «יעלה ויבוא»",
+      sub: (F) => (F.rc ? "ובמקום המועד אומרים: «ראש חדש הזה»." : "ובמקום המועד אומרים: «חג " + (F.chm && /פסח/.test(Ls(xs(F.night ? 1 : 0))) ? "המצות" : "הסכות") + ' הזה».'),
+      take: (p) => /^(\([^)]{0,60}\))?\s*אלהינו ואלהי אבותינו,? ו?יעלה ויב/.test(p),
+    },
+    {
+      k: "aneinu",
+      when: (F) => !!F.fast && !F.night,
+      at: (p) => /אומר כאן היחיד עננו/.test(p),
+      on: (p) => /^עננו אבינו עננו/.test(p),
+      t: (F) => "היום " + F.fast + " – היחיד אומר כאן «עננו»",
+      sub: () => "בברכת «שמע קולנו», לפני «כי אתה שומע».",
+      take: (p) => /^עננו אבינו עננו/.test(p),
+    },
+    {
+      k: "aneinuAv",
+      when: (F) => F.av && F.night,
+      at: (p) => /בתשעה באב אומרים כאן עננו/.test(p),
+      on: (p) => /^עננו אבינו עננו/.test(p),
+      t: () => "ליל תשעה באב – אומרים כאן «עננו»",
+      sub: () => "",
+      take: (p) => /^עננו אבינו עננו/.test(p),
+    },
+    {
+      k: "nachem",
+      when: (F) => F.av,
+      at: (p) => /בתשעה באב מוסיפים|בערבית של תשעה באב נחם/.test(p),
+      on: (p) => /^(\([^)]*\)\s*)?נחם יהוה אלהינו/.test(p),
+      t: () => "היום תשעה באב – מוסיפים כאן «נחם»",
+      sub: () => "וחותמים «מנחם ציון בבנין ירושלים».",
+      take: (p) => /^(\([^)]*\)\s*)?נחם יהוה אלהינו/.test(p),
+    },
+    {
+      k: "chonen",
+      when: (F) => F.motz,
+      at: (p) => /במוצאי שבת ויום טוב מוסיפים אתה חוננתנו|^\(במוצאי שבת מוסיפים:?\)\s*ותודיענו/.test(p),
+      on: (p) => /^אתה חוננתנו|ותודיענו משפטי צדקך/.test(p),
+      t: () => "מוצאי שבת – מוסיפים כאן «אתה חוננתנו»",
+      sub: () => "",
+      take: (p) => /^אתה חוננתנו/.test(p),
+    },
+    {
+      k: "ayt",
+      when: (F) => F.ayt,
+      at: (p) => /\(בעשרת ימי תשובה:?\)\s*זכרנו לחיים/.test(p),
+      on: () => !1,
+      t: () => "עשרת ימי תשובה – שימו לב לתוספות",
+      sub: () => "«זכרנו לחיים», «מי כמוך», «המלך הקדוש», «המלך המשפט», «וכתוב לחיים», «ובספר חיים», «עושה השלום».",
+      take: () => !1,
+    },
+    {
+      k: "aytK",
+      when: (F) => F.ayt,
+      at: (p) => /\(בעשרת ימי תשובה:?\)\s*המלך הקדוש/.test(p),
+      on: () => !1,
+      t: () => "עשרת ימי תשובה – חותמים «המלך הקדוש»",
+      sub: () => "ולא «האל הקדוש».",
+      take: () => !1,
+    },
+    {
+      k: "aytM",
+      when: (F) => F.ayt,
+      at: (p) => /\(בעשרת ימי תשובה אומרים:?\)\s*המלך המשפט/.test(p),
+      on: () => !1,
+      t: () => "עשרת ימי תשובה – חותמים «המלך המשפט»",
+      sub: () => "",
+      take: () => !1,
+    },
+    {
+      k: "mashiv",
+      when: (F) => F.winterNew,
+      at: (p) => /^\(בקיץ:?\)\s*מוריד הטל/.test(p),
+      on: () => !1,
+      t: (F) => (F.winter ? "עכשיו חורף – אומרים «משיב הרוח ומוריד הגשם»" : "עכשיו קיץ – אומרים «מוריד הטל»"),
+      sub: () => "",
+      take: () => !1,
+    },
+    {
+      k: "barech",
+      when: (F) => F.rainNew,
+      at: (p) => /^\(בקיץ:?\)\s*ברכנו/.test(p),
+      on: (p, F) => (F.rain ? /^\(בחורף:?\)\s*ברך עלינו/ : /^\(בקיץ:?\)\s*ברכנו/).test(p),
+      off: (p, F) => (F.rain ? /^\(בקיץ:?\)\s*ברכנו/ : /^\(בחורף:?\)\s*ברך עלינו/).test(p),
+      t: (F) => (F.rain ? "עכשיו חורף – אומרים «ברך עלינו… ותן טל ומטר לברכה»" : "עכשיו קיץ – אומרים «ברכנו… ותן ברכה»"),
+      sub: () => "",
+      take: () => !1,
+    },
+  ];
+  // ברך עלינו / ברכנו – סימון קבוע (לא רק בחודש הראשון)
+  const INS_KEEP = { barech: (F) => !0 };
+  const INS = { shown: {} };
+  const insPs = (el) => Array.from(el.querySelectorAll(".txt p, .txt .h, .txt h3, .txt h4"));
+  const insTxt = (el) => el.dataset.inp || (el.dataset.inp = insPl(insPs(el).map((x) => x.textContent).join(" ") || el.textContent.replace(/[⋮]/g, "")));
+  function insMark() {
+    if ("reader" !== Bt.v || "לסידור" !== qtWhere()) return;
+    const F = insFlags();
+    a("#reader .item[data-id]").forEach((el) => {
+      const p = insTxt(el);
+      let on = !1,
+        off = !1;
+      INS_R.forEach((R) => {
+        if (!(R.when(F) || (INS_KEEP[R.k] && INS_KEEP[R.k](F)))) return;
+        R.on(p, F) && (on = !0);
+        R.off && R.off(p, F) && (off = !0);
+      });
+      (el.classList.toggle("ins-on", on), el.classList.toggle("ins-off", off && !on));
+    });
+  }
+  function insCard(R, F, html) {
+    const old = document.getElementById("insCard");
+    old && old.remove();
+    const w = document.createElement("div");
+    ((w.id = "insCard"),
+      (w.innerHTML =
+        '<div class="ins-h"><span>' + o(R.t(F)) + '</span><button type="button" class="ins-x" aria-label="סגירה">✕</button></div>' +
+        (R.sub(F) ? '<div class="ins-s">' + o(R.sub(F)) + "</div>" : "") +
+        (html ? '<div class="ins-b">' + html + "</div>" : "") +
+        '<button type="button" class="btn pri ins-ok">אמן, הבנתי</button>'),
+      document.body.appendChild(w));
+    const close = () => (w.classList.add("bye"), setTimeout(() => w.remove(), 250));
+    ((l(".ins-x", w).onclick = close), (l(".ins-ok", w).onclick = close));
+  }
+  function insTick() {
+    if (l("#amdOv") || document.hidden) return;
+    try {
+      const sp = document.getElementById("splash"),
+        c = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      if (sp && c && sp.contains(c)) return;
+    } catch (t) {}
+    const F = insFlags(),
+      day = mdIso(F.night ? 1 : 0),
+      band = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.top < innerHeight * 0.7 && r.bottom > innerHeight * 0.2;
+      };
+    if ("birkat" === Bt.v) {
+      a("#birkatView .bk-toggle").forEach((tg) => {
+        const p = insPl(tg.textContent),
+          R = /על הנ[י]?סים/.test(p) && (F.chan || F.purim) ? INS_R[0] : /יעלה ויבוא/.test(p) && (F.rc || F.chm) ? INS_R[1] : null;
+        if (!R) return;
+        tg.classList.add("ins-on");
+        if (!band(tg)) return;
+        tg.classList.contains("open") || tg.click();
+        const key = "bk." + R.k + "." + day;
+        INS.shown[key] || ((INS.shown[key] = 1), insCard(R, F, ""));
+      });
+      return;
+    }
+    if ("reader" !== Bt.v || "לסידור" !== qtWhere()) return;
+    insMark();
+    const els = a("#reader .item[data-id]");
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (!band(el)) continue;
+      const p = insTxt(el);
+      for (const R of INS_R) {
+        if (!R.when(F) || !R.at(p)) continue;
+        const ch = el.dataset.id.split(".").slice(0, -1).join("."),
+          key = R.k + "." + ch + "." + day;
+        if (INS.shown[key]) continue;
+        INS.shown[key] = 1;
+        // הנוסח עצמו – מתוך הסידור (הקטעים שאחרי המקום)
+        let html = "";
+        for (let j = i; j < Math.min(els.length, i + 7); j++) {
+          const q = insTxt(els[j]);
+          if (j > i && R.at(q) && !R.take(q, F)) break;
+          R.take(q, F) && (html += insPs(els[j]).map((x) => "<p>" + x.innerHTML + "</p>").join(""));
+        }
+        return void insCard(R, F, html);
+      }
+    }
+  }
+  try {
+    new MutationObserver(() => setTimeout(() => (insMark(), insTick()), 120)).observe(document.getElementById("reader"), { childList: !0 });
+    new MutationObserver(() => setTimeout(insTick, 400)).observe(document.getElementById("birkatView"), { childList: !0, subtree: !0 });
+  } catch (t) {}
+  window.__insTest = (k) => {
+    const R = INS_R.find((x) => x.k === k) || INS_R[0];
+    insCard(R, Object.assign({}, insFlags(), { chan: !0, rc: !0, fast: "צום", winter: !0, rain: !0 }), "");
+  };
   // יציאה מהאפליקציה באמצע תפילה: הצליל כבר חזר (בצד של אנדרואיד). כשחוזרים לתפילה – מחזירים את השקט לבד
   window.__qtPaused = () => {
     QT.on && ((QT.on = !1), (QT.back = QT.mode || "vibrate"));
