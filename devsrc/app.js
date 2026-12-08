@@ -15652,7 +15652,7 @@ function MAIN(t) {
   const EM_IC = {
     "🔖": "bookmark", "🚪": "door", "📊": "chart", "🧘": "glasses", "⏬": "autoscroll", "❔": "question", "❓": "question", "🎭": "megillah", "📝": "notes", "📒": "notes", "📚": "books", "📁": "books", "🗂️": "books", "🎯": "target", "✔": "ladder", "📊": "hourglass",
     "🔊": "speaker", "🔍": "search", "🔎": "search", "🔔": "bell", "🗓️": "calendar", "📅": "calendar", "🎵": "note", "🎶": "note", "⏱️": "hourglass", "⏳": "hourglass",
-    "✨": "gear", "⚙️": "gear", "💡": "bulb", "📲": "phone", "📱": "phone", "💾": "key", "🖼️": "frame", "🔐": "key", "📤": "bubble", "📣": "speaker", "⚖️": "scales",
+    "✨": "gear", "⚙️": "gear", "💡": "bulb", "📲": "phone", "📱": "phone", "💾": "key", "🖼️": "frame", "🔐": "key", "📤": "share", "🔗": "share", "📣": "speaker", "⚖️": "scales",
     "🤖": "bubble", "💬": "bubble", "ℹ️": "scroll", "✏️": "quill", "✍️": "quill", "📜": "scroll", "📖": "book", "🕯️": "candle", "🧭": "compass", "🖨": "printer", "🖨️": "printer",
     "💝": "gift", "🎁": "gift", "⏰": "alarm", "🕘": "alarm", "🕰️": "clock", "🚗": "car", "🚙": "car", "🌙": "moon", "🙏": "kiddush", "🅰": "book", "🏠": "house", "🌅": "sunrise", "🌾": "wheat",
   };
@@ -15670,7 +15670,7 @@ function MAIN(t) {
   const EMI = {
     "🔖": "bookmark", "🚪": "door", "❔": "question", "❓": "question", "📝": "notes", "📒": "notes", "📚": "books", "🎯": "target",
     "🔊": "speaker", "🔍": "search", "🔎": "search", "🔔": "bell", "🗓": "calendar", "📅": "calendar", "📆": "calendar", "🎵": "note", "🎶": "note", "⏱": "hourglass", "⏳": "hourglass", "⌛": "hourglass",
-    "⚙": "gear", "💡": "bulb", "📱": "phone", "🖼": "frame", "🔐": "key", "🔑": "key", "📣": "speaker", "📢": "speaker", "⚖": "scales", "💬": "bubble", "✏": "quill", "✍": "quill", "🖋": "quill",
+    "⚙": "gear", "💡": "bulb", "📱": "phone", "🖼": "frame", "🔐": "key", "🔑": "key", "📤": "share", "🔗": "share", "📣": "speaker", "📢": "speaker", "⚖": "scales", "💬": "bubble", "✏": "quill", "✍": "quill", "🖋": "quill",
     "📜": "scroll", "📖": "book", "📕": "book", "📗": "book", "📘": "book", "🕯": "candle", "🧭": "compass", "🖨": "printer", "💝": "gift", "🎁": "gift", "⏰": "alarm", "🕰": "clock",
     "🌙": "moon", "🏠": "house", "🏡": "house", "🌅": "sunrise", "🌾": "wheat", "👑": "crown", "🎲": "dice", "📌": "pin", "📍": "pin", "🍞": "challah", "🍷": "kiddush", "🪔": "candle", "📯": "shofar", "🌈": "rainbow", "💍": "ring", "🕊": "dove", "🎼": "note", "🔒": "key", "⚡": "thunder", "🙏": "kiddush",
     "🛠": "gear", "🔧": "gear", "📲": "phone", "🚗": "car", "🚙": "car", "🏎": "car", "📄": "notes", "📃": "notes", "📋": "notes", "🕎": "@chan_ic.webp", "💎": "@gem.webp", "🔕": "bell", "🤫": "bell",
