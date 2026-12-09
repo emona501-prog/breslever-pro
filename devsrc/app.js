@@ -15331,6 +15331,7 @@ function MAIN(t) {
     ["dr", "💎 הדיבור היומי", "דיבורים שנשלחים בשעות קבועות"],
     ["zm", "🕰️ זמני היום", "סוף זמן ק״ש, שקיעה, ספירת העומר, ברכת הלבנה ועוד"],
     ["tch", "🌙 תיקון חצות", "תזכורת בלילה לתיקון חצות"],
+    ["mo", "📅 ראש חודש, חנוכה ופורים", "בבוקר: לא לשכוח «יעלה ויבוא» / «על הניסים» – חודש טוב ומבורך"],
     ["trv", "🚗 תפילת הדרך", "תזכורת כשיוצאים לנסיעה"],
     ["sug", "💡 הצעות לתזכורות וללימוד", "הצעה לקבוע תזכורת יומית לספר שלומדים, היעדים של היום, שניים מקרא"],
     ["pop", "💬 הודעות קופצות בתוך האפליקציה", "הצעות של העוזר, הצעת תיקון חצות, \"מה חדש\""],
@@ -15342,7 +15343,7 @@ function MAIN(t) {
     return !!c.all && !1 !== c[k];
   };
   function ntfCat(id) {
-    return id >= 3100 && id < 3400 ? "rem" : id >= 3e3 && id < 3100 ? "dr" : 101 === id || 102 === id || (id >= 3400 && id < 3500) ? "lim" : id >= 110 && id < 150 ? "tch" : "zm";
+    return id >= 290 && id < 300 ? "mo" : id >= 3100 && id < 3400 ? "rem" : id >= 3e3 && id < 3100 ? "dr" : 101 === id || 102 === id || (id >= 3400 && id < 3500) ? "lim" : id >= 110 && id < 150 ? "tch" : "zm";
   }
   // תפילת הדרך – שירות של המערכת: כשמכבים אותה כאן נעצר, וכשמדליקים חוזר (רק אם היה פעיל)
   async function ntfTrv() {
@@ -36807,6 +36808,32 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             });
           }
         } catch (t) {}
+        // 📅 ראש חודש / חנוכה / פורים – בבוקר: לא לשכוח יעלה ויבוא / על הניסים
+        try {
+          let jer = !1;
+          try {
+            jer = /ירושלים/.test(JSON.stringify(s.get("zmCity", null) || ""));
+          } catch (t) {}
+          let k = 0;
+          for (let d = 0; d < 45 && k < 10; d++) {
+            const h = xs(d);
+            if (!h) continue;
+            const rc = 30 === h.day || (1 === h.day && "Tishri" !== h.mon);
+            let ch = !1;
+            for (let e = 0; e < 8; e++) {
+              const x = xs(d - e);
+              x && "Kislev" === x.mon && 25 === x.day && (ch = !0);
+            }
+            const pu = !!ks(h) && h.day === (jer ? 15 : 14);
+            if (!rc && !ch && !pu) continue;
+            const at = new Date();
+            (at.setDate(at.getDate() + d), at.setHours(7, 20, 0, 0));
+            if (at <= new Date(Date.now() + 3e4)) continue;
+            const T = rc && ch ? "ראש חודש וחנוכה – חודש טוב ומבורך!" : rc ? "ראש חודש – חודש טוב ומבורך!" : ch ? "חנוכה שמח!" : "פורים שמח!",
+              B = rc && ch ? "לא לשכוח בתפילה ובברכת המזון: «יעלה ויבוא» ו«על הניסים»" : rc ? "לא לשכוח בתפילה ובברכת המזון: «יעלה ויבוא»" : ch ? "לא לשכוח בתפילה ובברכת המזון: «על הניסים» – «בימי מתתיהו»" : "לא לשכוח בתפילה ובברכת המזון: «על הניסים» – «בימי מרדכי ואסתר»";
+            i.push({ id: 290 + k++, title: T, body: B, schedule: { at, allowWhileIdle: !0 }, extra: { open: "v49g2.0.0" } });
+          }
+        } catch (t) {}
         // 🔔 מתג ההתראות: מסננים לפי מה שהמשתמש בחר
         for (let k = i.length - 1; k >= 0; k--) ntfOk(ntfCat(i[k].id)) || i.splice(k, 1);
         if (
@@ -36874,6 +36901,16 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     window.__natRem = (t) => {
       e[t] && (clearTimeout(i), (i = setTimeout(c, 800)));
     };
+    // 📅 פעם ביום – מרעננים את כל ההתראות (כך שתזכורות ראש חודש / חנוכה / פורים תמיד מתוזמנות קדימה)
+    setTimeout(() => {
+      try {
+        const D = new Date().toDateString();
+        s.get("ntfDay", "") !== D &&
+          t.checkPermissions().then((p) => {
+            "granted" === p.display && (s.set("ntfDay", D), c());
+          }).catch(() => {});
+      } catch (t) {}
+    }, 2e4);
     try {
       t.createChannel({ id: "bp_rem_snd", name: "תזכורות ברסלב PRO", description: "תזכורות לימוד, זמני היום והודעות", importance: 5, visibility: 1, vibration: !0, lights: !0 });
     } catch (t) {}
