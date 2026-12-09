@@ -18122,7 +18122,7 @@ function doGet(e){
     tikkun: { ic: "📜", n: "תיקון הכללי", d: "עשרת המזמורים" },
     smt: { ic: "📖", n: "שניים מקרא ואחד תרגום", d: "עלייה בכל יום – בקצב שלכם, או בקצב העדכני לפי פרשת השבוע" },
     teh: { ic: "📖", n: "פרקי תהלים", d: "ממשיכים מהמקום שעצרתם", q: [1, 3, 5, 10, 20] },
-    zohar: { ic: "✨", n: "זוהר הקדוש", d: "קטעים לפי הסדר מתחילת הזוהר", q: [1, 2, 3, 5, 10] },
+    zohar: { ic: "✨", n: "זוהר הקדוש", d: "לפי הסדר מתחילת הזוהר – בקטעים או בדפים", q: [1, 2, 3, 5, 10] },
     hal: { ic: "⚖️", n: "שולחן ערוך", d: "סעיפים לפי הסדר", q: [1, 2, 3, 5, 10] },
     book: { ic: "📚", n: "לימוד בספר", d: "פרקים לפי הסדר מספר שתבחרו", q: [1, 2, 3, 5] },
     free: { ic: "✍️", n: "יעד אישי", d: "כל דבר שתרצו – לסימון בלבד" },
@@ -18171,6 +18171,20 @@ function doGet(e){
     if ("teh" === t.k) {
       const t = $t.findIndex((t) => t && "teh" === t.cat);
       return n.filter((e) => e.g === "V" + t && e.c.length > 5).flatMap((t) => t.c.map((e, i) => ({ si: n.indexOf(t), ci: i, l: m(g(e.t)) })));
+    }
+    if ("zohar" === t.k && "d" === t.zu) {
+      // 📜 זוהר לפי דפים: כל פרק בכרכי הזוהר הוא דף (בזוהר חדש ובפתיחת ההקדמה – לפי פרקים)
+      const V = [120, 121, 122, 123, 124, 125, 126].filter((t) => $t[t] && $t[t].zh);
+      return n
+        .filter((e) => V.includes(+String(e.g || "").slice(1)))
+        .flatMap((e) =>
+          e.c.map((c, i) => {
+            const v = +String(e.g).slice(1),
+              ct = m(g(c.t)),
+              dl = ct.replace(/^.*\s·\s/, "");
+            return { si: n.indexOf(e), ci: i, dl, pl: goalLbl([m(VOLS[v] || "").replace("זוהר · ", ""), m(g(L(e)))]), l: goalLbl([m(VOLS[v] || "").replace("זוהר · ", ""), m(g(L(e))), ct]) };
+          }),
+        );
     }
     if ("zohar" === t.k) {
       const t = [120, 121, 122, 123, 124, 125, 126].filter((t) => $t[t] && $t[t].zh);
@@ -18231,7 +18245,7 @@ function doGet(e){
         const a = S[t.pos % S.length];
         return { lbl: 'שמו"ת · ' + a.l, go: () => It("reader", { si: a.si, aly: a.aly }) };
       }
-      const e = t.k + ":" + (t.b || ""),
+      const e = t.k + ":" + (t.b || "") + (t.zu || ""),
         i = goalSeqC[e] || (goalSeqC[e] = goalSeq(t));
       if (!i.length) return { lbl: GOAL_T[t.k].n, go: null };
       const c = (t.pos || 0) % i.length,
@@ -18241,6 +18255,10 @@ function doGet(e){
         r =
           "teh" === t.k
             ? "תהלים " + (l.length > 1 ? a.l.replace(/^(מזמור|פרק)\s*/, "") + "–" + o.l.replace(/^(מזמור|פרק)\s*/, "") : a.l.replace(/^(מזמור|פרק)\s*/, "פרק "))
+            : "zohar" === t.k && a.dl
+              ? l.length > 1 && o.pl === a.pl
+                ? a.pl + " · " + a.dl + " – " + o.dl.replace(/^דף\s*/, "")
+                : a.l + (l.length > 1 ? " (+" + (l.length - 1) + ")" : "")
             : "zohar" === t.k && a.nn
               ? a.l + " · " + (l.length > 1 && o.l === a.l ? "קטעים " + a.nn + "–" + o.nn : "קטע " + a.nn + (l.length > 1 ? " (+" + (l.length - 1) + ")" : ""))
               : l.length > 1
@@ -18458,8 +18476,22 @@ function doGet(e){
   function goalPickQ(t) {
     const e = GOAL_T[t.k],
       i = Ut(
-        "<h3>" + e.ic + " " + e.n + '</h3><div class="field"><label>' + ("teh" === t.k ? "כמה פרקים בכל יום?" : "zohar" === t.k ? "כמה קטעים בכל יום?" : "hal" === t.k ? "כמה סעיפים בכל יום?" : "כמה פרקים בכל יום?") + '</label><div class="seg" id="gq">' + e.q.map((e) => '<button data-v="' + e + '"' + (e === t.q ? ' class="on"' : "") + ">" + e + "</button>").join("") + '</div></div><button class="btn pri" id="gqOk" style="width:100%">שמירה</button>',
+        "<h3>" + e.ic + " " + e.n + '</h3><div class="field"><label>' + ("teh" === t.k ? "כמה פרקים בכל יום?" : "zohar" === t.k ? ("d" === t.zu ? "כמה דפים בכל יום?" : "כמה קטעים בכל יום?") : "hal" === t.k ? "כמה סעיפים בכל יום?" : "כמה פרקים בכל יום?") + '</label><div class="seg" id="gq">' + ("zohar" === t.k && "d" === t.zu ? [1, 2, 3] : e.q).map((e) => '<button data-v="' + e + '"' + (e === t.q ? ' class="on"' : "") + ">" + e + "</button>").join("") + '</div></div><button class="btn pri" id="gqOk" style="width:100%">שמירה</button>',
       );
+    // 📜 זוהר: בחירה – לפי קטעים או לפי דפים
+    if ("zohar" === t.k) {
+      const F = l("#gq", i).closest(".field"),
+        U = document.createElement("div");
+      ((U.className = "field"),
+        (U.innerHTML = '<label>איך לחלק?</label><div class="seg" id="gzu"><button data-u=""' + ("d" !== t.zu ? ' class="on"' : "") + '>לפי קטעים</button><button data-u="d"' + ("d" === t.zu ? ' class="on"' : "") + '>לפי דפים</button></div><div class="sh-sub" style="margin-top:6px;font-size:13px">בזוהר חדש אין מספרי דפים – שם החלוקה לפי פרקים</div>'),
+        F.parentNode.insertBefore(U, F),
+        a("#gzu button", U).forEach(
+          (b) =>
+            (b.onclick = () => {
+              (b.dataset.u ? (t.zu = "d") : delete t.zu, (t.q = 1), Wt(), setTimeout(() => goalPickQ(t), 220));
+            }),
+        ));
+    }
     (a("#gq button", i).forEach(
       (e) =>
         (e.onclick = () => {
