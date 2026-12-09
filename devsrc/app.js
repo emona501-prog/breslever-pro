@@ -23577,10 +23577,11 @@ function doGet(e){
     if (!b) return;
     e.preventDefault();
     const f = b.closest(".chz-ft"),
-      P = f && f.previousElementSibling,
-      src = f && f.querySelector(".chz-src");
-    if (!P) return;
-    const t = (P.innerText || "").replace(/\s+/g, " ").trim(),
+      src = f && f.querySelector(".chz-src"),
+      PP = [];
+    for (let x = f && f.previousElementSibling; x && "P" === x.tagName; x = x.previousElementSibling) PP.unshift(x);
+    if (!PP.length) return;
+    const t = PP.map((P) => (P.innerText || P.textContent || "").replace(/\s+/g, " ").trim()).join("\n"),
       lab = src ? src.textContent.replace(/^📖\s*/, "").trim() : "";
     kf(b.dataset.stid, t + (lab ? "\n(" + lab + ")" : ""));
   });
