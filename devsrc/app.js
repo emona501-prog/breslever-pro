@@ -6873,6 +6873,66 @@ function MAIN(t) {
       .then(draw)
       .catch(() => ((P.dataset.st = ""), (P.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון את המדרשים. בדקו את החיבור ונסו שוב.</div>')));
   }
+  // 📖 חומש → אותו פסוק בכרך "מקראות גדולות" (למפרשים ולמדרשים מתחת לפסוק)
+  let TNMG = null;
+  function tnMgK(id, vn) {
+    try {
+      if (!TNMG) {
+        TNMG = {};
+        $t.forEach((b, i) => {
+          b && "tanach" === b.cat && "string" == typeof b.mg && (TNMG[(b.base || b.title).split(" · ")[0].trim()] = i);
+        });
+      }
+      const g = id.indexOf("g"),
+        v = +id.slice(1, g),
+        b = $t[v];
+      if (!b || !b.tnx) return null;
+      const M = TNMG[(b.base || b.title).split(" · ")[0].trim()];
+      if (null == M || M === v) return null;
+      const [si, ci, ii] = id.slice(g + 1).split(".").map(Number),
+        sec = n.find((q) => q && q.id === "v" + M + "g" + si),
+        ch = sec && sec.c && sec.c[ci];
+      let k = ii;
+      if (ch && ch.i && vn) {
+        const j = ch.i.findIndex((x) => x && x.n === vn);
+        j >= 0 && (k = j);
+      }
+      return "v" + M + "g" + si + "." + ci + "." + k;
+    } catch (t) {
+      return null;
+    }
+  }
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const B = ev.target.closest && ev.target.closest(".mdx-btn");
+      if (!B) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const box = B.nextElementSibling;
+      if (!box) return;
+      const op = !box.classList.contains("open");
+      box.classList.toggle("open", op);
+      B.classList.toggle("on", op);
+      if (!op || box.dataset.st) return;
+      const K = B.dataset.mdk,
+        g = K.indexOf("g"),
+        v = +K.slice(1, g),
+        key = K.slice(g + 1);
+      box.dataset.st = "load";
+      box.innerHTML = '<div class="mg-ld">טוען מדרשים…</div>';
+      mdxLoad(v)
+        .then((X) => {
+          const md = (X || {})[key] || [];
+          if (!md.length) return void ((box.dataset.st = "none"), (box.innerHTML = '<div class="mg-ld">אין מדרשים על הפסוק הזה</div>'));
+          box.innerHTML = '<div class="mg-p mdx-p open" data-mgn="מדרשים" data-mdl="' + md.join("|") + '"></div>';
+          box.dataset.st = "ok";
+          mdxFill(box.firstChild);
+        })
+        .catch(() => ((box.dataset.st = ""), (box.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון את המדרשים</div>')));
+    },
+    !0,
+  );
   // מיפוי פסוק בספר "תהלים" (לאמירה) → אותו פסוק ב"תהלים עם מפרשים"
   let THMG = null;
   function thMgKey(e, n) {
@@ -6904,7 +6964,7 @@ function MAIN(t) {
     Promise.all([mgLoad(c), mdxLoad(c)])
       .then(([c, X]) => {
         const l = c.c[e.slice(e.indexOf("g") + 1)] || [],
-          md = (X || {})[e.slice(e.indexOf("g") + 1)] || [];
+          md = t.dataset.nomd ? [] : (X || {})[e.slice(e.indexOf("g") + 1)] || [];
         if (!l.length && !md.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
         const a = mgOpenNames(),
           mdOn = a.includes("מדרשים"),
@@ -7258,6 +7318,16 @@ function MAIN(t) {
                       ("clean" === i.m
                         ? i.rs && (c += '<div class="rs-box open cl"><span class="rs-lab">רש"י</span> ' + t.rs + "</div>")
                         : (c += '<button class="rs-btn" type="button">רש"י <i>▾</i></button><div class="rs-box">' + t.rs + "</div>")),
+                    "clean" !== i.m &&
+                      (function (K) {
+                        K &&
+                          (c +=
+                            '<div class="tn-more"><button class="mg-btn mg-b" type="button" data-mgk="' +
+                            K +
+                            '">מפרשים <i>▾</i></button><div class="mg-box" data-nomd="1"></div></div><div class="tn-more"><button class="mdx-btn mg-b" type="button" data-mdk="' +
+                            K +
+                            '">מדרשים <i>▾</i></button><div class="mdx-box"></div></div>');
+                      })(tnMgK(t.id, t.n)),
                     c
                   );
                 })(t, l, s)
@@ -15593,14 +15663,47 @@ function MAIN(t) {
       CH_ORD[c0.n] +
       ' שֶׁל חֲנֻכָּה</div><div class="chan-sub">' +
       (c0.big ? "זמן הדלקת נר חנוכה" : "חנוכה שמח!") +
-      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanKunB">קונטרס חנוכה – תפילות ודיבורים</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
+      '</div></div><div class="chan-bot"><button type="button" class="chan-b1" id="chanGo">📖 סדר ההדלקה והברכות</button><button type="button" class="chan-b2" id="chanKunB">קונטרס חנוכה – תפילות ודיבורים</button><button type="button" class="chan-b2" id="chanMaaseB">מעשה מאורח – שסיפר רבנו בחנוכה</button><button type="button" class="chan-b2" id="chanX">סגירה</button><div class="chan-lnk"><button type="button" id="chanHideD">הסתר להיום</button> · <button type="button" id="chanOff">אל תציג בחנוכה</button></div></div>';
     document.body.appendChild(o);
     o.querySelector("#chanX").onclick = chanClose;
     o.querySelector("#chanGo").onclick = () => (chanClose(), goZman("chanuka"));
     o.querySelector("#chanKunB").onclick = () => (chanClose(), chanKun());
+    o.querySelector("#chanMaaseB").onclick = () => (chanClose(), chanMaase());
     o.querySelector("#chanHideD").onclick = () => (s.set("chanHide", chanKey()), chanClose(), chanTick(), st("🕎 החנוכיה הוסתרה להיום", 2500));
     o.querySelector("#chanOff").onclick = () => (s.set("moedFx", !1), chanClose(), chanTick(), st("אפשר להחזיר בהגדרות ← קישוטי חג ומועד", 3500));
   }
+  // 📖 "מעשה מאורח" – הפרק האחרון בקונטרס חנוכה
+  function chanMaase() {
+    try {
+      const si = n.findIndex((t) => "V36" === t.g);
+      if (si < 0) return !1;
+      const ci = n[si].c.findIndex((c) => /אורח/.test(m(c.t)));
+      return chanKun(ci < 0 ? n[si].c.length - 1 : ci);
+    } catch (t) {
+      return !1;
+    }
+  }
+  window.__chanMaase = chanMaase;
+  // בכל חנוכה – פעם אחת: הצעה לקרוא את המעשה מאורח
+  function chanMaaseAsk() {
+    try {
+      if (document.getElementById("maaseOv") || !chanNow()) return;
+      const d = new Date(),
+        y = 0 === d.getMonth() ? d.getFullYear() - 1 : d.getFullYear();
+      if (s.get("maaseAsk", 0) === y) return;
+      if (document.getElementById("splash") || (window.__fastT && Date.now() < window.__fastT) || document.getElementById("chanOv") || document.getElementById("guideOv") || document.getElementById("updModeOv") || ("undefined" != typeof Bt && Bt && "reader" === Bt.v)) return void setTimeout(chanMaaseAsk, 9e3);
+      s.set("maaseAsk", y);
+      const o = document.createElement("div");
+      o.id = "maaseOv";
+      o.innerHTML =
+        '<div class="um-box"><div class="um-ic"><img src="chanukia.webp" alt="" style="width:130px;height:auto;mix-blend-mode:lighten"></div><h2>מַעֲשֶׂה מֵאוֹרֵחַ</h2><p>רוצה לקרוא את המעשה מאורח שאנשי שלומנו היו נוהגים לקרוא בחנוכה? רבנו ז"ל סיפר אותו בליל א\' דחנוכה תקס"ט, אחר הדלקת הנרות.</p><button type="button" class="um-ok" id="maaseGo">כן, לקריאה</button><small style="margin-top:14px"><button type="button" id="maaseNo" style="background:none;border:0;color:inherit;font:inherit;text-decoration:underline">לא עכשיו</button></small><small>המעשה נמצא תמיד בקונטרס חנוכה ← "מעשה מאורח"</small></div>';
+      document.body.appendChild(o);
+      o.querySelector("#maaseGo").onclick = () => (o.remove(), chanMaase());
+      o.querySelector("#maaseNo").onclick = () => o.remove();
+    } catch (t) {}
+  }
+  window.__chanMaaseAsk = chanMaaseAsk;
+  setTimeout(chanMaaseAsk, 15e3);
   function chanTick() {
     try {
       let b = document.getElementById("chanFab");
@@ -15624,6 +15727,7 @@ function MAIN(t) {
         P && null != P.x && pl(Math.max(-FL_TK, Math.min(P.x * innerWidth, innerWidth - 58 + FL_TK)), Math.max(0, Math.min(P.y * innerHeight, innerHeight - 58)));
       }
       b.dataset.n !== String(c.n) && ((b.dataset.n = String(c.n)), (b.innerHTML = chanHtml(c.n)));
+      setTimeout(chanMaaseAsk, 12e3);
       // בחצי השעה של זמן ההדלקה – פעם אחת החנוכיה נפתחת בגדול
       const k = chanKey() + ":" + c.n;
       c.big && s.get("chanBig", "") !== k && !(window.__fastT && Date.now() < window.__fastT) && !document.getElementById("chanOv") && !document.getElementById("guideOv") && (s.set("chanBig", k), chanOpen(c));
