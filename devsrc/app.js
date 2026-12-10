@@ -13708,8 +13708,6 @@ function MAIN(t) {
             ? ((a("#tikkunBody .item").find((t) => t.getBoundingClientRect().bottom > 80) || {}).dataset || {}).id
             : null,
       it = id && y[id];
-    if (it && Tf.on) return void Tf.edit(id);
-    if (it && PRF.me()) return void PRF.edit(id);
     const hd = [...document.querySelectorAll(".topbar h1")].find((t) => t.offsetParent),
       loc = it ? M(it) : (hd ? hd.textContent.trim() : "") || { home: "מסך הבית", settings: "הגדרות", random: "פתיחה אקראית" }[vw] || vw || "",
       lnk = it ? dt("i=" + encodeURIComponent(id)) : "",
@@ -13754,7 +13752,7 @@ function MAIN(t) {
       if (!k) return;
       s.set("prfKey", k);
       const m = PRF.me();
-      st(m ? "✏️ שלום " + m.n + "! מצב מגיה פעיל: בכל קטע ⋮ ← \"הצעת תיקון\"" : "✏️ הקוד נשמר – אם הוא תקף, מצב המגיה ייפתח אחרי שהאפליקציה תתעדכן", 5e3);
+      st(m ? "✏️ שלום " + m.n + "! מצב מגיה פעיל: לוחצים לחיצה ארוכה על מילה ← \"תקן\"" : "✏️ הקוד נשמר – אם הוא תקף, מצב המגיה ייפתח אחרי שהאפליקציה תתעדכן", 5e3);
     },
     // ההבדל בין הנוסחים: מקטע קצר עם מעט הקשר, כך שיופיע פעם אחת בלבד בטקסט
     diff(a, b) {
@@ -13860,7 +13858,7 @@ function MAIN(t) {
           try {
             await mut((e) => ((e.proof = (e.proof || []).concat([{ n, h }])), e));
             const u = dt("prf=" + k),
-              msg = "שלום " + n + " 🙏\nקיבלת גישת מגיה באפליקציית ברסלב PRO – אפשר להציע תיקוני טעויות בטקסט.\n\n1. פתחו את הקישור:\n" + u + "\n(באפליקציה המותקנת: הגדרות ← \"כניסת מגיה\" ← הקוד: " + k + ")\n2. בכל קטע: ⋮ ← \"הצעת תיקון\" ← מתקנים ושולחים.\n\nתודה רבה על העזרה!";
+              msg = "שלום " + n + " 🙏\nקיבלת גישת מגיה באפליקציית ברסלב PRO – אפשר להציע תיקוני טעויות בטקסט.\n\n1. פתחו את הקישור:\n" + u + "\n(באפליקציה המותקנת: הגדרות ← \"כניסת מגיה\" ← הקוד: " + k + ")\n2. רואים טעות? לוחצים לחיצה ארוכה על המילה ← \"תקן\" ← מתקנים ושולחים. (אפשר גם: ⋮ ליד הקטע ← \"הצעת תיקון\")\n\nתודה רבה על העזרה!";
             l("#prfOut", t).innerHTML = '<div class="pv-note" style="margin-top:8px">✅ נוסף. הקוד: <b style="direction:ltr;display:inline-block">' + o(k) + '</b><br>שלחו לו את ההודעה:</div><div class="row2"><button class="btn pri sm" id="prfWa">💬 שליחה בוואטסאפ</button><button class="btn sm" id="prfCp">📋 העתקה</button></div>';
             l("#prfWa", t).onclick = () => At(msg, BOOK.title);
             l("#prfCp", t).onclick = () => nt(msg);
@@ -13880,6 +13878,97 @@ function MAIN(t) {
             }
           }),
       );
+    },
+  };
+  // ✏️ תיקון מהיר: מגיה או עורך מסמנים מילה (לחיצה ארוכה) – קופץ כפתור "תקן", מתקנים במקום
+  const QF = {
+    btn: null,
+    hide() {
+      QF.btn && (QF.btn.style.display = "none");
+    },
+    sel() {
+      const g = getSelection();
+      if (!g || !g.rangeCount || g.isCollapsed) return null;
+      const r = g.getRangeAt(0),
+        tx = g.toString();
+      if (!tx.trim() || tx.length > 60 || /\n/.test(tx.trim())) return null;
+      const n = r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer,
+        it = n && n.closest && n.closest(".item[data-id]");
+      if (!it || !y[it.dataset.id]) return null;
+      const P = n.closest("p,.txt,div") || it,
+        pre = document.createRange();
+      pre.selectNodeContents(P);
+      pre.setEnd(r.startContainer, r.startOffset);
+      return { id: it.dataset.id, tx, before: pre.toString().slice(-30), rect: r.getBoundingClientRect() };
+    },
+    show() {
+      if (!(Tf.on || PRF.me())) return QF.hide();
+      const q = QF.sel();
+      if (!q) return QF.hide();
+      if (!QF.btn) {
+        QF.btn = document.createElement("button");
+        QF.btn.className = "qf-btn";
+        QF.btn.innerHTML = '<img src="ic/quill.webp" alt=""> תקן';
+        QF.btn.addEventListener("pointerdown", (e) => e.preventDefault());
+        QF.btn.onclick = () => {
+          const q = QF.cur;
+          (QF.hide(), q && QF.open(q));
+        };
+        document.body.appendChild(QF.btn);
+      }
+      QF.cur = q;
+      const b = QF.btn,
+        r = q.rect;
+      b.style.display = "flex";
+      b.style.top = Math.max(8, r.top - 52) + "px";
+      b.style.left = Math.min(innerWidth - 110, Math.max(8, r.left + r.width / 2 - 50)) + "px";
+    },
+    // מאתרים את המילה בנוסח הגולמי של הקטע (עם הקשר לפניה), כך שהתיקון יחול בדיוק במקום
+    locate(raw, q) {
+      for (let k = Math.min(30, q.before.length); k >= 0; k -= 5) {
+        const c = q.before.slice(q.before.length - k) + q.tx,
+          i = raw.indexOf(c);
+        if (i >= 0 && raw.indexOf(c, i + 1) < 0) return { f: c, pre: c.slice(0, c.length - q.tx.length) };
+      }
+      return null;
+    },
+    open(q) {
+      const e = y[q.id];
+      if (!e) return;
+      const raw = Tf.toText(e.it.b),
+        L = QF.locate(raw, q);
+      if (!L) return void (Tf.on ? Tf.edit(q.id) : PRF.edit(q.id));
+      const r = Ut(
+        '<h3>✏️ תיקון מהיר</h3><div class="sh-sub">' + o(M(e)) + '</div><div class="qf-ctx">…' + o(q.before.slice(-25)) + "<mark>" + o(q.tx) + '</mark></div><input id="qfIn" value="' + o(q.tx) + '" style="width:100%;font-size:22px;padding:10px;margin:8px 0;border:1.5px solid var(--gold);border-radius:12px"><div class="row2"><button class="btn pri" id="qfGo">' + (Tf.on ? "✅ תקן ופרסם לכולם" : "📨 שליחה לאישור") + '</button><button class="btn" id="qfX">ביטול</button></div><div class="sh-sub" style="margin-top:6px"><a href="#" id="qfFull">עריכת כל הקטע</a></div>',
+      );
+      setTimeout(() => {
+        const i = l("#qfIn", r);
+        i && (i.focus(), i.select());
+      }, 250);
+      l("#qfX", r).onclick = () => Wt();
+      l("#qfFull", r).onclick = (ev) => (ev.preventDefault(), Wt(), setTimeout(() => (Tf.on ? Tf.edit(q.id) : PRF.edit(q.id)), 250));
+      l("#qfGo", r).onclick = async () => {
+        const v = l("#qfIn", r).value;
+        if (v === q.tx) return void st("לא שונה כלום");
+        const t = L.pre + v;
+        if (Tf.on) {
+          const nb = Tf.fromText(raw.replace(L.f, t), e.it.b);
+          if (!nb.length) return;
+          ((d[q.id] = nb), s.set("edits", d), (e.it.b = nb), ($i = null), (gc = null), Wt(), Qi(q.id));
+          if (s.get("ghTok", ""))
+            try {
+              (st("⏳ מפרסם…", 2e3), await livePubAll(), st("✅ תוקן ופורסם לכולם", 3e3));
+            } catch (x) {
+              st("נשמר אצלך ✓ – הפרסום נכשל: " + (x.message || x), 5e3);
+            }
+          else st("נשמר אצלך ✓", 2500);
+        } else {
+          const m = PRF.me();
+          if (!m) return;
+          ideaSend(PRF.TAG + JSON.stringify({ id: q.id, w: M(e), n: m.n, h: m.h, f: L.f, t }));
+          (Wt(), st("📨 נשלח לאישור העורך – תודה! 🙏", 3e3));
+        }
+      };
     },
   };
   try {
@@ -33990,13 +34079,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       (c.style.cssText =
         "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + var(--safe-b));z-index:150;display:none;gap:6px;background:var(--navy);padding:6px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)"),
       (c.innerHTML =
-        '<button class="btn sm gold" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
+        '<button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
       document.body.appendChild(c));
     const l = () => {
         const t = window.getSelection();
         if (!t || t.isCollapsed) return null;
         const e = t.toString().trim();
-        if (e.length < 4) return null;
+        if (e.length < (Tf.on || PRF.me() ? 1 : 4)) return null;
         const i = t.anchorNode && (1 === t.anchorNode.nodeType ? t.anchorNode : t.anchorNode.parentElement),
           c = i && i.closest(".item[data-id], .rcard[data-id]");
         return c ? { txt: e, id: c.dataset.id } : null;
@@ -34013,6 +34102,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         const o = l();
         o && !Gt
           ? ((c.style.display = "flex"),
+            (l0 => l0 && (l0.style.display = Tf.on || PRF.me() ? "" : "none"))(c.querySelector('[data-s="fix"]')),
+            !(Tf.on || PRF.me()) &&
             O.selAuto &&
               !t &&
               o.txt !== i &&
@@ -34045,7 +34136,14 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         const e = t.target.closest("[data-s]"),
           o = l();
         if (e && o)
-          if ("img" === e.dataset.s) a(o);
+          if ("fix" === e.dataset.s) {
+            const q = QF.sel();
+            c.style.display = "none";
+            try {
+              window.getSelection().removeAllRanges();
+            } catch (t) {}
+            ((i = ""), q ? QF.open(q) : Tf.on ? Tf.edit(o.id) : PRF.edit(o.id));
+          } else if ("img" === e.dataset.s) a(o);
           else if ("prl" === e.dataset.s) {
             c.style.display = "none";
             try {
