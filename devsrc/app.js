@@ -22214,15 +22214,23 @@ function doGet(e){
                       const l = Ya.niqud ? i[2] : m(i[2]);
                       return (
                         e.push({ cls: "fold-t", html: l, keep: !0, grp: t.title }),
-                        void c.split(/(?=<p|<div)/).forEach((i) => {
-                          g(i).trim() &&
+                        void (() => {
+                          // כותרת־משנה שהיא בעצם המקור (למשל "ליקוטי תפילות חלק א, תפילה יד") – כבר מופיעה בקטן בסוף; לא מדפיסים אותה בגדול
+                          const k2 = (x) => g(x).replace(/[\u0591-\u05C7'"׳״]/g, "").replace(/[יו]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).join(" "),
+                            srcK = (c.match(/<div class="srcl">[\s\S]*?<\/div>/g) || []).map(k2);
+                          c.split(/(?=<p|<div)/).forEach((i) => {
+                            if (!g(i).trim()) return;
+                            const sub = /fold-sub/.test(i);
+                            if (sub && srcK.length && srcK.includes(k2(i))) return;
                             e.push({
-                              cls: /class="ins"/.test(i) ? "ins" : /class="srcl"/.test(i) ? "srcl" : /fold-sub/.test(i) ? "h" : "",
+                              cls: /class="ins"/.test(i) ? "ins" : /class="srcl"/.test(i) ? "srcl" : sub ? "h" : "",
                               html: i.replace(/^<p[^>]*>|<\/p>$|^<div[^>]*>|<\/div>$/g, ""),
-                              split: !0,
+                              split: !sub,
+                              keep: sub,
                               grp: t.title,
                             });
-                        })
+                          });
+                        })()
                       );
                     }
                     const l = "p" === i[0] ? "" : i[0];
@@ -22359,7 +22367,7 @@ function doGet(e){
             if (e > 0 && t.firstElementChild && t.firstElementChild.classList.contains("srcl")) return !0;
             if (e >= b.length - 1 || !t.lastElementChild) return !1;
             const z = t.lastElementChild.getBoundingClientRect().bottom;
-            return [...t.children].some((h) => /^(h|H)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 2.2 * C);
+            return [...t.children].some((h) => /^(h|H|fold-t)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 2.2 * C);
           });
         for (let t = o + 1; t <= i; t += C / 2) if (l(t) && !bad()) return !0;
         return (l(o + 1), !0);
@@ -22482,7 +22490,7 @@ function doGet(e){
           nw = no(so(t.html));
         cap = ln > 2 ? Math.max(0, nw - Math.ceil((2 * nw) / ln)) : 0;
       } else if (S()) {
-        (t.keep && T() < C * ("bkp" === t.cls ? 7 : "h" === t.cls || "H" === t.cls || "ttl" === t.cls ? 4.2 : 2.2) && v.childElementCount > 1 && (e.remove(), M(), v.appendChild(e)),
+        (t.keep && T() < C * ("bkp" === t.cls ? 7 : "h" === t.cls || "H" === t.cls || "ttl" === t.cls || "fold-t" === t.cls ? 4.2 : 2.2) && v.childElementCount > 1 && (e.remove(), M(), v.appendChild(e)),
           p[p.length - 1].grp || (p[p.length - 1].grp = x));
         continue;
       }
@@ -22500,7 +22508,7 @@ function doGet(e){
         let hdOk = !0;
         {
           const pv = a.previousElementSibling;
-          if (pv && /^(h|H)$/.test(pv.className) && c > 0) {
+          if (pv && /^(h|H|fold-t)$/.test(pv.className) && c > 0) {
             a.innerHTML = ro(e, c)[0];
             a.getBoundingClientRect().height < 2.2 * C && (hdOk = !1);
           }
@@ -22525,12 +22533,10 @@ function doGet(e){
           continue;
         }
       }
-      const i = v.lastElementChild;
-      (i &&
-      (i.classList.contains("bkp") || i.classList.contains("lt") || i.classList.contains("ttl") || i.classList.contains("h") || i.classList.contains("H")) &&
-      v.childElementCount > 1
-        ? (i.remove(), M(), v.appendChild(i))
-        : M(),
+      const isHd = (x) => x && ["bkp", "lt", "ttl", "h", "H", "fold-t"].some((k) => x.classList.contains(k)),
+        hs = [];
+      for (let x = v.lastElementChild; isHd(x) && v.childElementCount > hs.length + 1; x = x.previousElementSibling) hs.unshift(x);
+      (hs.length ? (hs.forEach((x) => x.remove()), M(), hs.forEach((x) => v.appendChild(x))) : M(),
         B.unshift(Object.assign({}, t, { newGroup: !1, tail2: !1 })));
     }
     // ⚖️ סוף הטקסט: מאזנים את הטורים בעמוד האחרון (שני טורים באורך שווה, בלי טור ארוך וטור קצר)
