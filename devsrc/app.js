@@ -22354,6 +22354,14 @@ function doGet(e){
           const t = (a + o) / 2;
           l(t) ? (o = t) : (a = t);
         }
+        const bad = () =>
+          b.some((t, e) => {
+            if (e > 0 && t.firstElementChild && t.firstElementChild.classList.contains("srcl")) return !0;
+            if (e >= b.length - 1 || !t.lastElementChild) return !1;
+            const z = t.lastElementChild.getBoundingClientRect().bottom;
+            return [...t.children].some((h) => /^(h|H)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 2.2 * C);
+          });
+        for (let t = o + 1; t <= i; t += C / 2) if (l(t) && !bad()) return !0;
         return (l(o + 1), !0);
       };
     let D = 0,
@@ -22467,8 +22475,14 @@ function doGet(e){
       }
       t.newGroup && ((x = t.grp), v.childElementCount && T() < 6 * C && M(), (p[p.length - 1].grp = p[p.length - 1].grp || x));
       const e = A(t);
-      if ((null != t.bi && (e.dataset.bi = t.bi), v.appendChild(e), S())) {
-        (t.keep && T() < C * ("bkp" === t.cls ? 7 : 2.2) && v.childElementCount > 1 && (e.remove(), M(), v.appendChild(e)),
+      let cap = 1 / 0;
+      if ((null != t.bi && (e.dataset.bi = t.bi), v.appendChild(e), S() && t.tail2)) {
+        const hh = e.getBoundingClientRect().height,
+          ln = Math.max(1, Math.round(hh / C)),
+          nw = no(so(t.html));
+        cap = ln > 2 ? Math.max(0, nw - Math.ceil((2 * nw) / ln)) : 0;
+      } else if (S()) {
+        (t.keep && T() < C * ("bkp" === t.cls ? 7 : "h" === t.cls || "H" === t.cls || "ttl" === t.cls ? 4.2 : 2.2) && v.childElementCount > 1 && (e.remove(), M(), v.appendChild(e)),
           p[p.length - 1].grp || (p[p.length - 1].grp = x));
         continue;
       }
@@ -22476,16 +22490,25 @@ function doGet(e){
         const e = so(t.html),
           i = no(e);
         let c = 0,
-          l = i;
+          l = Math.min(i, cap);
         const a = A({ cls: t.cls, html: "" });
         for (v.appendChild(a); c < l;) {
           const t = Math.ceil((c + l) / 2);
           ((a.innerHTML = ro(e, t)[0]), S() ? (c = t) : (l = t - 1));
         }
-        if ((a.remove(), c >= 3 && c < i)) {
+        // כותרת שאחריה פחות משתי שורות – לא מפצלים; הכותרת תעבור עם הטקסט לטור הבא
+        let hdOk = !0;
+        {
+          const pv = a.previousElementSibling;
+          if (pv && /^(h|H)$/.test(pv.className) && c > 0) {
+            a.innerHTML = ro(e, c)[0];
+            a.getBoundingClientRect().height < 2.2 * C && (hdOk = !1);
+          }
+        }
+        if ((a.remove(), hdOk && c >= 3 && c < i)) {
           const [i, l] = ro(e, c),
             a = A(Object.assign({}, t, { html: i }));
-          ((a.style.textAlignLast = "justify"), v.appendChild(a), B.unshift(Object.assign({}, t, { html: l, newGroup: !1, cont: !0 })), M());
+          ((a.style.textAlignLast = "justify"), v.appendChild(a), B.unshift(Object.assign({}, t, { html: l, newGroup: !1, cont: !0, tail2: !1 })), M());
           continue;
         }
       }
@@ -22493,13 +22516,22 @@ function doGet(e){
         (v.appendChild(e), M());
         continue;
       }
+      {
+        const q = v.lastElementChild;
+        if ("srcl" === t.cls && !t.moved && q && "P" === q.tagName && !/\b(h|H|ttl|srcl)\b/.test(q.className)) {
+          (q.remove(),
+            B.unshift(Object.assign({}, t, { moved: !0, newGroup: !1 })),
+            B.unshift({ cls: q.className, html: q.innerHTML, split: !0, tail2: !0, cont: !!q.dataset.cont, grp: t.grp, bi: q.dataset.bi }));
+          continue;
+        }
+      }
       const i = v.lastElementChild;
       (i &&
       (i.classList.contains("bkp") || i.classList.contains("lt") || i.classList.contains("ttl") || i.classList.contains("h") || i.classList.contains("H")) &&
       v.childElementCount > 1
         ? (i.remove(), M(), v.appendChild(i))
         : M(),
-        B.unshift(Object.assign({}, t, { newGroup: !1 })));
+        B.unshift(Object.assign({}, t, { newGroup: !1, tail2: !1 })));
     }
     // ⚖️ סוף הטקסט: מאזנים את הטורים בעמוד האחרון (שני טורים באורך שווה, בלי טור ארוך וטור קצר)
     try {
