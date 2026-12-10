@@ -22350,9 +22350,17 @@ function doGet(e){
                       r.innerHTML = h;
                       return Math.round(r.getBoundingClientRect().height / C);
                     };
-                    const l1 = lnB(ro(a, s)[0]),
-                      st0 = Math.max(1, Math.floor(s / Math.max(1, l1) / 2));
-                    for (let k = 0; k < 12 && s >= 3 && lnB(ro(a, s)[1]) < 2; k++) s -= st0;
+                    const hB = (h) => ((r.innerHTML = h), r.getBoundingClientRect().height);
+                    for (let k = 0; k < 4 && s >= 3 && lnB(ro(a, s)[1]) < 2; k++) {
+                      const H0 = hB(ro(a, s)[0]);
+                      let lo = 0,
+                        hi = s - 1;
+                      for (; lo < hi;) {
+                        const m = Math.ceil((lo + hi) / 2);
+                        hB(ro(a, m)[0]) <= H0 - 0.6 * C ? (lo = m) : (hi = m - 1);
+                      }
+                      s = lo;
+                    }
                     (s < 3 || lnB(ro(a, s)[0]) < 2) && (s = 0);
                   }
                   if ((r.remove(), s >= 3 && s < o)) {
@@ -22469,6 +22477,22 @@ function doGet(e){
     }
     L();
     const B = f.slice();
+    // כותרת־חלק שנשארה בתחתית העמוד כשהמשך החלק עבר לעמוד הבא: מרווחים אותה מהטקסט שמעליה במקום להשאיר את כל החלל מתחתיה
+    const spreadTtl = () => {
+      try {
+        const pt = [...y.children].filter((x) => x.classList.contains("wide") && x.classList.contains("ttl")).pop();
+        if (!pt || pt === y.firstElementChild) return;
+        const yb = y.getBoundingClientRect().bottom;
+        let lb = pt.getBoundingClientRect().bottom;
+        y.querySelectorAll(".col > *").forEach((x) => {
+          const r = x.getBoundingClientRect();
+          r.top >= pt.getBoundingClientRect().bottom - 1 && (lb = Math.max(lb, r.bottom));
+        });
+        if (lb - pt.getBoundingClientRect().bottom > 7 * C) return;
+        const left = yb - lb;
+        left > 1.5 * C && (pt.style.marginTop = Math.round(0.6 * left) + "px");
+      } catch (t) {}
+    };
     let q = 0;
     for (; B.length && q++ < 2e5;) {
       const t = B.shift();
@@ -22478,6 +22502,10 @@ function doGet(e){
       }
       // בשני טורים – כותרת של פרק נפרשת על כל רוחב העמוד (ולא נדחסת לטור אחד)
       if (("ttl" === t.cls || "fold-t" === t.cls) && 2 === Ya.cols && !t.cont) {
+        {
+          const cw0 = b[0] && b[0].getBoundingClientRect().width;
+          cw0 && (window.__pCW = cw0);
+        }
         (b.some((t) => t.childElementCount) && !O() && L(), b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
         ((x = t.grp), (p[p.length - 1].grp = p[p.length - 1].grp || x));
         const e = A(t);
@@ -22489,7 +22517,20 @@ function doGet(e){
           (y.appendChild(hx), (need += hx.getBoundingClientRect().height + 0.6 * C), hx.remove());
         }
         "ttl" === t.cls && (need = Math.max(need, 5 * C));
-        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < need / C * C && y.childElementCount > 1 && (e.remove(), L(), u.remove(), y.appendChild(e)), w());
+        // קטע קצר (כמה שורות + מקור) – נשאר שלם מתחת לכותרת שלו, ולא נקרע מהמקור שלו לעמוד הבא
+        if ("fold-t" === t.cls && window.__pCW) {
+          const bx = document.createElement("div");
+          ((bx.className = "col"), (bx.style.cssText = "position:absolute;visibility:hidden;flex:none;height:auto;width:" + window.__pCW + "px"), y.appendChild(bx));
+          let n = 0,
+            S = 0;
+          for (; n < B.length && n < 8 && !(("ttl" === B[n].cls || "fold-t" === B[n].cls || "bkp" === B[n].cls) && !B[n].cont); n++) {
+            const x = A(B[n]);
+            (bx.appendChild(x), (S = bx.getBoundingClientRect().height));
+            if (S > 10 * C) break;
+          }
+          (bx.remove(), n > 0 && S <= 10 * C && (n >= B.length || n < 8) && (need = Math.max(need, S / 2 + 1.6 * C)));
+        }
+        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < need / C * C && y.childElementCount > 1 && (e.remove(), spreadTtl(), L(), u.remove(), y.appendChild(e)), w());
         continue;
       }
       if (!t.cont && null != t.bi) {
@@ -22526,17 +22567,36 @@ function doGet(e){
           ((a.innerHTML = ro(e, t)[0]), S() ? (c = t) : (l = t - 1));
         }
         // שורה יתומה/אלמנה: לא משאירים שורה בודדת בסוף טור, ולא מעבירים שורה בודדת לראש הטור הבא
+        let shortTail = !1;
         if (c >= 3 && c < i) {
-          const ln = (h) => {
+          const hp = (h) => {
             const x = A({ cls: t.cls, html: h });
             v.appendChild(x);
-            const r = Math.round(x.getBoundingClientRect().height / C);
+            const r = x.getBoundingClientRect().height;
             return (x.remove(), r);
           };
-          const l1 = ln(ro(e, c)[0]),
-            st0 = Math.max(1, Math.floor(c / Math.max(1, l1) / 2));
-          for (let k = 0; k < 12 && c >= 3 && ln(ro(e, c)[1]) < 2; k++) c -= st0;
+          const ln = (h) => Math.round(hp(h) / C);
+          // חיתוך תמיד בגבול שורה שלמה (לא באמצע שורה – אחרת השורה האחרונה נמתחת)
+          const cutLine = (c0) => {
+            const H0 = hp(ro(e, c0)[0]);
+            let lo = 0,
+              hi = c0 - 1;
+            for (; lo < hi;) {
+              const m = Math.ceil((lo + hi) / 2);
+              hp(ro(e, m)[0]) <= H0 - 0.6 * C ? (lo = m) : (hi = m - 1);
+            }
+            return lo;
+          };
+          for (let k = 0; k < 4 && c >= 3 && ln(ro(e, c)[1]) < 2; k++) c = cutLine(c);
           (c < 3 || ln(ro(e, c)[0]) < 2) && (c = 0);
+          // זנב קצר לפני כותרת רחבה: מעבירים עוד שורות לעמוד הבא, כדי שהזנב יתחלק לשני טורים של שתי שורות לפחות
+          const wn = (x) => x && ("ttl" === x.cls || "fold-t" === x.cls) && 2 === Ya.cols && !x.cont;
+          if (c >= 3 && 2 === Ya.cols && E === b.length - 1 && (!B[0] || wn(B[0]) || ("srcl" === B[0].cls && (!B[1] || wn(B[1])))))
+            for (let k = 0; k < 4 && ln(ro(e, c)[1]) < 4; k++) {
+              const c2 = cutLine(c);
+              if (c2 < 3 || ln(ro(e, c2)[0]) < 2) break;
+              ((c = c2), (shortTail = !0));
+            }
         }
         // כותרת שאחריה פחות משתי שורות – לא מפצלים; הכותרת תעבור עם הטקסט לטור הבא
         let hdOk = !0;
@@ -22550,13 +22610,16 @@ function doGet(e){
         if ((a.remove(), hdOk && c >= 3 && c < i)) {
           const [i, l] = ro(e, c),
             a = A(Object.assign({}, t, { html: i }));
-          ((a.style.textAlignLast = "justify"), v.appendChild(a), B.unshift(Object.assign({}, t, { html: l, newGroup: !1, cont: !0, tail2: !1 })), M());
+          ((a.style.textAlignLast = "justify"), v.appendChild(a), B.unshift(Object.assign({}, t, { html: l, newGroup: !1, cont: !0, tail2: !1 })));
+          if (shortTail)
+            try {
+              O();
+              const z = b[b.length - 1].lastElementChild;
+              z && "P" === z.tagName && (z.style.textAlignLast = "justify");
+            } catch (t) {}
+          M();
           continue;
         }
-      }
-      if (0 === v.childElementCount) {
-        (v.appendChild(e), M());
-        continue;
       }
       {
         const q = v.lastElementChild;
@@ -22571,11 +22634,20 @@ function doGet(e){
         // מתחת לכותרת רחבה נשארה רק כותרת־משנה והטקסט שלה לא נכנס – מעבירים את הכותרת הרחבה, כותרת־המשנה והטקסט יחד לעמוד הבא
         const wt = u.previousElementSibling,
           kids = [...v.children];
-        if (0 === E && kids.length && kids.every((x) => /^(h|H)$/.test(x.className)) && wt && wt.classList.contains("wide") && y.childElementCount > 2) {
-          (kids.forEach((x) => x.remove()), wt.remove(), u.remove(), L(), u.remove(), y.appendChild(wt), w(), kids.forEach((x) => v.appendChild(x)));
+        if (0 === E && kids.every((x) => /^(h|H)$/.test(x.className)) && wt && wt.classList.contains("wide") && y.childElementCount > 2) {
+          (kids.forEach((x) => x.remove()), wt.remove(), u.remove(), spreadTtl(), L(), u.remove(), y.appendChild(wt), w(), kids.forEach((x) => v.appendChild(x)));
           B.unshift(Object.assign({}, t, { newGroup: !1 }));
           continue;
         }
+      }
+      if (0 === v.childElementCount) {
+        // טור ריק שאינו בגובה עמוד מלא (מתחת לכותרת רחבה) – לא דוחסים לתוכו פסקה שלמה; ממשיכים בעמוד הבא
+        if (E > 0 && y.firstElementChild !== u) {
+          (M(), B.unshift(Object.assign({}, t, { newGroup: !1 })));
+          continue;
+        }
+        (v.appendChild(e), M());
+        continue;
       }
       const isHd = (x) => x && ["bkp", "lt", "ttl", "h", "H", "fold-t"].some((k) => x.classList.contains(k)),
         hs = [];
