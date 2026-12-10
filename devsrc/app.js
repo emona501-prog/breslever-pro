@@ -27313,6 +27313,51 @@ function doGet(e){
         document.head.appendChild(t));
     } catch (t) {}
   })(),
+    // 👥 מדדי שימוש אנונימיים (בלי שום פרט מזהה): מכשיר חדש (פעם אחת), פעיל היום (פעם ביום), וטווח זמן השימוש היומי
+    (function () {
+      try {
+        if (!lr) return;
+        const skip = () => s.get("gcSkip", !!s.get("gcTok", "")) || /^(localhost|127\.|192\.168\.)/.test(location.hostname) || "file:" === location.protocol;
+        const ev = (p, t) => {
+          if (skip()) return;
+          const q = new URLSearchParams({ p, t, e: "true", r: "", s: (screen.width || 0) + "," + (screen.height || 0) + "," + (devicePixelRatio || 1), rnd: Math.random().toString(36).slice(2) }),
+            u = "https://" + lr + ".goatcounter.com/count?" + q,
+            h = NAT.on ? NAT.P("CapacitorHttp") : null;
+          h ? h.get({ url: u, headers: { "User-Agent": navigator.userAgent } }).catch(() => {}) : fetch(u, { mode: "no-cors" }).catch(() => {});
+        };
+        const ua = navigator.userAgent || "",
+          pf = NAT.on ? (LITE ? "lite" : "apk") : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iphone" : /Android/.test(ua) ? "android-web" : "desktop",
+          day = () => {
+            const d = new Date();
+            return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+          },
+          BK = [[5, "0-5"], [15, "5-15"], [30, "15-30"], [60, "30-60"], [120, "60-120"], [1e9, "120+"]],
+          flush = (u) => {
+            if (!u || !u.d || !(u.ms > 0)) return;
+            const m = u.ms / 6e4,
+              b = BK.find((x) => m < x[0]);
+            ev("/use/time/" + b[1], "זמן שימוש ביום (דקות) " + b[1]);
+          };
+        setTimeout(() => {
+          s.get("gcU1", 0) || (ev("/use/new/" + pf, "מכשיר חדש · " + pf), s.set("gcU1", Date.now()));
+          const d = day();
+          s.get("gcUd", "") !== d && (ev("/use/day/" + pf, "פעיל היום · " + pf), s.set("gcUd", d));
+        }, 5e3);
+        let st0 = "visible" === document.visibilityState ? Date.now() : 0;
+        const tick = () => {
+          const d = day();
+          let u = s.get("gcUse", null) || { d, ms: 0 };
+          u.d !== d && (flush(u), (u = { d, ms: 0 }));
+          st0 && ((u.ms += Math.min(Date.now() - st0, 36e5)), (st0 = "visible" === document.visibilityState ? Date.now() : 0));
+          s.set("gcUse", u);
+        };
+        document.addEventListener("visibilitychange", () => {
+          "visible" === document.visibilityState ? (tick(), (st0 = Date.now())) : tick();
+        });
+        setInterval(() => "visible" === document.visibilityState && tick(), 6e4);
+        setTimeout(tick, 8e3);
+      } catch (t) {}
+    })(),
     // לחיצה ארוכה של 8 שניות על לשונית "הספר" (הבית) או "התיקון הכללי" – כניסה למצב עורך
     ['#tabbar [data-tab="tikkun"]'].forEach(function (Q) {
       const t = document.querySelector(Q);
@@ -34531,6 +34576,56 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             } catch (e) {
               l[t] = [];
             }
+          // 👥 מדדי השימוש (אירועים /use/…) – נספרים בנפרד ומורידים אותם מסך הכניסות
+          let H = [];
+          try {
+            const R = await Gf("stats/hits", Object.assign({ limit: 100, filter: "/use/" }, r));
+            H = (R.hits || []).filter((t) => t && /^\/use\//.test(t.path || ""));
+          } catch (t) {}
+          const hc = (re) => H.filter((t) => re.test(t.path)).reduce((a, t) => a + (t.count || 0), 0),
+            PFN = { apk: "אפליקציה (APK)", lite: "לייט", iphone: "אייפון (אתר)", "android-web": "אנדרואיד (אתר)", desktop: "מחשב" },
+            byPf = (k) => Object.keys(PFN).map((p) => ({ name: PFN[p], count: hc(new RegExp("^/use/" + k + "/" + p + "$")) })).filter((x) => x.count),
+            nNew = hc(/^\/use\/new\//),
+            nDay = hc(/^\/use\/day\//),
+            TB = [["0-5", 2.5, "עד 5 דק׳"], ["5-15", 10, "5–15 דק׳"], ["15-30", 22, "15–30 דק׳"], ["30-60", 45, "חצי שעה–שעה"], ["60-120", 90, "שעה–שעתיים"], ["120+", 150, "יותר משעתיים"]],
+            tRows = TB.map((b) => ({ name: b[2], count: hc(new RegExp("^/use/time/" + b[0].replace("+", "\\+") + "$")), m: b[1] })),
+            tDays = tRows.reduce((a, t) => a + t.count, 0),
+            tMin = tRows.reduce((a, t) => a + t.count * t.m, 0),
+            useEv = H.reduce((a, t) => a + (t.count || 0), 0);
+          e.total = Math.max(0, (e.total || 0) - useEv);
+          let GH = null;
+          try {
+            const gh = async (repo) => {
+              let n = 0,
+                L = 0;
+              for (let pg = 1; pg <= 3; pg++) {
+                const R = await (await fetch("https://api.github.com/repos/emona501-prog/" + repo + "/releases?per_page=100&page=" + pg)).json();
+                if (!Array.isArray(R) || !R.length) break;
+                R.forEach((x) => (x.assets || []).forEach((a) => /\.apk$/i.test(a.name) && (/lite/i.test(a.name) ? (L += a.download_count || 0) : (n += a.download_count || 0))));
+                if (R.length < 100) break;
+              }
+              return { n, L };
+            };
+            GH = await gh("breslever-pro");
+          } catch (t) {}
+          const uCard =
+            c(
+              "👥 משתמשים",
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">' +
+                [
+                  [nDay ? (1 === t ? nDay : Math.round(nDay / Math.max(1, Math.min(t, Math.ceil((Date.now() - Date.UTC(2026, 11, 10)) / 864e5))))) : 0, 1 === t ? "משתמשים פעילים היום" : "משתמשים פעילים ביום (ממוצע)"],
+                  [nNew, "מכשירים חדשים בתקופה"],
+                  [tDays ? Math.round(tMin / 60).toLocaleString("he-IL") + " ש׳" : "—", "סה״כ זמן לימוד באפליקציה (הערכה)"],
+                  [tDays ? Math.round(tMin / tDays) + " דק׳" : "—", "זמן ממוצע ליום למשתמש"],
+                ]
+                  .map((x) => '<div style="background:var(--bg2);border-radius:12px;padding:8px 4px"><div style="font-size:22px;font-weight:800;color:var(--navy)">' + ("number" == typeof x[0] ? x[0].toLocaleString("he-IL") : x[0]) + '</div><div style="font-size:12px;color:var(--ink2)">' + x[1] + "</div></div>")
+                  .join("") +
+                "</div>" +
+                (nDay ? '<div style="font-weight:700;margin:10px 0 4px;font-size:13.5px">פעילים לפי סוג</div>' + i(byPf("day"), (t) => t.name) : "") +
+                (tDays ? '<div style="font-weight:700;margin:10px 0 4px;font-size:13.5px">כמה זמן לומדים ביום</div>' + i(tRows.filter((x) => x.count), (t) => t.name) : "") +
+                (GH ? '<div style="font-weight:700;margin:10px 0 4px;font-size:13.5px">הורדות קובץ האפליקציה (כל הזמנים)</div>' + i([{ name: "APK רגיל", count: GH.n }, { name: "APK לייט", count: GH.L }], (t) => t.name) : "") +
+                '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">נאסף בלי שום פרט מזהה, מגרסה 1.5.31 ואילך. הורדות מגיטהאב כוללות גם הורדות חוזרות של עדכונים.</div>',
+            );
           const o = (e.stats || []).filter((t) => t && t.day);
           let s;
           if (1 === t) {
@@ -34573,6 +34668,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             '</div><div style="color:var(--ink2);font-size:13.5px">כניסות (מבקרים) ב' +
             (1 === t ? "יום האחרון" : 365 === t ? "שנה האחרונה" : "-" + t + " הימים האחרונים") +
             "</div></div>" +
+            uCard +
             c(1 === t ? "לפי שעה" : t > 31 ? "לפי שבוע" : "לפי יום", f) +
             c(
               "🌍 מאיפה",
