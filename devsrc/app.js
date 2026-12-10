@@ -6829,6 +6829,28 @@ function MAIN(t) {
             .catch(() => (delete MDX.p[t], {})))
       : Promise.resolve({});
   }
+  // ✨ זוהר על הפסוק: אותו מבנה כמו המדרשים (פסוק → מקומות בזוהר), עם היסט גם בתרגום ללשון הקודש
+  const ZHX = { c: {}, p: {} };
+  function zhxLoad(t) {
+    const e = $t[t];
+    return e && "string" == typeof e.zhx
+      ? ZHX.c[t]
+        ? Promise.resolve(ZHX.c[t])
+        : ZHX.p[t] ||
+          (ZHX.p[t] = fetch("data/" + e.zhx)
+            .then((t) => (t.ok ? t.json() : {}))
+            .then((e) => ((ZHX.c[t] = e), e))
+            .catch(() => (delete ZHX.p[t], {})))
+      : Promise.resolve({});
+  }
+  function zhxSnip(html, off) {
+    // בזוהר הביאור בא אחרי הפסוק – מתחילים ממראה המקום
+    let a = Math.max(0, off),
+      b = Math.min(html.length, off + 760);
+    for (; b < html.length && " " !== html[b]; ) b++;
+    let t = html.slice(a, b).replace(/<[^<>]*$/, "").replace(/<\/?(small|b|i|span)[^<>]*>/g, "");
+    return (a > 0 ? "… " : "") + t.trim() + (b < html.length ? " …" : "");
+  }
   function mdxSnip(html, off) {
     // חלון סביב מראה המקום, נחתך ברווחים, בלי תגיות שבורות
     let a = Math.max(0, off - 420),
@@ -6847,10 +6869,13 @@ function MAIN(t) {
     P.dataset.st = "load";
     const L = P.dataset.mdl.split("|").map((x) => x.split(":")),
       vols = [...new Set(L.map((x) => +x[0]))],
+      zk = "zh" === P.dataset.kind,
+      zm = zk ? zhMode() : "",
+      nmP = zk ? "זוהר הקדוש" : "מדרשים",
       draw = () => {
         const cite = P.dataset.mdc || "";
         P.innerHTML =
-          '<b class="mg-n">מדרשים</b>' +
+          '<b class="mg-n">' + nmP + "</b>" +
           L.map((x, j) => {
             const v = +x[0],
               [si, ci, ii] = x[1].split(".").map(Number),
@@ -6860,16 +6885,24 @@ function MAIN(t) {
             if (!it) return "";
             const html = (it.b || []).filter((b) => "p" === b[0]).map((b) => b[1])[0] || "",
               ttl = m(g(($t[v] || {}).title || "")) + (sec.short && m(g(sec.short)) !== m(g(($t[v] || {}).title || "")) ? " · " + m(g(sec.short)) : "") + " · " + g(ch.t) + (it.n ? ", " + it.n : "");
+            if (zk) {
+              const he = ((ZH.c[v] || {}).he || {})[x[1]] || "",
+                ho = +x[3],
+                hs = "ar" !== zm && he && ho >= 0 ? zhxSnip(he, ho) : "",
+                as = "he" !== zm || !hs ? zhxSnip(html, +x[2] || 0) : "";
+              return '<div class="mdx-i' + (j >= 3 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">לזוהר ‹</button></div>' + (as ? '<div class="mdx-t zhx-a">' + as + "</div>" : "") + (hs ? '<div class="mdx-t zhx-h">' + (as ? '<b class="zhx-l">לשון הקודש:</b> ' : "") + hs + "</div>" : "") + "</div>";
+            }
             return '<div class="mdx-i' + (j >= 5 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">למדרש ‹</button></div><div class="mdx-t">' + mdxSnip(html, +x[2] || 0) + "</div></div>";
           }).join("") +
-          (L.length > 5 ? '<button type="button" class="btn sm mdx-more">עוד ' + (L.length - 5) + " מדרשים על הפסוק</button>" : "");
+          (L.length > (zk ? 3 : 5) ? '<button type="button" class="btn sm mdx-more">עוד ' + (L.length - (zk ? 3 : 5)) + (zk ? " מקומות בזוהר על הפסוק" : " מדרשים על הפסוק") + "</button>" : "");
         P.dataset.st = "ok";
         const mb = l(".mdx-more", P);
         mb && (mb.onclick = (e) => (e.stopPropagation(), P.classList.add("all"), mb.remove()));
         a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), Ye(b.dataset.goid))));
       };
-    P.innerHTML = '<div class="mg-ld">טוען מדרשים…</div>';
+    P.innerHTML = '<div class="mg-ld">טוען…</div>';
     (LZ.on && LZ.miss(vols).length ? LZ.ensure(vols) : Promise.resolve())
+      .then(() => (zk && "ar" !== zm ? Promise.all(vols.map((v) => zhLoad(v).catch(() => null))) : null))
       .then(draw)
       .catch(() => ((P.dataset.st = ""), (P.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון את המדרשים. בדקו את החיבור ונסו שוב.</div>')));
   }
@@ -6918,14 +6951,15 @@ function MAIN(t) {
       const K = B.dataset.mdk,
         g = K.indexOf("g"),
         v = +K.slice(1, g),
-        key = K.slice(g + 1);
+        key = K.slice(g + 1),
+        zk = "zh" === B.dataset.kind;
       box.dataset.st = "load";
-      box.innerHTML = '<div class="mg-ld">טוען מדרשים…</div>';
-      mdxLoad(v)
+      box.innerHTML = '<div class="mg-ld">טוען…</div>';
+      (zk ? zhxLoad(v) : mdxLoad(v))
         .then((X) => {
           const md = (X || {})[key] || [];
-          if (!md.length) return void ((box.dataset.st = "none"), (box.innerHTML = '<div class="mg-ld">אין מדרשים על הפסוק הזה</div>'));
-          box.innerHTML = '<div class="mg-p mdx-p open" data-mgn="מדרשים" data-mdl="' + md.join("|") + '"></div>';
+          if (!md.length) return void ((box.dataset.st = "none"), (box.innerHTML = '<div class="mg-ld">' + (zk ? "אין זוהר על הפסוק הזה" : "אין מדרשים על הפסוק הזה") + "</div>"));
+          box.innerHTML = '<div class="mg-p mdx-p open"' + (zk ? ' data-kind="zh" data-mgn="זוהר הקדוש"' : ' data-mgn="מדרשים"') + ' data-mdl="' + md.join("|") + '"></div>';
           box.dataset.st = "ok";
           mdxFill(box.firstChild);
         })
@@ -6961,24 +6995,27 @@ function MAIN(t) {
     const c = +e.slice(1, e.indexOf("g"));
     t.dataset.st = "load";
     t.innerHTML = '<div class="mg-ld">טוען מפרשים…</div>';
-    Promise.all([mgLoad(c), mdxLoad(c)])
-      .then(([c, X]) => {
+    Promise.all([mgLoad(c), mdxLoad(c), zhxLoad(c)])
+      .then(([c, X, Z]) => {
         const l = c.c[e.slice(e.indexOf("g") + 1)] || [],
-          md = t.dataset.nomd ? [] : (X || {})[e.slice(e.indexOf("g") + 1)] || [];
-        if (!l.length && !md.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
+          md = t.dataset.nomd ? [] : (X || {})[e.slice(e.indexOf("g") + 1)] || [],
+          zx = t.dataset.nomd ? [] : (Z || {})[e.slice(e.indexOf("g") + 1)] || [];
+        if (!l.length && !md.length && !zx.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
         const a = mgOpenNames(),
           mdOn = a.includes("מדרשים"),
           mdT = md.length ? '<button type="button" data-mgt="md"' + (mdOn ? ' class="on"' : "") + ">מדרשים · " + md.length + "</button>" : "",
           mdP = md.length ? '<div class="mg-p mdx-p' + (mdOn ? " open" : "") + '" data-mgp="md" data-mgn="מדרשים" data-mdl="' + md.join("|") + '"></div>' : "";
+        const zxOn = a.includes("זוהר הקדוש"),
+          zxT = zx.length ? '<button type="button" data-mgt="zh"' + (zxOn ? ' class="on"' : "") + ">זוהר הקדוש · " + zx.length + "</button>" : "",
+          zxP = zx.length ? '<div class="mg-p mdx-p' + (zxOn ? " open" : "") + '" data-mgp="zh" data-kind="zh" data-mgn="זוהר הקדוש" data-mdl="' + zx.join("|") + '"></div>' : "";
         setTimeout(() => {
-          const P = l0(t);
-          P && P.classList.contains("open") && mdxFill(P);
+          t.querySelectorAll(".mdx-p.open").forEach((P) => mdxFill(P));
         }, 0);
-        const l0 = (t) => t.querySelector(".mdx-p");
         t.innerHTML =
           '<div class="mg-tabs">' +
           l.map((t, e) => '<button type="button" data-mgt="' + e + '"' + (i || a.includes(c.n[t[0]]) ? ' class="on"' : "") + ">" + o(c.n[t[0]]) + "</button>").join("") +
           mdT +
+          zxT +
           "</div>" +
           l
             .map(
@@ -6986,7 +7023,8 @@ function MAIN(t) {
                 '<div class="mg-p' + (i || a.includes(c.n[t[0]]) ? " open" : "") + '" data-mgp="' + e + '" data-mgn="' + o(c.n[t[0]]) + '"><b class="mg-n">' + o(c.n[t[0]]) + "</b> " + t[1] + "</div>",
             )
             .join("") +
-          mdP;
+          mdP +
+          zxP;
         t.dataset.st = "ok";
       })
       .catch(() => {
@@ -7326,7 +7364,8 @@ function MAIN(t) {
                             K +
                             '">מפרשים <i>▾</i></button><div class="mg-box" data-nomd="1"></div></div><div class="tn-more"><button class="mdx-btn mg-b" type="button" data-mdk="' +
                             K +
-                            '">מדרשים <i>▾</i></button><div class="mdx-box"></div></div>');
+                            '">מדרשים <i>▾</i></button><div class="mdx-box"></div></div>' +
+                            (($t[+K.slice(1, K.indexOf("g"))] || {}).zhx ? '<div class="tn-more"><button class="mdx-btn mg-b" type="button" data-kind="zh" data-mdk="' + K + '">זוהר <i>▾</i></button><div class="mdx-box"></div></div>' : ""));
                       })(tnMgK(t.id, t.n)),
                     c
                   );
@@ -27225,6 +27264,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-10b", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "הזוהר הקדוש על כל פסוק", "בתנ\"ך – בלחיצה על \"מפרשים\" מתחת לפסוק נוספה לשונית \"זוהר הקדוש\": כל המקומות בזוהר, בתיקוני הזוהר ובזוהר חדש שמבארים את הפסוק, בארמית ובלשון הקודש, עם כפתור מעבר למקום בזוהר. בחומש הרגיל – לחצן \"זוהר\" ליד \"מדרשים\"."],
       ["2026-12-10", '<img class="ch-ic" src="ic/scales.webp" alt="">', "משנה ברורה", "בשולחן ערוך אורח חיים – נוסף המשנה ברורה. לוחצים \"מפרשים\" מתחת לסעיף ובוחרים \"משנה ברורה\" (לצד באר היטב)."],
       ["2026-12-07l", '<img class="ch-ic" src="ic/layout.webp" alt="">', "בחירת תצוגה למסך הראשי", "אפשר עכשיו לבחור איך ייראה המסך הראשי: קלאסי בהיר, קלאסי כהה, עם מצפן תפילה, עם דיבורים רצים למעלה, מינימלי – רק ליקוטי מוהר״ן, או תצוגה אישית שמרכיבים לבד. כל התצוגות שקטות ונקיות, ומהן נכנסים ישר לסידור, לתהלים, לברכת המזון, לזמני היום ולספרייה. נמצא בכפתור הצף ✦ ← שינוי תצוגה, ותמיד אפשר לחזור לתצוגה הרגילה בלחיצה אחת."],
       ["2026-12-07k", '<img class="ch-ic" src="ic/candle.webp" alt="">', "מה מוסיפים היום – בתפילה ובברכת המזון", "מתפללים מהסידור או מברכים ברכת המזון, ומגיעים בדפדוף למקום של תוספת שצריך לומר היום – וקופץ למטה חלון קטן עם הנוסח עצמו: בחנוכה ובפורים «על הניסים» (עם «בימי מתתיהו» או «בימי מרדכי»), בראש חודש ובחול המועד «יעלה ויבוא», בתענית «עננו», בתשעה באב «נחם», במוצאי שבת «אתה חוננתנו», ובעשרת ימי תשובה «המלך הקדוש» ושאר התוספות. בחודש הראשון אחרי החלפת העונה – גם תזכורת ל«משיב הרוח» ול«ברך עלינו». בתוך הסידור הקטע של היום מסומן בזהב, והנוסח שלא אומרים היום מעומעם. בברכת המזון – הקטע נפתח לבד."],
