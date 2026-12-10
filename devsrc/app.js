@@ -22118,6 +22118,17 @@ function doGet(e){
                     if ("f" === i[0] && !Ya.gloss) return;
                     if ("go" === i[0] || "tch" === i[0] || "img" === i[0] || "am" === i[0]) return;
                     let c = i[1];
+                    // 🖨 כפתורי מקור/שיתוף (נועדו למסך) – בהדפסה: שורת מקור קטנה ונקייה בלבד
+                    "string" == typeof c &&
+                      (c = c
+                        .replace(/<div class="chz-ft">([\s\S]*?)<\/div>/g, (_, x) => {
+                          const t = ((x.match(/chz-src[^>]*>([\s\S]*?)<\/button>/) || [])[1] || "")
+                            .replace(/<[^>]+>/g, "")
+                            .replace(/^[^\u05d0-\u05ea]+/, "")
+                            .trim();
+                          return t ? '<div class="srcl">' + t + "</div>" : "";
+                        })
+                        .replace(/<button[\s\S]*?<\/button>/g, ""));
                     if ((Ya.gloss || (c = c.replace(/<small>[\s\S]*?<\/small>/g, "")), Ya.niqud || (c = m(c)), !g(c).trim())) return;
                     if ("fold" === i[0]) {
                       const l = Ya.niqud ? i[2] : m(i[2]);
@@ -22126,7 +22137,7 @@ function doGet(e){
                         void c.split(/(?=<p|<div)/).forEach((i) => {
                           g(i).trim() &&
                             e.push({
-                              cls: /class="ins"/.test(i) ? "ins" : /fold-sub/.test(i) ? "h" : "",
+                              cls: /class="ins"/.test(i) ? "ins" : /class="srcl"/.test(i) ? "srcl" : /fold-sub/.test(i) ? "h" : "",
                               html: i.replace(/^<p[^>]*>|<\/p>$|^<div[^>]*>|<\/div>$/g, ""),
                               split: !0,
                               grp: t.title,
