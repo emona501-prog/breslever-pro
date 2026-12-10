@@ -22032,6 +22032,7 @@ function doGet(e){
   }
   // 📐 עימוד אוטומטי: משנים בעדינות ובאחידות את גודל הכתב ורווח השורות (ובמידת הצורך מעט את השוליים),
   // כדי שהעמוד האחרון ייגמר מלא – או שהחוברת תתקצר בעמוד – בלי טורים ועמודים חצי ריקים
+  /^localhost$/.test(location.hostname) && (window.__oo = () => oo({ type: "sec", si: Ue.si }));
   async function fo() {
     if (!Ya.autoFit || (!1 !== Ya.sd && Ua(Ja))) return foCore();
     const B = { fs: Ya.fs, lh: Ya.lh, margin: Ya.margin, kMg: Ya.kMg },
@@ -22314,6 +22315,7 @@ function doGet(e){
           !t.length)
         )
           return !0;
+        let relax = !1;
         const e = u.cloneNode(!0),
           i = u.clientHeight,
           c = (t, e) => {
@@ -22343,7 +22345,7 @@ function doGet(e){
                     const t = Math.ceil((s + n) / 2);
                     ((r.innerHTML = ro(a, t)[0]), l.scrollHeight <= l.clientHeight + 0.5 ? (s = t) : (n = t - 1));
                   }
-                  if (s >= 3 && s < o) {
+                  if (!relax && s >= 3 && s < o) {
                     const lnB = (h) => {
                       r.innerHTML = h;
                       return Math.round(r.getBoundingClientRect().height / C);
@@ -22365,7 +22367,8 @@ function doGet(e){
             }
             return !0;
           };
-        if (!l(i)) return (u.replaceWith(e), (u = e), (b = Array.from(u.children)), !1);
+        // אם כללי השורות היתומות מונעים את האיזון – מאזנים בלעדיהם (עדיף טור מאוזן מעמוד חצי ריק)
+        if (!l(i) && ((relax = !0), !l(i))) return (u.replaceWith(e), (u = e), (b = Array.from(u.children)), !1);
         let a = 1.5 * C,
           o = i;
         for (; o - a > 3;) {
@@ -22377,7 +22380,7 @@ function doGet(e){
             if (e > 0 && t.firstElementChild && t.firstElementChild.classList.contains("srcl")) return !0;
             if (e >= b.length - 1 || !t.lastElementChild) return !1;
             const z = t.lastElementChild.getBoundingClientRect().bottom;
-            return [...t.children].some((h) => /^(h|H|fold-t)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 2.2 * C);
+            return [...t.children].some((h) => /^(h|H|fold-t)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 1.7 * C);
           });
         for (let t = o + 1; t <= i; t += C / 2) if (l(t) && !bad()) return !0;
         if (l(i) && !bad()) return !0;
@@ -22479,7 +22482,14 @@ function doGet(e){
         ((x = t.grp), (p[p.length - 1].grp = p[p.length - 1].grp || x));
         const e = A(t);
         (null != t.bi && (e.dataset.bi = t.bi), e.classList.add("wide"), y.appendChild(e));
-        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < ("fold-t" === t.cls ? 8 : 5) * C && y.childElementCount > 1 && (e.remove(), L(), u.remove(), y.appendChild(e)), w());
+        // כמה מקום חייב להישאר מתחת לכותרת: כותרת־המשנה שאחריה (אם יש) + שלוש שורות טקסט – נמדד בפועל
+        let need = 2.3 * C;
+        if (B[0] && /^(h|H)$/.test(B[0].cls || "")) {
+          const hx = A(B[0]);
+          (y.appendChild(hx), (need += hx.getBoundingClientRect().height + 0.6 * C), hx.remove());
+        }
+        "ttl" === t.cls && (need = Math.max(need, 5 * C));
+        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < need / C * C && y.childElementCount > 1 && (e.remove(), L(), u.remove(), y.appendChild(e)), w());
         continue;
       }
       if (!t.cont && null != t.bi) {
@@ -22501,7 +22511,7 @@ function doGet(e){
           nw = no(so(t.html));
         cap = ln > 2 ? Math.max(0, nw - Math.ceil((2 * nw) / ln)) : 0;
       } else if (S()) {
-        (t.keep && T() < C * ("bkp" === t.cls ? 7 : "h" === t.cls || "H" === t.cls || "ttl" === t.cls || "fold-t" === t.cls ? 4.2 : 2.2) && v.childElementCount > 1 && (e.remove(), M(), v.appendChild(e)),
+        (t.keep && T() < C * ("bkp" === t.cls ? 7 : "h" === t.cls || "H" === t.cls || "ttl" === t.cls || "fold-t" === t.cls ? 3.3 : 2.2) && v.childElementCount > 1 && (e.remove(), M(), v.appendChild(e)),
           p[p.length - 1].grp || (p[p.length - 1].grp = x));
         continue;
       }
@@ -22534,7 +22544,7 @@ function doGet(e){
           const pv = a.previousElementSibling;
           if (pv && /^(h|H|fold-t)$/.test(pv.className) && c > 0) {
             a.innerHTML = ro(e, c)[0];
-            a.getBoundingClientRect().height < 2.2 * C && (hdOk = !1);
+            a.getBoundingClientRect().height < 1.7 * C && (hdOk = !1);
           }
         }
         if ((a.remove(), hdOk && c >= 3 && c < i)) {
@@ -22554,6 +22564,16 @@ function doGet(e){
           (q.remove(),
             B.unshift(Object.assign({}, t, { moved: !0, newGroup: !1 })),
             B.unshift({ cls: q.className, html: q.innerHTML, split: !0, tail2: !0, cont: !!q.dataset.cont, grp: t.grp, bi: q.dataset.bi }));
+          continue;
+        }
+      }
+      {
+        // מתחת לכותרת רחבה נשארה רק כותרת־משנה והטקסט שלה לא נכנס – מעבירים את הכותרת הרחבה, כותרת־המשנה והטקסט יחד לעמוד הבא
+        const wt = u.previousElementSibling,
+          kids = [...v.children];
+        if (0 === E && kids.length && kids.every((x) => /^(h|H)$/.test(x.className)) && wt && wt.classList.contains("wide") && y.childElementCount > 2) {
+          (kids.forEach((x) => x.remove()), wt.remove(), u.remove(), L(), u.remove(), y.appendChild(wt), w(), kids.forEach((x) => v.appendChild(x)));
+          B.unshift(Object.assign({}, t, { newGroup: !1 }));
           continue;
         }
       }
