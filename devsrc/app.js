@@ -8816,7 +8816,7 @@ function MAIN(t) {
                           M(i) +
                           (r ? "\nהקטע: ״" + r.slice(0, 300) + "״" : "") +
                           "\n" +
-                          dt("i=" + encodeURIComponent(e)) +
+                          dt("i=" + encodeURIComponent(e) + (r ? "&hl=" + encodeURIComponent(r.slice(0, 60)) : "")) +
                           "\n\nמה הטעות: ",
                       ),
                   ));
@@ -13698,6 +13698,61 @@ function MAIN(t) {
   }
   setTimeout(ideaFlush, 12e3);
 
+  // 🖍️ קישור מדיווח עם "&hl=" – מסמן את המילה המדווחת בתוך הקטע וגולל אליה (בלי תלות בניקוד)
+  function hlMark(id, w, n) {
+    n = n || 0;
+    const el = document.getElementById(Ke(id));
+    if (!el) return void (n < 20 && setTimeout(() => hlMark(id, w, n + 1), 250));
+    const pl = (t) => t.replace(/[\u0591-\u05C7'"׳״]/g, ""),
+      want = pl(w).replace(/\s+/g, " ").trim();
+    if (!want) return;
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
+      map = [];
+    let txt = "",
+      x;
+    for (; (x = tw.nextNode()); ) {
+      const v = x.nodeValue;
+      for (let i = 0; i < v.length; i++) {
+        const ch = v[i];
+        if (/[\u0591-\u05C7'"׳״]/.test(ch)) continue;
+        const c = /\s/.test(ch) ? " " : ch;
+        if (" " === c && " " === txt[txt.length - 1]) continue;
+        (txt += c), map.push([x, i]);
+      }
+    }
+    const at = txt.indexOf(want);
+    if (at < 0) return void st("🖍️ לא מצאתי את המילה המסומנת בקטע (אולי כבר תוקנה)", 3500);
+    const a = map[at],
+      b = map[at + want.length - 1],
+      r = document.createRange();
+    r.setStart(a[0], a[1]);
+    r.setEnd(b[0], b[1] + 1);
+    const m = document.createElement("mark");
+    m.className = "hl-rep";
+    try {
+      (m.appendChild(r.extractContents()), r.insertNode(m));
+    } catch (t) {
+      return;
+    }
+    [350, 1200].forEach((t) => setTimeout(() => m.isConnected && m.scrollIntoView({ behavior: "smooth", block: "center" }), t));
+    setTimeout(() => m.classList.add("off"), 2e4);
+    // 🔐 במכשיר של הבעלים (יש מפתח גיטהאב): נכנסים אוטומטית למצב עורך ופותחים ישר את התיקון המהיר על המילה
+    if (s.get("ghTok", "")) {
+      if (!Tf.on) {
+        Tf.on = !0;
+        try {
+          (sessionStorage.setItem(SPFX + "admin", "1"), s.set("admDoorShow", 1), s.set("admDev", 1));
+        } catch (t) {}
+        try {
+          admDoor();
+        } catch (t) {}
+      }
+      const pr0 = document.createRange();
+      pr0.selectNodeContents(m.closest("p,.txt,div") || el);
+      pr0.setEndBefore(m);
+      setTimeout(() => QF.open({ id, tx: m.textContent, before: pr0.toString().slice(-30) }), 1100);
+    }
+  }
   // 🐞 דיווח על תקלה/טעות מכל דף (כפתור צף ✦): העורך והמגיה – נפתח ישר לעריכת הקטע; משתמש רגיל – טופס קצר עם המקום המדויק
   function bugReport() {
     const vw = Bt.v,
@@ -13809,7 +13864,7 @@ function MAIN(t) {
       const ok = PRF.list().some((p) => p.h === x.h),
         done = "טופל" === t.st;
       return (
-        '<div class="ib-it prf-it' + (done ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + " · " + o(t.st || "") + "</small><b>✏️ תיקון מ" + o(x.n || "?") + (ok ? "" : " ⚠️ (קוד לא בתוקף)") + '</b><div class="sh-sub">' + o(x.w || x.id) + '</div><div class="prf-d"><del>' + o(x.f) + "</del><ins>" + o(x.t) + "</ins></div>" + (x.why ? '<div class="sh-sub">💬 ' + o(x.why) + "</div>" : "") +
+        '<div class="ib-it prf-it' + (done ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + " · " + o(t.st || "") + "</small><b>✏️ תיקון מ" + o(x.n || "?") + (ok ? "" : " ⚠️ (קוד לא בתוקף)") + '</b><div class="sh-sub">' + o(x.w || x.id) + ' · <a href="' + o(dt("i=" + encodeURIComponent(x.id) + "&hl=" + encodeURIComponent(String(x.f).slice(-40)))) + '" target="_blank">לפתוח במקום 🖍️</a></div><div class="prf-d"><del>' + o(x.f) + "</del><ins>" + o(x.t) + "</ins></div>" + (x.why ? '<div class="sh-sub">💬 ' + o(x.why) + "</div>" : "") +
         (done ? "" : '<div class="row2"><button class="btn pri sm" data-prfok="' + t.r + '">✅ אשר ופרסם לכולם</button><button class="btn sm" data-prfno="' + t.r + '">✗ דחה</button></div>') +
         "</div>"
       );
@@ -37081,7 +37136,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           BK = t.get("bk"),
           SC = t.get("sec"),
           HKQ = t.get("hk"),
-          THQ = t.get("thm");
+          THQ = t.get("thm"),
+          HLQ = t.get("hl");
         // 📖 קישור ששותף לתהילים מחולק
         THQ && setTimeout(() => thmOpen("1" === THQ ? null : THQ), 1800);
         // 🕯️ קישור להקדשה
@@ -37113,14 +37169,14 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               } catch (t) {}
             }, 700));
         }
-        if (e && y[e]) setTimeout(() => Ye(e), 300);
+        if (e && y[e]) (setTimeout(() => Ye(e), 300), t.get("hl") && hlMark(e, t.get("hl")));
         else if (i && /^\d{4}-\d{2}-\d{2}$/.test(i)) {
           const t = new Date(i + "T12:00:00");
           vn.anchor = t;
           const e = xn(t).days.findIndex((e) => e.g.toDateString() === t.toDateString());
           ((vn.sel = e >= 0 ? e : null), setTimeout(() => It("calendar"), 300));
         }
-        (e || i || c || LT || BK || SC || HKQ) && (history.replaceState(history.state, "", location.pathname), setTimeout(fastReveal, 550));
+        (e || i || c || LT || BK || SC || HKQ || HLQ) && (history.replaceState(history.state, "", location.pathname), setTimeout(fastReveal, 550));
       } catch (t) {}
     })());
   try {
