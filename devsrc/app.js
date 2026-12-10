@@ -8697,6 +8697,7 @@ function MAIN(t) {
           ["hide", "🙈", (i.it.b || []).some((x) => "hid" === x[0]) ? "החזר את הקטע למשתמשים" : "הסתר קטע מהמשתמשים"],
         )
       : Tf.on && d.push(["edit", "✏️", "עריכה (מפתח)"]),
+      !Tf.on && PRF.me() && d.unshift(["prf", "✏️", "הצעת תיקון (מגיה)"]),
       ji &&
         ["bm", "read", "tts", "print", "basket", "room", "open"].forEach((t) => {
           const e = d.findIndex((e) => e[0] === t);
@@ -8883,6 +8884,9 @@ function MAIN(t) {
                 break;
               case "edit":
                 Tf.edit(e);
+                break;
+              case "prf":
+                PRF.edit(e);
                 break;
               case "addAfter":
               case "addBefore":
@@ -13694,6 +13698,161 @@ function MAIN(t) {
   }
   setTimeout(ideaFlush, 12e3);
 
+  // ✏️ מגיה: חבר שקיבל מהבעלים קוד מציע תיקוני מילים בטקסט; התיקון מגיע לתיבת הרעיונות של הבעלים,
+  // והבעלים מאשר בלחיצה – ואז זה מתפרסם לכולם. למגיה אין גישה לשום דבר אחר (לא מפתח גיטהאב, לא מבנה, לא הגדרות).
+  const PRF = {
+    TAG: "⟦fix⟧",
+    h(t) {
+      let h = 2166136261;
+      for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+      return (h >>> 0).toString(36);
+    },
+    list: () => ((s.get("live", {}) || {}).proof || []).filter((x) => x && x.h),
+    me() {
+      const k = s.get("prfKey", "");
+      if (!k) return null;
+      const h = PRF.h(k),
+        x = PRF.list().find((x) => x.h === h);
+      return x ? { n: x.n, h } : null;
+    },
+    login(k) {
+      k = String(k || "").trim();
+      if (!k) return;
+      s.set("prfKey", k);
+      const m = PRF.me();
+      st(m ? "✏️ שלום " + m.n + "! מצב מגיה פעיל: בכל קטע ⋮ ← \"הצעת תיקון\"" : "✏️ הקוד נשמר – אם הוא תקף, מצב המגיה ייפתח אחרי שהאפליקציה תתעדכן", 5e3);
+    },
+    // ההבדל בין הנוסחים: מקטע קצר עם מעט הקשר, כך שיופיע פעם אחת בלבד בטקסט
+    diff(a, b) {
+      let i = 0,
+        j = 0;
+      for (; i < a.length && i < b.length && a[i] === b[i]; ) i++;
+      for (; j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]; ) j++;
+      if (i === a.length && i === b.length) return null;
+      for (let c = 20; c < 400; c += 20) {
+        const s0 = Math.max(0, i - c),
+          e0 = Math.min(a.length, a.length - j + c),
+          f = a.slice(s0, e0);
+        if (f && a.indexOf(f) === a.lastIndexOf(f)) return { f, t: b.slice(s0, b.length - (a.length - e0)) };
+        if (s0 === 0 && e0 === a.length) return { f: a, t: b };
+      }
+      return { f: a, t: b };
+    },
+    edit(id) {
+      const m = PRF.me(),
+        e = y[id];
+      if (!m || !e) return;
+      const old = Tf.toText(e.it.b),
+        r = Ut(
+          '<h3>✏️ הצעת תיקון</h3><div class="sh-sub">' +
+            o(M(e)) +
+            '</div><div class="pv-note">מתקנים את המילים ישירות בטקסט ולוחצים "שליחה לאישור". התיקון יגיע לעורך, ואחרי שיאשר – יתעדכן אצל כולם. (לתיקונים במקומות רחוקים בקטע – כל תיקון בנפרד.)</div><textarea id="prfTa" rows="12" style="width:100%;font-size:17px;line-height:1.7">' +
+            o(old) +
+            '</textarea><input id="prfWhy" placeholder="הערה לעורך (לא חובה) – למשל: לפי דפוס ירושלים" style="width:100%;margin:6px 0"><div class="row2"><button class="btn pri" id="prfGo">📨 שליחה לאישור</button><button class="btn" id="prfX">ביטול</button></div>',
+        );
+      l("#prfX", r).onclick = () => Wt();
+      l("#prfGo", r).onclick = () => {
+        const nw = l("#prfTa", r).value.replace(/\r/g, ""),
+          d0 = PRF.diff(old, nw);
+        if (!d0) return void st("לא שונה כלום");
+        const pl = PRF.TAG + JSON.stringify({ id, w: M(e), n: m.n, h: m.h, f: d0.f, t: d0.t, why: (l("#prfWhy", r).value || "").trim().slice(0, 200) || void 0 });
+        if (pl.length > 1480) return void st("התיקון ארוך מדי לשליחה אחת – שלחו כל תיקון בנפרד", 4500);
+        ideaSend(pl);
+        const L = s.get("prfSent", []);
+        (L.push({ id, ts: Date.now(), f: d0.f, t: d0.t }), s.set("prfSent", L.slice(-200)));
+        (Wt(), st("📨 נשלח לאישור העורך – תודה! 🙏", 3500));
+      };
+    },
+    isFix: (t) => "string" == typeof t && 0 === t.indexOf(PRF.TAG),
+    parse(t) {
+      try {
+        return JSON.parse(t.slice(PRF.TAG.length));
+      } catch (e) {
+        return null;
+      }
+    },
+    rowHtml(t) {
+      const x = PRF.parse(t.t);
+      if (!x) return "";
+      const ok = PRF.list().some((p) => p.h === x.h),
+        done = "טופל" === t.st;
+      return (
+        '<div class="ib-it prf-it' + (done ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + " · " + o(t.st || "") + "</small><b>✏️ תיקון מ" + o(x.n || "?") + (ok ? "" : " ⚠️ (קוד לא בתוקף)") + '</b><div class="sh-sub">' + o(x.w || x.id) + '</div><div class="prf-d"><del>' + o(x.f) + "</del><ins>" + o(x.t) + "</ins></div>" + (x.why ? '<div class="sh-sub">💬 ' + o(x.why) + "</div>" : "") +
+        (done ? "" : '<div class="row2"><button class="btn pri sm" data-prfok="' + t.r + '">✅ אשר ופרסם לכולם</button><button class="btn sm" data-prfno="' + t.r + '">✗ דחה</button></div>') +
+        "</div>"
+      );
+    },
+    async approve(row, done) {
+      const x = PRF.parse(row.t);
+      if (!x) return;
+      if (!PRF.list().some((p) => p.h === x.h)) return void st("⚠️ הקוד של המגיה הזה לא בתוקף – התיקון לא אושר", 4e3);
+      try {
+        const v = +String(x.id).slice(1, String(x.id).indexOf("g"));
+        LZ.on && LZ.miss([v]).length && (await LZ.ensure([v]));
+      } catch (e) {}
+      const e = y[x.id];
+      if (!e) return void st("❌ לא מצאתי את הקטע באפליקציה", 4e3);
+      const cur = Tf.toText(e.it.b);
+      if (-1 === cur.indexOf(x.f)) return void (-1 !== cur.indexOf(x.t) ? (st("זה כבר מתוקן ✓", 3e3), done()) : st("❌ הטקסט בקטע השתנה מאז – פתחו את הקטע ותקנו ידנית", 5e3));
+      const nb = Tf.fromText(cur.replace(x.f, x.t), e.it.b);
+      if (!nb.length) return void st("❌ התיקון ריק", 3e3);
+      ((d[x.id] = nb), s.set("edits", d), (e.it.b = nb), ($i = null), (gc = null));
+      st("⏳ מפרסם…", 2e3);
+      try {
+        await livePubAll();
+        (done(), st("✅ אושר ופורסם – יגיע לכולם בפתיחה הבאה", 4e3));
+      } catch (t) {
+        st("❌ " + (t.message || t), 5e3);
+      }
+    },
+    // ניהול המגיהים אצל הבעלים: יצירת קוד + קישור, וביטול
+    adminHtml() {
+      const L = PRF.list();
+      return (
+        '<div style="font-size:13.5px;color:var(--ink2);line-height:1.65">מגיה יכול רק להציע תיקוני מילים בטקסט. כל תיקון מגיע לתיבת הרעיונות שלך, ונכנס לאפליקציה רק אחרי שתאשר. אין לו גישה לשום דבר אחר.</div>' +
+        (L.length ? L.map((p) => '<div class="row2" style="align-items:center;margin-top:6px"><span style="flex:1">✏️ ' + o(p.n) + '</span><button class="btn sm" data-prfdel="' + o(p.h) + '">ביטול גישה</button></div>').join("") : '<div class="sh-sub" style="margin-top:6px">אין מגיהים עדיין.</div>') +
+        '<div class="row2" style="margin-top:8px"><input id="prfName" placeholder="שם המגיה" style="flex:1"><button class="btn pri sm" id="prfAdd">➕ הוספת מגיה</button></div><div id="prfOut"></div>'
+      );
+    },
+    adminBind(t, mut) {
+      const add = l("#prfAdd", t);
+      add &&
+        (add.onclick = async () => {
+          const n = (l("#prfName", t).value || "").trim();
+          if (!n) return void st("כתבו שם");
+          const k = Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6),
+            h = PRF.h(k);
+          add.disabled = !0;
+          try {
+            await mut((e) => ((e.proof = (e.proof || []).concat([{ n, h }])), e));
+            const u = dt("prf=" + k),
+              msg = "שלום " + n + " 🙏\nקיבלת גישת מגיה באפליקציית ברסלב PRO – אפשר להציע תיקוני טעויות בטקסט.\n\n1. פתחו את הקישור:\n" + u + "\n(באפליקציה המותקנת: הגדרות ← \"כניסת מגיה\" ← הקוד: " + k + ")\n2. בכל קטע: ⋮ ← \"הצעת תיקון\" ← מתקנים ושולחים.\n\nתודה רבה על העזרה!";
+            l("#prfOut", t).innerHTML = '<div class="pv-note" style="margin-top:8px">✅ נוסף. הקוד: <b style="direction:ltr;display:inline-block">' + o(k) + '</b><br>שלחו לו את ההודעה:</div><div class="row2"><button class="btn pri sm" id="prfWa">💬 שליחה בוואטסאפ</button><button class="btn sm" id="prfCp">📋 העתקה</button></div>';
+            l("#prfWa", t).onclick = () => At(msg, BOOK.title);
+            l("#prfCp", t).onclick = () => nt(msg);
+          } catch (e) {
+            st("❌ " + (e.message || e), 5e3);
+          }
+          add.disabled = !1;
+        });
+      a("[data-prfdel]", t).forEach(
+        (b) =>
+          (b.onclick = async () => {
+            if (!confirm("לבטל את הגישה של המגיה הזה?")) return;
+            try {
+              (await mut((e) => ((e.proof = (e.proof || []).filter((p) => p.h !== b.dataset.prfdel)), e)), st("הגישה בוטלה"), Ft.settings());
+            } catch (e) {
+              st("❌ " + (e.message || e), 5e3);
+            }
+          }),
+      );
+    },
+  };
+  try {
+    const q = new URLSearchParams(location.search).get("prf");
+    q && setTimeout(() => PRF.login(q), 2500);
+  } catch (t) {}
+
   // 💬 שיחה: ברכות, נימוסים, יחסי אנוש ומילים טובות – בלי בינה מלאכותית, לפי מילון ביטויים
   const BOT_TALK = [
     { k: "distress", p: ["להתאבד", "התאבדות", "לא רוצה לחיות", "לשים קץ", "למות", "אין טעם לחיות", "רוצה למות", "לפגוע בעצמי"], r: ["אני שומע שקשה לך מאוד, ואני כאן איתך. אתה לא לבד.\n\nאם יש סכנה – התקשר עכשיו ל־101 (מד\"א) או לער\"ן 1201 – קו פתוח 24 שעות, אפשר גם בווצאפ 052-8451201. יש שם אנשים טובים שמחכים לשמוע אותך.\n\nורבנו אומר: \"אין שום ייאוש בעולם כלל\". כל יום חדש הוא התחלה חדשה."] },
@@ -18191,11 +18350,13 @@ function doGet(e){
               ? l.rows
                   .map(
                     (t) =>
-                      '<div class="ib-it' + ("טופל" === t.st ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + (t.v ? " · גרסה " + o(t.v) : "") + " · " + o(t.st || "") + "</small><p>" + o(t.t) + '</p><div class="row2"><button class="btn sm" data-ibd="' + t.r + '">✔️ טופל</button><button class="btn sm" data-ibx="' + t.r + '">🗑 מחיקה</button>' + (/^👎/.test(String(t.t)) ? '<button class="btn sm" data-ibl="' + o((String(t.t).match(/שאלה: (.*)/) || [])[1] || "") + '">🎓 ללמד את העוזר</button>' : "") + "</div></div>",
+                      PRF.isFix(t.t) ? PRF.rowHtml(t) : '<div class="ib-it' + ("טופל" === t.st ? " done" : "") + '"><small>' + new Date(t.ts).toLocaleString("he-IL") + (t.v ? " · גרסה " + o(t.v) : "") + " · " + o(t.st || "") + "</small><p>" + o(t.t) + '</p><div class="row2"><button class="btn sm" data-ibd="' + t.r + '">✔️ טופל</button><button class="btn sm" data-ibx="' + t.r + '">🗑 מחיקה</button>' + (/^👎/.test(String(t.t)) ? '<button class="btn sm" data-ibl="' + o((String(t.t).match(/שאלה: (.*)/) || [])[1] || "") + '">🎓 ללמד את העוזר</button>' : "") + "</div></div>",
                   )
                   .join("")
               : '<div class="sh-sub">התיבה ריקה.</div>'),
             a("[data-ibd]", c).forEach((t) => (t.onclick = () => f("done", t.dataset.ibd))),
+            a("[data-prfok]", c).forEach((t) => (t.onclick = () => { const r = l.rows.find((x) => String(x.r) === t.dataset.prfok); r && ((t.disabled = !0), PRF.approve(r, () => f("done", t.dataset.prfok)).finally(() => (t.disabled = !1))); })),
+            a("[data-prfno]", c).forEach((t) => (t.onclick = () => confirm("לדחות את התיקון?") && f("del", t.dataset.prfno))),
             a("[data-ibx]", c).forEach((t) => (t.onclick = () => confirm("למחוק את הרעיון?") && f("del", t.dataset.ibx))),
             a("[data-ibl]", c).forEach((t) => (t.onclick = () => (s.set("teachQ", t.dataset.ibl), alert("השאלה נשמרה ללימוד.\nעכשיו פתחו את הדף שבו נמצאת התשובה, ומשם: העוזר ← 🎓 מצב למידה.")))));
         } catch (t) {
@@ -35066,6 +35227,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           '<div class="sw"><span>💡 הצעות לתזכורות וללימוד<br><small style="color:var(--muted)">למשל: "רוצים תזכורת יומית ללמוד בספר הזה?", "קראתם שניים מקרא?", היעדים של היום. מופיעות רק כשמתג ההתראות במסך הבית דלוק.</small></span><input type="checkbox" id="nudgeC" ' + (!1 !== s.get("nudgeOn", !0) && !1 !== (s.get("ntfCfg", {}) || {}).sug ? "checked" : "") + "></div>",
         )),
         Tf.on && s.get("ghTok", "") && (r += '<div id="ibCard">' + n("📥 תיבת הרעיונות (רק אצלך)", inboxHtml()) + "</div>"),
+        Tf.on && s.get("ghTok", "") && (r += '<div id="prfCard">' + n("✏️ מגיהים – חברים שמתקנים טעויות", PRF.adminHtml()) + "</div>"),
+        Tf.on || (r += '<div class="prf-login">' + (PRF.me() ? "✏️ מצב מגיה פעיל (" + o(PRF.me().n) + ") · <a href=\"#\" id=\"prfOutB\">יציאה</a>" : '<a href="#" id="prfInB">כניסת מגיה</a>') + "</div>"),
         (r += '<div id="tourCard">' + n("👆 הדרכת הכפתורים", '<div class="sh-sub">חץ מכל כפתור בדף הקריאה עם הסבר קצר.</div><button class="btn sm" id="tourAgain" style="margin-top:6px">▶️ להציג שוב</button>') + "</div>"),
         NAT.on && (r += '<div id="qtCard">' + n("🤫 שקט בזמן תפילה", '<div class="sh-sub">בסידור, בברכת המזון ובתיקון הכללי: רטט, השתקה מלאה או מצב טיסה – והצליל חוזר לקדמותו לבד כשיוצאים.</div><button class="btn sm" id="qtOpen" style="margin-top:6px">⚙️ הגדרות השקט</button>') + "</div>"),
         Tf.on && s.get("ghTok", "") && (r += '<div id="hkCard">' + n("🕯️ הקדשות (ניהול – רק אצלך)", hkAdmHtml()) + "</div>"),
@@ -35283,6 +35446,21 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               t && (t.onclick = qtSheet);
             } catch (t) {}
             try {
+              const t = l("#prfCard");
+              t &&
+                PRF.adminBind(t, async (t) => {
+                  const e = await Gd("contents/" + Rd),
+                    i = JSON.parse(Qd(e.content));
+                  (t(i), await Gd("contents/" + Rd, { method: "PUT", body: JSON.stringify({ message: "✏️ מגיהים", content: Vd(JSON.stringify(i)), sha: e.sha }) }));
+                  const c = s.get("live", {}) || {};
+                  ((c.proof = i.proof), s.set("live", c));
+                });
+              const pi = l("#prfInB"),
+                po = l("#prfOutB");
+              pi && (pi.onclick = (e) => { e.preventDefault(); const k = prompt("קוד המגיה שקיבלתם:"); k && (PRF.login(k), Ft.settings()); });
+              po && (po.onclick = (e) => { e.preventDefault(); confirm("לצאת ממצב מגיה?") && (s.set("prfKey", ""), Ft.settings()); });
+            } catch (t) {}
+            try {
               const t = l("#ibCard");
               t &&
                 inboxBind(t, async (t) => {
@@ -35358,21 +35536,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                 try {
                   (st(
                     "✅ פורסם! " +
-                      (await (async function () {
-                        const t = {
-                          v: Date.now(),
-                          date: new Date().toISOString(),
-                          edits: s.get("edits", {}),
-                          editsN: s.get("editsN", {}),
-                          struct: s.get("struct", {}) || {},
-                          ui: s.get("ui", null) || {},
-                          msgs: (s.get("live", {}) || {}).msgs || [],
-                          inbox: (s.get("live", {}) || {}).inbox || void 0,
-                        };
-                        !Object.keys(t.struct).length && f.struct && (t.struct = f.struct);
-                        const e = Object.keys(t.edits).length + Object.keys(t.editsN).length;
-                        return (await Ud(t, "📤 תיקונים מהאפליקציה – " + e + " עריכות"), localStorage.setItem(SPFX + "live", JSON.stringify(t)), e);
-                      })()) +
+                      (await livePubAll()) +
                       " עריכות יגיעו לכולם בפתיחה הבאה",
                     4500,
                   ),
@@ -37178,6 +37342,10 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         const t = s.get("live", {}) || {};
         ((t.hk = e.hk || []), (t.hkPay = e.hkPay || {}), s.set("live", t), setTimeout(hkTick, 300));
       }
+      if (e && Array.isArray(e.proof)) {
+        const t = s.get("live", {}) || {};
+        JSON.stringify(t.proof || []) !== JSON.stringify(e.proof) && ((t.proof = e.proof), s.set("live", t));
+      }
       if (e && Array.isArray(e.botLearn)) {
         const t = s.get("live", {}) || {};
         JSON.stringify(t.botLearn || []) !== JSON.stringify(e.botLearn) && ((t.botLearn = e.botLearn), s.set("live", t), (botKb = null));
@@ -37214,6 +37382,26 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       return btoa(i);
     },
     Qd = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, "")), (t) => t.charCodeAt(0)));
+  // 📤 פרסום כל התיקונים לכולם: קוראים את הקובץ החי ומחליפים רק את התיקונים – שאר השדות (תיבה, מגיהים, הודעות וכו') נשמרים
+  async function livePubAll() {
+    let cur = {};
+    try {
+      cur = JSON.parse(Qd((await Gd("contents/" + Rd)).content)) || {};
+    } catch (e) {
+      cur = Object.assign({}, s.get("live", {}) || {});
+    }
+    const t = Object.assign(cur, {
+      v: Date.now(),
+      date: new Date().toISOString(),
+      edits: s.get("edits", {}),
+      editsN: s.get("editsN", {}),
+      struct: s.get("struct", {}) || {},
+      ui: s.get("ui", null) || {},
+    });
+    !Object.keys(t.struct).length && f.struct && (t.struct = f.struct);
+    const e = Object.keys(t.edits).length + Object.keys(t.editsN).length;
+    return (await Ud(t, "📤 תיקונים מהאפליקציה – " + e + " עריכות"), localStorage.setItem(SPFX + "live", JSON.stringify(t)), e);
+  }
   async function Ud(t, e) {
     let i;
     try {
