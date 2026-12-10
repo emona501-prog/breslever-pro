@@ -21530,6 +21530,10 @@ function doGet(e){
     eo = !1,
     io = null,
     co = "";
+  // כותרת גדולה בהדפסה: בספר/קונטרס עם מדור אחד – רק שם הפרק (שם הקונטרס כבר בשורת הראש)
+  function loHt(s0, c0) {
+    return "tikkun" !== s0.id && 1 === n.filter((x) => x.g === s0.g && !x.dup).length ? c0.t : null;
+  }
   function lo(t) {
     if ("item" === t.type || "items" === t.type) {
       const e = t.ids.slice();
@@ -21540,7 +21544,7 @@ function doGet(e){
         e.forEach((t) => {
           const e = y[t],
             l = e.si + "." + e.ci;
-          ((c && c.key === l) || ((c = { key: l, title: S(e.s, e.c), sub: L(e.s), items: [], tk: "tikkun" === e.s.id }), i.push(c)), c.items.push(e.it));
+          ((c && c.key === l) || ((c = { key: l, title: S(e.s, e.c), ht: "tikkun" !== e.s.id && 1 === n.filter((x) => x.g === e.s.g && !x.dup).length ? e.c.t : null, sub: L(e.s), items: [], tk: "tikkun" === e.s.id }), i.push(c)), c.items.push(e.it));
         }),
         i
       );
@@ -21550,17 +21554,17 @@ function doGet(e){
     if ("chap" === t.type) {
       const e = n[t.si],
         i = e.c[t.ci];
-      return [{ title: S(e, i), sub: L(e), items: i.i }];
+      return [{ title: S(e, i), ht: loHt(e, i), sub: L(e), items: i.i }];
     }
     if ("sec" === t.type) {
       const e = n[t.si];
-      return e.c.map((t) => ({ title: S(e, t), sub: L(e), items: t.i, tk: "tikkun" === e.id }));
+      return e.c.map((t) => ({ title: S(e, t), ht: loHt(e, t), sub: L(e), items: t.i, tk: "tikkun" === e.id }));
     }
     if ("vol" === t.type) {
       const e = [];
       return (
         n.forEach((i) => {
-          i.g !== "V" + t.vi || i.dup || i.c.forEach((t) => e.push({ title: S(i, t), sub: L(i), items: t.i.filter((t) => !t.nf) }));
+          i.g !== "V" + t.vi || i.dup || i.c.forEach((t) => e.push({ title: S(i, t), ht: loHt(i, t), sub: L(i), items: t.i.filter((t) => !t.nf) }));
         }),
         e
       );
@@ -22078,7 +22082,7 @@ function doGet(e){
                   grp: m(g(t.pname)),
                   newGroup: !0,
                 })
-              : (e.push({ cls: "ttl", html: t.title, keep: !0, grp: t.title, newGroup: !0 }),
+              : (e.push({ cls: "ttl", html: t.ht || t.title, keep: !0, grp: t.title, newGroup: !0 }),
                 t.items.forEach((i) => {
                   let c = i.b.filter((e) => !(("H" === e[0] || "h" === e[0]) && m(g(e[1])).trim() === m(g(t.title)).trim()));
                   if (i.n) {
@@ -22421,6 +22425,10 @@ function doGet(e){
         : M(),
         B.unshift(Object.assign({}, t, { newGroup: !1 })));
     }
+    // ⚖️ סוף הטקסט: מאזנים את הטורים בעמוד האחרון (שני טורים באורך שווה, בלי טור ארוך וטור קצר)
+    try {
+      b && b.length > 1 && b.some((t) => t.childElementCount) && O();
+    } catch (t) {}
     p.length > 1 && !p[p.length - 1].el.querySelector(".col > *, .pb > .bkp") && p.pop().el.remove();
     let I = "";
     p.forEach((t, e) => {
