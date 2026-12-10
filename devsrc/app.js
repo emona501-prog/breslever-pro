@@ -13698,6 +13698,40 @@ function MAIN(t) {
   }
   setTimeout(ideaFlush, 12e3);
 
+  // 🐞 דיווח על תקלה/טעות מכל דף (כפתור צף ✦): העורך והמגיה – נפתח ישר לעריכת הקטע; משתמש רגיל – טופס קצר עם המקום המדויק
+  function bugReport() {
+    const vw = Bt.v,
+      id =
+        "reader" === vw
+          ? wi()
+          : "tikkun" === vw
+            ? ((a("#tikkunBody .item").find((t) => t.getBoundingClientRect().bottom > 80) || {}).dataset || {}).id
+            : null,
+      it = id && y[id];
+    if (it && Tf.on) return void Tf.edit(id);
+    if (it && PRF.me()) return void PRF.edit(id);
+    const hd = [...document.querySelectorAll(".topbar h1")].find((t) => t.offsetParent),
+      loc = it ? M(it) : (hd ? hd.textContent.trim() : "") || { home: "מסך הבית", settings: "הגדרות", random: "פתיחה אקראית" }[vw] || vw || "",
+      lnk = it ? dt("i=" + encodeURIComponent(id)) : "",
+      r = Ut(
+        '<h3>🐞 דיווח על תקלה או טעות</h3><div class="sh-sub">ראיתם טעות בטקסט, משהו שלא עובד או לא נראה טוב? כתבו כאן – זה מגיע ישר לעורך.</div><div class="bug-loc">📍 <b>המקום:</b> ' +
+          o(loc || "לא ידוע") +
+          '</div><textarea id="bugTa" rows="5" style="width:100%;font-size:16px" placeholder="מה הבעיה? למשל: כתוב ‚אמר׳ וצריך ‚ואמר׳ · הכפתור לא נפתח · חסרה שורה…"></textarea><input id="bugNm" placeholder="שם / טלפון לחזרה (לא חובה)" style="width:100%;margin:6px 0" value="' +
+          o(s.get("bugNm", "")) +
+          '"><div class="row2"><button class="btn pri" id="bugGo">📨 שליחה</button><button class="btn" id="bugX">ביטול</button></div>',
+      );
+    setTimeout(() => l("#bugTa", r) && l("#bugTa", r).focus(), 250);
+    l("#bugX", r).onclick = () => Wt();
+    l("#bugGo", r).onclick = () => {
+      const t = (l("#bugTa", r).value || "").trim(),
+        nm = (l("#bugNm", r).value || "").trim();
+      if (!t) return void st("כתבו מה הבעיה 🙏");
+      s.set("bugNm", nm);
+      const msg = "🐞 דיווח תקלה\n📍 " + (loc || "?") + (lnk ? "\n🔗 " + lnk : "") + "\n\n" + t + (nm ? "\n\n👤 " + nm : "") + "\n\n⚙️ גרסה " + pr + " · " + (NAT.on ? "אפליקציה" : "אתר") + (LITE ? " (לייט)" : "");
+      if (inboxUrl()) (ideaSend(msg), Wt(), st("📨 הדיווח נשלח – תודה רבה! 🙏", 3500));
+      else (Wt(), At(msg, BOOK.title));
+    };
+  }
   // ✏️ מגיה: חבר שקיבל מהבעלים קוד מציע תיקוני מילים בטקסט; התיקון מגיע לתיבת הרעיונות של הבעלים,
   // והבעלים מאשר בלחיצה – ואז זה מתפרסם לכולם. למגיה אין גישה לשום דבר אחר (לא מפתח גיטהאב, לא מבנה, לא הגדרות).
   const PRF = {
@@ -27483,6 +27517,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-10e", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דיווח על תקלה או טעות", "בכפתור הצף ✦ – למעלה: \"דיווח על תקלה או טעות\". מכל דף באפליקציה – כותבים מה הבעיה, והמקום המדויק נשלח אוטומטית לעורך."],
       ["2026-12-10d", '<img class="ch-ic" src="ic/dove.webp" alt="">', "העוזר מבין מתי שואלים על האפליקציה", "כששואלים את העוזר על האפליקציה עצמה – איפה נמצא כפתור, איך משנים הגדרה, דיווח על תקלה – הוא עונה על הפונקציה ולא מחפש בספרים. ואם לא מצא – אפשר לשאול את העורך או לבקש ממנו לחפש בספרים."],
       ["2026-12-10c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "תיקוני הזוהר לפי דפים", "תיקוני הזוהר והקדמת ספר הזוהר מחולקים עכשיו לפי דפים, כמו שאר הזוהר – כל דף נפתח מתחילתו, ושם התיקון מופיע בכותרת הדף ובתוך הדף."],
       ["2026-12-10b", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "הזוהר הקדוש על כל פסוק", "בתנ\"ך – בלחיצה על \"מפרשים\" מתחת לפסוק נוספה לשונית \"זוהר הקדוש\": כל המקומות בזוהר, בתיקוני הזוהר ובזוהר חדש שמבארים את הפסוק, בארמית ובלשון הקודש, עם כפתור מעבר למקום בזוהר. בחומש הרגיל – לחצן \"זוהר\" ליד \"מדרשים\"."],
@@ -36018,7 +36053,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                 mf.fromItem(e.dataset.id);
               } else st("ההקראה פועלת בזמן קריאה בספר");
             if (
-              ("auto" === r && ld.toggle(),
+              ("bug" === r && bugReport(),
+              "auto" === r && ld.toggle(),
               "music" === r && Sf(),
               "random" === r && It("random"),
               "settings" === r && It("settings"),
