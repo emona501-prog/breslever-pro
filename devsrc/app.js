@@ -22343,6 +22343,16 @@ function doGet(e){
                     const t = Math.ceil((s + n) / 2);
                     ((r.innerHTML = ro(a, t)[0]), l.scrollHeight <= l.clientHeight + 0.5 ? (s = t) : (n = t - 1));
                   }
+                  if (s >= 3 && s < o) {
+                    const lnB = (h) => {
+                      r.innerHTML = h;
+                      return Math.round(r.getBoundingClientRect().height / C);
+                    };
+                    const l1 = lnB(ro(a, s)[0]),
+                      st0 = Math.max(1, Math.floor(s / Math.max(1, l1) / 2));
+                    for (let k = 0; k < 12 && s >= 3 && lnB(ro(a, s)[1]) < 2; k++) s -= st0;
+                    (s < 3 || lnB(ro(a, s)[0]) < 2) && (s = 0);
+                  }
                   if ((r.remove(), s >= 3 && s < o)) {
                     const [o, n] = ro(a, s),
                       r = c(e, o);
@@ -22370,6 +22380,7 @@ function doGet(e){
             return [...t.children].some((h) => /^(h|H|fold-t)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 2.2 * C);
           });
         for (let t = o + 1; t <= i; t += C / 2) if (l(t) && !bad()) return !0;
+        if (l(i) && !bad()) return !0;
         return (l(o + 1), !0);
       };
     let D = 0,
@@ -22463,12 +22474,12 @@ function doGet(e){
         continue;
       }
       // בשני טורים – כותרת של פרק נפרשת על כל רוחב העמוד (ולא נדחסת לטור אחד)
-      if ("ttl" === t.cls && 2 === Ya.cols && !t.cont) {
+      if (("ttl" === t.cls || "fold-t" === t.cls) && 2 === Ya.cols && !t.cont) {
         (b.some((t) => t.childElementCount) && !O() && L(), b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
         ((x = t.grp), (p[p.length - 1].grp = p[p.length - 1].grp || x));
         const e = A(t);
         (null != t.bi && (e.dataset.bi = t.bi), e.classList.add("wide"), y.appendChild(e));
-        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < 5 * C && y.childElementCount > 1 && (e.remove(), L(), u.remove(), y.appendChild(e)), w());
+        (y.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom < ("fold-t" === t.cls ? 8 : 5) * C && y.childElementCount > 1 && (e.remove(), L(), u.remove(), y.appendChild(e)), w());
         continue;
       }
       if (!t.cont && null != t.bi) {
@@ -22503,6 +22514,19 @@ function doGet(e){
         for (v.appendChild(a); c < l;) {
           const t = Math.ceil((c + l) / 2);
           ((a.innerHTML = ro(e, t)[0]), S() ? (c = t) : (l = t - 1));
+        }
+        // שורה יתומה/אלמנה: לא משאירים שורה בודדת בסוף טור, ולא מעבירים שורה בודדת לראש הטור הבא
+        if (c >= 3 && c < i) {
+          const ln = (h) => {
+            const x = A({ cls: t.cls, html: h });
+            v.appendChild(x);
+            const r = Math.round(x.getBoundingClientRect().height / C);
+            return (x.remove(), r);
+          };
+          const l1 = ln(ro(e, c)[0]),
+            st0 = Math.max(1, Math.floor(c / Math.max(1, l1) / 2));
+          for (let k = 0; k < 12 && c >= 3 && ln(ro(e, c)[1]) < 2; k++) c -= st0;
+          (c < 3 || ln(ro(e, c)[0]) < 2) && (c = 0);
         }
         // כותרת שאחריה פחות משתי שורות – לא מפצלים; הכותרת תעבור עם הטקסט לטור הבא
         let hdOk = !0;
