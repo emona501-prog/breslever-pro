@@ -21534,6 +21534,10 @@ function doGet(e){
   function loHt(s0, c0) {
     return "tikkun" !== s0.id && 1 === n.filter((x) => x.g === s0.g && !x.dup).length ? c0.t : null;
   }
+  // קבוצה בספר בעל מדור אחד: הכותרת והכותרת הרצה = שם הפרק בלבד; שם הקונטרס עובר לצד השני של שורת הראש
+  function loFix(G) {
+    return (G || []).map((g) => (g && g.ht ? Object.assign({}, g, { title: g.ht, vt: g.vt }) : g));
+  }
   function lo(t) {
     if ("item" === t.type || "items" === t.type) {
       const e = t.ids.slice();
@@ -21544,7 +21548,7 @@ function doGet(e){
         e.forEach((t) => {
           const e = y[t],
             l = e.si + "." + e.ci;
-          ((c && c.key === l) || ((c = { key: l, title: S(e.s, e.c), ht: "tikkun" !== e.s.id && 1 === n.filter((x) => x.g === e.s.g && !x.dup).length ? e.c.t : null, sub: L(e.s), items: [], tk: "tikkun" === e.s.id }), i.push(c)), c.items.push(e.it));
+          ((c && c.key === l) || ((c = { key: l, title: S(e.s, e.c), ht: loHt(e.s, e.c), vt: e.s.short, sub: L(e.s), items: [], tk: "tikkun" === e.s.id }), i.push(c)), c.items.push(e.it));
         }),
         i
       );
@@ -21554,17 +21558,17 @@ function doGet(e){
     if ("chap" === t.type) {
       const e = n[t.si],
         i = e.c[t.ci];
-      return [{ title: S(e, i), ht: loHt(e, i), sub: L(e), items: i.i }];
+      return [{ title: S(e, i), ht: loHt(e, i), vt: e.short, sub: L(e), items: i.i }];
     }
     if ("sec" === t.type) {
       const e = n[t.si];
-      return e.c.map((t) => ({ title: S(e, t), ht: loHt(e, t), sub: L(e), items: t.i, tk: "tikkun" === e.id }));
+      return e.c.map((t) => ({ title: S(e, t), ht: loHt(e, t), vt: e.short, sub: L(e), items: t.i, tk: "tikkun" === e.id }));
     }
     if ("vol" === t.type) {
       const e = [];
       return (
         n.forEach((i) => {
-          i.g !== "V" + t.vi || i.dup || i.c.forEach((t) => e.push({ title: S(i, t), ht: loHt(i, t), sub: L(i), items: t.i.filter((t) => !t.nf) }));
+          i.g !== "V" + t.vi || i.dup || i.c.forEach((t) => e.push({ title: S(i, t), ht: loHt(i, t), vt: i.short, sub: L(i), items: t.i.filter((t) => !t.nf) }));
         }),
         e
       );
@@ -21732,7 +21736,9 @@ function doGet(e){
             ],
             Ya.font,
           ) +
-          '</div><div class="sw"><span>כותרת רצה בראש כל עמוד</span><input type="checkbox" id="pHdr" ' +
+          '</div><div class="sw"><span>📐 עימוד אוטומטי – העמודים מסתיימים מלאים (התאמה עדינה של הכתב והרווחים)</span><input type="checkbox" id="pAuto" ' +
+          (Ya.autoFit ? "checked" : "") +
+          '></div><div class="sw"><span>כותרת רצה בראש כל עמוד</span><input type="checkbox" id="pHdr" ' +
           (Ya.header ? "checked" : "") +
           '></div><div class="sw"><span>מספרי עמודים</span><input type="checkbox" id="pNum" ' +
           (Ya.nums ? "checked" : "") +
@@ -21822,6 +21828,7 @@ function doGet(e){
       r("pCols", "cols", 1),
       r("pFont", "font"),
       [
+        ["pAuto", "autoFit"],
         ["pHdr", "header"],
         ["pNum", "nums"],
         ["pNiq", "niqud"],
@@ -22023,7 +22030,75 @@ function doGet(e){
     let s = i.join("") + t.slice(l).join("");
     return [a.replace(/\s+$/, "") + o, s.replace(/^(\s|<[^\/][^>]*>\s*)*/, (t) => t.replace(/\s+/g, ""))];
   }
+  // 📐 עימוד אוטומטי: משנים בעדינות ובאחידות את גודל הכתב ורווח השורות (ובמידת הצורך מעט את השוליים),
+  // כדי שהעמוד האחרון ייגמר מלא – או שהחוברת תתקצר בעמוד – בלי טורים ועמודים חצי ריקים
   async function fo() {
+    if (!Ya.autoFit || (!1 !== Ya.sd && Ua(Ja))) return foCore();
+    const B = { fs: Ya.fs, lh: Ya.lh, margin: Ya.margin, kMg: Ya.kMg },
+      put = (k) => {
+        ((Ya.fs = Math.round(B.fs * (1 + 0.07 * k) * 20) / 20), (Ya.lh = Math.round(B.lh * (1 + 0.06 * k) * 1e3) / 1e3));
+        const m = Math.max(0, -k - 1);
+        ((Ya.margin = Math.max(6, (+B.margin || 13) * (1 - 0.25 * m))), (Ya.kMg = Math.max(8, (+B.kMg || 15.5) * (1 - 0.25 * m))));
+      },
+      run = async (k) => {
+        put(k);
+        await foCore(!0);
+        const R = (Ja.built && Ja.built.pageEls) || [],
+          last = R[R.length - 1];
+        let fill = 1;
+        if (last) {
+          const cs = [...last.querySelectorAll(".col")];
+          if (cs.length) {
+            const v = cs.map((c) => {
+              const k = c.lastElementChild;
+              return k ? Math.min(1, (k.getBoundingClientRect().bottom - c.getBoundingClientRect().top) / Math.max(1, c.getBoundingClientRect().height)) : 0;
+            });
+            fill = v.reduce((a, b) => a + b, 0) / v.length;
+          }
+        }
+        return { n: R.length, fill };
+      };
+    let done = !1;
+    try {
+      st("📐 עימוד אוטומטי – מתאים את העמודים…", 6e3);
+      const r0 = await run(0);
+      if (r0.n <= 1 || r0.fill >= 0.9 || r0.n > 160) return void (done = !0);
+      let best = null;
+      // 1) לנסות להיכנס בעמוד אחד פחות (עד הקטנה מתונה, ואז מעט שוליים)
+      const lo0 = await run(-1.6);
+      if (lo0.n < r0.n) {
+        let a = -1.6,
+          b = 0;
+        for (let i = 0; i < 6; i++) {
+          const m = (a + b) / 2,
+            q = await run(m);
+          q.n < r0.n ? (a = m) : (b = m);
+        }
+        best = a;
+      } else {
+        // 2) אחרת – להגדיל מעט עד שהעמוד האחרון מתמלא, בלי להוסיף עמוד
+        let a = 0,
+          b = 1;
+        const hi = await run(1);
+        if (hi.n === r0.n) best = 1;
+        else {
+          for (let i = 0; i < 6; i++) {
+            const m = (a + b) / 2,
+              q = await run(m);
+            q.n === r0.n ? (a = m) : (b = m);
+          }
+          best = a;
+        }
+      }
+      await run(best);
+      Ja.autoNote = "📐 עימוד אוטומטי: כתב " + Ya.fs + "pt · רווח שורות " + Ya.lh;
+      done = !0;
+    } finally {
+      ((Ya.fs = B.fs), (Ya.lh = B.lh), (Ya.margin = B.margin), (Ya.kMg = B.kMg));
+      done ? (po(), Ja.autoNote && st(Ja.autoNote, 4e3), (Ja.autoNote = "")) : await foCore();
+    }
+  }
+  async function foCore(quiet) {
     {
       const t = !1 !== Ya.sd && Ua(Ja);
       if (t)
@@ -22053,7 +22128,7 @@ function doGet(e){
     }
     const t = Ka[Ya.layout],
       e = l("#printRoot");
-    ((e.innerHTML = ""), st("מעמד את החוברת…", 4e3));
+    ((e.innerHTML = ""), quiet || st("מעמד את החוברת…", 4e3));
     try {
       await document.fonts.ready;
     } catch (t) {}
@@ -22063,7 +22138,8 @@ function doGet(e){
       a = t.booklet ? Math.round(1.68 * aH) / 2 : aH,
       s = Ya.header ? 8 : 0,
       n = Ya.nums ? 7 : 0,
-      r = BOOK.titleNiqud || BOOK.title,
+      G0 = loFix(lo(Ja)),
+      r = G0.length && G0.every((g) => g && g.ht && g.vt === G0[0].vt) ? G0[0].vt : BOOK.titleNiqud || BOOK.title,
       f = (function (t) {
         const e = [];
         return (
@@ -22082,7 +22158,7 @@ function doGet(e){
                   grp: m(g(t.pname)),
                   newGroup: !0,
                 })
-              : (e.push({ cls: "ttl", html: t.ht || t.title, keep: !0, grp: t.title, newGroup: !0 }),
+              : (e.push({ cls: "ttl", html: t.title, keep: !0, grp: t.title, newGroup: !0 }),
                 t.items.forEach((i) => {
                   let c = i.b.filter((e) => !(("H" === e[0] || "h" === e[0]) && m(g(e[1])).trim() === m(g(t.title)).trim()));
                   if (i.n) {
@@ -22157,7 +22233,7 @@ function doGet(e){
           }),
           e
         );
-      })(lo(Ja));
+      })(G0);
     f.forEach((t, e) => {
       t.bi = e;
     });
@@ -22475,7 +22551,7 @@ function doGet(e){
           i
         );
       });
-    (G.forEach((t) => e.appendChild(t)), (Ja.built = { sides: G, pages: R.length, L: t, pageEls: R }), (to = 0), po());
+    (G.forEach((t) => e.appendChild(t)), (Ja.built = { sides: G, pages: R.length, L: t, pageEls: R }), (to = 0), quiet || po());
   }
   function po() {
     const t = Ja.built,
@@ -27725,6 +27801,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-10f", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עימוד אוטומטי בהדפסה", "בהגדרות ההדפסה: \"עימוד אוטומטי\" – המערכת מתאימה בעדינות ובאחידות את גודל הכתב ורווח השורות, כדי שהחוברת תסתיים בעמודים מלאים, בלי טורים ועמודים חצי ריקים."],
       ["2026-12-10e", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דיווח על תקלה או טעות", "בכפתור הצף ✦ – למעלה: \"דיווח על תקלה או טעות\". מכל דף באפליקציה – כותבים מה הבעיה, והמקום המדויק נשלח אוטומטית לעורך."],
       ["2026-12-10d", '<img class="ch-ic" src="ic/dove.webp" alt="">', "העוזר מבין מתי שואלים על האפליקציה", "כששואלים את העוזר על האפליקציה עצמה – איפה נמצא כפתור, איך משנים הגדרה, דיווח על תקלה – הוא עונה על הפונקציה ולא מחפש בספרים. ואם לא מצא – אפשר לשאול את העורך או לבקש ממנו לחפש בספרים."],
       ["2026-12-10c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "תיקוני הזוהר לפי דפים", "תיקוני הזוהר והקדמת ספר הזוהר מחולקים עכשיו לפי דפים, כמו שאר הזוהר – כל דף נפתח מתחילתו, ושם התיקון מופיע בכותרת הדף ובתוך הדף."],
