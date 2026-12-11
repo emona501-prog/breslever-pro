@@ -22436,7 +22436,27 @@ function doGet(e){
             const z = t.lastElementChild.getBoundingClientRect().bottom;
             return [...t.children].some((h) => /^(h|H|fold-t)$/.test(h.className) && z - h.getBoundingClientRect().bottom < 1.7 * C);
           });
-        for (let t = o + 1; t <= i; t += C / 2) if (l(t) && !bad()) return !0;
+        {
+          // בוחרים את הגובה שבו שני הטורים הכי שווים (ולא את הראשון שעובר)
+          const df = () => {
+            const hh = b.map((c) => (c.lastElementChild ? c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().top : 0));
+            return Math.max(...hh) - Math.min(...hh);
+          };
+          let bt = -1,
+            bd2 = 1e9;
+          for (let t = o + 1; t <= i + 0.01; t += C / 2)
+            if (l(t) && !bad()) {
+              const d = df();
+              if ((d < bd2 - 0.2 * C && ((bd2 = d), (bt = t)), d < 0.8 * C)) break;
+            }
+          if (bt > 0) {
+            l(bt);
+            // גובה הרצועה = הטור הארוך בפועל
+            const mx = Math.max(...b.map((c) => (c.lastElementChild ? c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().top : 0)));
+            mx > 2 && mx + 0.5 * C < bt - 2 && (u.style.height = Math.ceil(mx + 0.5 * C) + "px");
+            return !0;
+          }
+        }
         if (l(i) && !bad()) return !0;
         if ("strict" === fit) return undo();
         return (l(o + 1), !0);
@@ -22532,6 +22552,89 @@ function doGet(e){
         ext && cols.some((c) => blank(c) > 1.1 * C) && ((bd.style.height = sv[0]), (bd.style.lineHeight = sv[1]), touched.forEach(([x, m]) => (x.style.marginTop = m)));
       } catch (t) {}
     };
+    // ⚖️ השוואת טורים: כשאי אפשר לחלק את הטקסט שווה בשווה (כותרת/מקור שלא נחתכים) – הטור הקצר מתרווח עד גובה הטור הארוך
+    const eqCols = (bd) => {
+      try {
+        const cs = [...bd.children].filter((c) => c.lastElementChild);
+        if (2 !== cs.length) return;
+        const bot = (c) => c.lastElementChild.getBoundingClientRect().bottom,
+          sh = bot(cs[0]) < bot(cs[1]) ? cs[0] : cs[1],
+          tgt = Math.max(bot(cs[0]), bot(cs[1]));
+        let d = tgt - bot(sh);
+        if (d < 0.7 * C || d > 6 * C) return;
+        const pts = [...sh.children].slice(1).map((x) => [x, /^(h|H|lt)$/.test(x.className) ? 2 * C : "srcl" === x.className ? 0.8 * C : x.dataset.cont ? 0 : 0.7 * C]).filter((x) => x[1]),
+          cap = pts.reduce((a, x) => a + x[1], 0);
+        if (cap > 0) {
+          const f = Math.min(1, d / cap);
+          pts.forEach(([x, m]) => (x.style.marginTop = (parseFloat(getComputedStyle(x).marginTop) || 0) + m * f + "px"));
+          d = tgt - bot(sh);
+        }
+        if (d > 0.4 * C) {
+          const base = parseFloat(bd.style.lineHeight) || Ya.lh,
+            hc = bot(sh) - sh.getBoundingClientRect().top;
+          let k = Math.min(1.12, 1 + d / hc);
+          for (; k > 1.004; k -= 0.006) {
+            sh.style.lineHeight = String(base * k);
+            if (bot(sh) <= tgt + 1) break;
+          }
+          k > 1.004 || (sh.style.lineHeight = "");
+        }
+      } catch (t) {}
+    };
+    // טורים שווים תמיד: אם הטור הראשון קצר (כותרת עברה הלאה) – מקצרים את הטור השני לאותו גובה, והעודף עובר לעמוד הבא
+    const mkIt = (x, html) => ({
+      cls: x.className,
+      html: null == html ? x.innerHTML : html,
+      split: "P" === x.tagName && "srcl" !== x.className,
+      cont: !!x.dataset.cont,
+      grp: x.dataset.g,
+      bi: x.dataset.bi,
+      keep: /^(h|H|lt|ttl)$/.test(x.className),
+      noAbs: !0,
+    });
+    let finTrim = !1;
+    const trimLast = () => {
+      const c0 = b[0],
+        c1 = b[1],
+        tgt = c0.lastElementChild.getBoundingClientRect().bottom + 0.35 * C,
+        back = [];
+      for (; c1.lastElementChild && c1.lastElementChild.getBoundingClientRect().bottom > tgt;) {
+        const x = c1.lastElementChild,
+          wasSplit = "justify" === x.style.textAlignLast;
+        let rest = null;
+        if ("P" === x.tagName && "srcl" !== x.className && x.getBoundingClientRect().top < tgt - 1.6 * C) {
+          const full = x.innerHTML,
+            wA = so(full),
+            H = x.getBoundingClientRect().height,
+            cut = (lim) => {
+              let lo = 0,
+                hi = no(wA) - 1;
+              for (; lo < hi;) {
+                const m = Math.ceil((lo + hi) / 2);
+                ((x.innerHTML = ro(wA, m)[0]), lim() ? (lo = m) : (hi = m - 1));
+              }
+              return ((x.innerHTML = ro(wA, lo)[0]), lo);
+            };
+          let lo = cut(() => x.getBoundingClientRect().bottom <= tgt),
+            h1 = x.getBoundingClientRect().height;
+          if (lo >= 3 && H - h1 < 1.6 * C && !wasSplit) {
+            const h0 = h1;
+            ((lo = cut(() => x.getBoundingClientRect().height <= h0 - 0.6 * C)), (h1 = x.getBoundingClientRect().height));
+          }
+          lo >= 3 && h1 >= 1.6 * C ? ((x.style.textAlignLast = "justify"), (rest = Object.assign(mkIt(x, ro(wA, lo)[1]), { cont: !0 }))) : (x.innerHTML = full);
+        }
+        const it = rest || mkIt(x);
+        (wasSplit && B[0] && B[0].cont && !back.length ? (B[0] = Object.assign({}, B[0], { html: it.html + " " + B[0].html, cont: it.cont, noAbs: !0 })) : back.unshift(it), rest || x.remove());
+        if (rest) break;
+      }
+      for (; c1.lastElementChild && /^(h|H|lt)$/.test(c1.lastElementChild.className);) {
+        const x = c1.lastElementChild;
+        (back.unshift(mkIt(x)), x.remove());
+      }
+      for (let k = back.length - 1; k >= 0; k--) B.unshift(back[k]);
+      const hh = Math.max(...b.map((c) => (c.lastElementChild ? c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().top : 0)));
+      ((u.style.flex = "none"), (u.style.height = Math.ceil(hh + 0.5 * C) + "px"));
+    };
     // סיום עמוד כשנשארו כמה שורות ריקות בתחתית (כותרת/מקור שעברו לעמוד הבא): מאזנים את שני הטורים ומיישרים לתחתית
     fin = () => {
       try {
@@ -22540,12 +22643,17 @@ function doGet(e){
           f = lc.lastElementChild,
           g1 = f ? lc.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom : lc.clientHeight,
           g0 = b[0].getBoundingClientRect().bottom - b[0].lastElementChild.getBoundingClientRect().bottom;
-        if ((g1 < 0.9 * C && g0 < 0.9 * C) || g1 > 4.5 * C) return;
+        if (g1 < 0.9 * C && g0 < 0.9 * C) return;
         const full = u.clientHeight,
           jf = f && "justify" === f.style.textAlignLast;
+        if (g0 > g1 + 0.9 * C) {
+          if (!finTrim || !f) return;
+          (trimLast(), padBand(u, full - u.getBoundingClientRect().height), eqCols(u));
+          return;
+        }
         if (!O("strict")) return ((v = b[E] || b[b.length - 1]), void 0);
         const z2 = b[1].lastElementChild;
-        (jf && z2 && "P" === z2.tagName && (z2.style.textAlignLast = "justify"), padBand(u, full - u.getBoundingClientRect().height));
+        (jf && z2 && "P" === z2.tagName && (z2.style.textAlignLast = "justify"), padBand(u, full - u.getBoundingClientRect().height), eqCols(u));
       } catch (t) {}
     };
     let D = 0,
@@ -22675,7 +22783,7 @@ function doGet(e){
           const cw0 = b[0] && b[0].getBoundingClientRect().width;
           cw0 && (window.__pCW = cw0);
         }
-        (b.some((t) => t.childElementCount) && !O() && L(), b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
+        (b.some((t) => t.childElementCount) && (O() ? eqCols(u) : L()), b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
         ((x = t.grp), (p[p.length - 1].grp = p[p.length - 1].grp || x));
         const e = A(t);
         (null != t.bi && (e.dataset.bi = t.bi), e.classList.add("wide"), y.appendChild(e));
@@ -22808,7 +22916,7 @@ function doGet(e){
           const [i, l] = ro(e, c),
             a = A(Object.assign({}, t, { html: i }));
           ((a.style.textAlignLast = "justify"), v.appendChild(a), B.unshift(Object.assign({}, t, { html: l, newGroup: !1, cont: !0, tail2: !1 })));
-          M();
+          ((finTrim = !0), M(), (finTrim = !1));
           continue;
         }
       }
@@ -22853,12 +22961,13 @@ function doGet(e){
       const isHd = (x) => x && ["bkp", "lt", "ttl", "h", "H", "fold-t"].some((k) => x.classList.contains(k)),
         hs = [];
       for (let x = v.lastElementChild; isHd(x) && v.childElementCount > hs.length + 1; x = x.previousElementSibling) hs.unshift(x);
-      (hs.length ? (hs.forEach((x) => x.remove()), M(), hs.forEach((x) => v.appendChild(x))) : M(),
-        B.unshift(Object.assign({}, t, { newGroup: !1, tail2: !1 })));
+      (hs.forEach((x) => x.remove()), B.unshift(Object.assign({}, t, { newGroup: !1, tail2: !1 })));
+      for (let k = hs.length - 1; k >= 0; k--) B.unshift(Object.assign(mkIt(hs[k]), { split: !1, keep: !0 }));
+      ((finTrim = !0), M(), (finTrim = !1));
     }
     // ⚖️ סוף הטקסט: מאזנים את הטורים בעמוד האחרון (שני טורים באורך שווה, בלי טור ארוך וטור קצר)
     try {
-      b && b.length > 1 && b.some((t) => t.childElementCount) && O();
+      b && b.length > 1 && b.some((t) => t.childElementCount) && O() && eqCols(u);
     } catch (t) {}
     p.length > 1 && !p[p.length - 1].el.querySelector(".col > *, .pb > .bkp") && p.pop().el.remove();
     let I = "";
