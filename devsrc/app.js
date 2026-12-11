@@ -1238,6 +1238,7 @@ function MAIN(t) {
       t.setAttribute("data-theme", "black" === O.theme ? "night" : O.theme),
       t.toggleAttribute("data-black", "black" === O.theme),
       document.body.classList.toggle("nogloss", !O.gloss),
+      document.body.classList.toggle("cards", !!O.cards),
       document.body.classList.toggle("readck", !!O.readCk),
       document.body.classList.toggle("itmore", !!O.itMore),
       l("#fab").classList.toggle("hide", !O.fab));
@@ -7069,6 +7070,95 @@ function MAIN(t) {
         t.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון את המפרשים. בדקו את החיבור ונסו שוב.</div>';
       });
   }
+  // 📜 מפרש לבדו: קוראים מפרש אחד ברצף על כל הפרק, בלי הפסוקים
+  function msOpen(si, ci, nm) {
+    const sec = n[si];
+    if (!sec || !/^V\d+$/.test(sec.g || "")) return;
+    const v = +sec.g.slice(1),
+      ch = sec.c[ci];
+    if (!ch) return;
+    const gi = sec.id.slice(sec.id.indexOf("g") + 1);
+    mgLoad(v)
+      .then((c) => {
+        const rows = ch.i.map((it, ii) => [it, ii, c.c[gi + "." + ci + "." + ii] || []]),
+          names = c.n.filter((x, k) => rows.some((r) => r[2].some((t) => t[0] === k)));
+        if (!names.length) return void st("אין מפרשים בפרק הזה");
+        const sv = s.get("msName", "");
+        ((nm = nm && names.includes(nm) ? nm : names.includes(sv) ? sv : names.includes('רש"י') ? 'רש"י' : names[0]), s.set("msName", nm));
+        const k = c.n.indexOf(nm),
+          fresh = !l("#msOv"),
+          ov = l("#msOv") || document.createElement("div"),
+          // פרק קודם / הבא – גם מעבר לחלק הסמוך באותו ספר
+          step = (d) => {
+            let a = si,
+              b2 = ci + d;
+            if (b2 < 0) {
+              if (!n[a - 1] || n[a - 1].g !== sec.g) return null;
+              (a--, (b2 = n[a].c.length - 1));
+            } else if (b2 >= sec.c.length) {
+              if (!n[a + 1] || n[a + 1].g !== sec.g) return null;
+              (a++, (b2 = 0));
+            }
+            return [a, b2];
+          },
+          pv = step(-1),
+          nx = step(1),
+          body = rows
+            .map((r) => {
+              const x = r[2].find((t) => t[0] === k);
+              return x ? '<div class="ms-i"><button type="button" class="ms-v" data-msgo="' + sec.id + "." + ci + "." + r[1] + '">' + o(r[0].n || String(r[1] + 1)) + '</button><div class="ms-x">' + x[1] + "</div></div>" : "";
+            })
+            .join("");
+        ((ov.id = "msOv"),
+          (ov.innerHTML =
+            '<div class="ms-top"><button type="button" class="ibtn" data-msx aria-label="סגור"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="ms-ttl"><b>' +
+            o(nm) +
+            "</b><small>" +
+            o(m(g(($t[v] || {}).title || "")) + " · " + g(ch.t)) +
+            '</small></div></div><div class="ms-names">' +
+            names.map((x) => '<button type="button" data-msn="' + o(x) + '"' + (x === nm ? ' class="on"' : "") + ">" + o(x) + "</button>").join("") +
+            '</div><div class="ms-body txt">' +
+            (body || '<div class="mg-ld">אין ' + o(nm) + " בפרק הזה</div>") +
+            '</div><div class="ms-nav">' +
+            (nx ? '<button type="button" class="btn" data-msc="' + nx.join(",") + '">הפרק הבא ‹</button>' : "<span></span>") +
+            (pv ? '<button type="button" class="btn" data-msc="' + pv.join(",") + '">› הפרק הקודם</button>' : "<span></span>") +
+            "</div>"));
+        const close = (pop) => {
+          (ov.remove(), window.removeEventListener("popstate", ov._pop));
+          if (!pop)
+            try {
+              history.state && history.state.ms && history.back();
+            } catch (t) {}
+        };
+        if (fresh) {
+          document.body.appendChild(ov);
+          try {
+            history.pushState({ v: Bt.v, p: Bt.p, ms: 1 }, "");
+          } catch (t) {}
+          ((ov._pop = () => close(!0)), window.addEventListener("popstate", ov._pop));
+        }
+        ((ov.scrollTop = 0),
+          (ov.onclick = (ev) => {
+            const t = ev.target.closest("[data-msx],[data-msn],[data-msc],[data-msgo]");
+            if (!t) return;
+            if (null != t.dataset.msx) return close();
+            if (t.dataset.msn) return msOpen(si, ci, t.dataset.msn);
+            if (t.dataset.msc) {
+              const q = t.dataset.msc.split(",").map(Number);
+              return msOpen(q[0], q[1], nm);
+            }
+            if (t.dataset.msgo) {
+              const id = t.dataset.msgo;
+              (close(), setTimeout(() => Ye(id), 120));
+            }
+          }));
+      })
+      .catch(() => st("לא הצלחתי לטעון את המפרשים. בדקו את החיבור ונסו שוב.", 3000));
+  }
+  document.addEventListener("click", (t) => {
+    const e = t.target.closest && t.target.closest("[data-mgsolo]");
+    e && Bt && "reader" === Bt.v && null != Bt.p.si && (t.preventDefault(), msOpen(Bt.p.si, Bt.p.ci || 0));
+  });
   let mgFillT = 0;
   function mgFillSoon() {
     clearTimeout(mgFillT);
@@ -7132,6 +7222,47 @@ function MAIN(t) {
             }))
       : Promise.reject(new Error("nozh"));
   }
+  // 🗂️ תצוגת כרטיסיות: פסקה ארוכה מתחלקת לקטעים קצרים (בסוף משפט), וכל קטע מוצג בכרטיס משלו
+  function cdSplit(html) {
+    const out = [];
+    let depth = 0,
+      par = 0,
+      start = 0,
+      len = 0,
+      i = 0;
+    const N = html.length;
+    for (; i < N; i++) {
+      const ch = html[i];
+      if ("<" === ch) {
+        const e = html.indexOf(">", i);
+        if (e < 0) break;
+        const tg = html.slice(i, e + 1);
+        (/^<\//.test(tg) ? depth-- : /\/>$/.test(tg) || /^<(br|img|hr)\b/i.test(tg) || depth++, (i = e));
+        continue;
+      }
+      (len++, "(" === ch || "[" === ch ? par++ : (")" === ch || "]" === ch) && par > 0 && par--);
+      if (depth <= 0 && !par && len >= 240 && ("." === ch || ":" === ch) && " " === html[i + 1] && N - i > 140) (out.push(html.slice(start, i + 1)), (start = i + 2), (len = 0));
+    }
+    return (out.push(html.slice(start)), out);
+  }
+  function cdApply() {
+    if (!document.body.classList.contains("cards")) return;
+    a("#reader .item:not(.mgv) .txt > p:not([class]):not([data-cd])").forEach((P) => {
+      P.dataset.cd = "1";
+      if (P.textContent.length < 520) return;
+      const parts = cdSplit(P.innerHTML);
+      if (parts.length < 2) return;
+      P.innerHTML = parts[0];
+      let prev = P;
+      parts.slice(1).forEach((h) => {
+        const q = document.createElement("p");
+        ((q.dataset.cd = "1"), (q.innerHTML = h), prev.after(q), (prev = q));
+      });
+    });
+  }
+  try {
+    new MutationObserver(() => setTimeout(cdApply, 30)).observe(document.getElementById("reader"), { childList: !0, subtree: !0 });
+  } catch (t) {}
   function zhApply() {
     const t = document.getElementById("reader");
     if (!t) return;
@@ -7195,6 +7326,7 @@ function MAIN(t) {
         i("std", "mishna" === e.cat ? "📖 משנה ומפרשים" : "gemara" === e.cat ? "📖 גמרא ומפרשים" : "📖 פסוק ומפרשים") +
         i("clean", "✨ תצוגה נקייה") +
         i("all", "📚 הכול פתוח") +
+        '<button type="button" data-mgsolo="1">מפרש לבדו</button>' +
         '</div><div class="tn-hint">' +
         hi(
           ('<b>📖 פסוק ומפרשים</b> – כל פסוק פעם אחת, ומתחתיו לחצן "מפרשים". לחיצה פותחת את שמות המפרשים שיש על הפסוק, ולחיצה על שם פותחת את הפירוש. המפרשים שפתחתם נפתחים מעצמם גם בפסוקים הבאים.<br><b>✨ תצוגה נקייה</b> – רק הפסוקים ברצף, ובסוף כל פסוק חץ קטן שפותח את המפרשים.<br><b>📚 הכול פתוח</b> – פסוק ואחריו כל המפרשים שלו, וכן הלאה.').replace(/הפסוקים/g, "mishna" === e.cat ? "המשניות" : "gemara" === e.cat ? "הקטעים" : "הפסוקים").replace(/פסוק/g, "mishna" === e.cat ? "משנה" : "gemara" === e.cat ? "קטע" : "פסוק") +
@@ -8478,7 +8610,9 @@ function MAIN(t) {
       ]
         .map((t) => '<button data-v="' + t[0] + '" class="' + (O.theme === t[0] ? "on" : "") + '">' + t[1] + "</button>")
         .join("") +
-      '</div></div><div class="sw"><span>הצג ניקוד</span><input type="checkbox" id="nqc" ' +
+      '</div></div><div class="sw"><span>תצוגת כרטיסיות<br><small style="font-weight:400;color:var(--muted)">הטקסט מחולק לקטעים קצרים, כל קטע בכרטיס משלו</small></span><input type="checkbox" id="cdc" ' +
+      (O.cards ? "checked" : "") +
+      '></div><div class="sw"><span>הצג ניקוד</span><input type="checkbox" id="nqc" ' +
       (O.niqud ? "checked" : "") +
       '></div><div class="sw"><span>הצג הערות קטנות בסוגריים</span><input type="checkbox" id="glc" ' +
       (O.gloss ? "checked" : "") +
@@ -8526,6 +8660,11 @@ function MAIN(t) {
       }),
       (l("#glc", t).onchange = (t) => {
         ((O.gloss = t.target.checked), j());
+      }),
+      (l("#cdc", t).onchange = (t) => {
+        ((O.cards = t.target.checked), j());
+        const y0 = window.scrollY;
+        "reader" === Bt.v && (Pt(Bt.v, Bt.p), window.scrollTo(0, y0));
       }),
       (l("#alc", t).onchange = (t) => {
         ((O.align = t.target.checked ? "justify" : "right"), j());
@@ -28466,6 +28605,8 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-11e", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגת כרטיסיות", "בהגדרות ← תצוגת הטקסט נוספה \"תצוגת כרטיסיות\": כל ספר מתחלק לקטעים קצרים, כל קטע בכרטיס משלו. בספרים עם מפרשים – המפרשים נפתחים בתוך הכרטיס."],
+      ["2026-12-11d", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מפרש לבדו", "בספרים עם מפרשים (תנ\"ך, משנה, גמרא, שולחן ערוך) נוסף הלחצן \"מפרש לבדו\": בוחרים מפרש, למשל רש\"י, וקוראים אותו ברצף על כל הפרק, בלי הפסוקים."],
       ["2026-12-11c", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "ליקוטים נבחרים שלי", "אהבת דיבור? סמן אותו באצבע ולחץ \"שמור אצלי\". הוא נשמר עם המקור ב\"ליקוטים נבחרים שלי\" – הלשונית הראשונה באזור שלי – ולחיצה עליו מחזירה אותך למקום בספר."],
       ["2026-12-11b", '<img class="ch-ic" src="ic/moon.webp" alt="">', "מסך שחור עם אותיות לבנות", "בהגדרות ← תצוגת הטקסט ← רקע נוספה האפשרות \"שחור\": רקע שחור לגמרי ואותיות לבנות, ללימוד ממושך מהטלפון."],
       ["2026-12-11a", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "\"יהי רצון\" לפני הלימוד ו\"מודים\" בסיומו", "נוסח \"הריני מקשר עצמי\" לצדיקים ולרבנו הקדוש – פעם ביום לפני תפילה, תיקון הכללי, תהלים ולימוד, בנוסח המתאים לכל ספר. פעם ביום, בכניסה הראשונה לספר לימוד, מופיעה תפילת \"יהי רצון\" שלפני הלימוד, ובסיום הלימוד – \"מודה אני לפניך\". לפני לימוד הזוהר הקדוש מופיעה התפילה שקודם לימוד הזוהר. אפשר לכבות בהגדרות ← טיפים."],
