@@ -1235,13 +1235,14 @@ function MAIN(t) {
       t.style.setProperty("--lh", O.lh),
       t.style.setProperty("--align", O.align),
       t.style.setProperty("--text-font", Z[O.font] || Z.frank),
-      t.setAttribute("data-theme", O.theme),
+      t.setAttribute("data-theme", "black" === O.theme ? "night" : O.theme),
+      t.toggleAttribute("data-black", "black" === O.theme),
       document.body.classList.toggle("nogloss", !O.gloss),
       document.body.classList.toggle("readck", !!O.readCk),
       document.body.classList.toggle("itmore", !!O.itMore),
       l("#fab").classList.toggle("hide", !O.fab));
     const e = document.querySelector("meta[name=theme-color]");
-    e && (e.content = "night" === O.theme ? "#0f1524" : "sepia" === O.theme ? "#f1e6cf" : "#f7f2e7");
+    e && (e.content = "black" === O.theme ? "#000000" : "night" === O.theme ? "#0f1524" : "sepia" === O.theme ? "#f1e6cf" : "#f7f2e7");
   }
   function z() {
     const t = +O.focusDelay;
@@ -1522,7 +1523,7 @@ function MAIN(t) {
       try { skyOff(); } catch (e) {}
     }
     const e = J(),
-      i = "night" === O.theme;
+      i = "night" === O.theme || "black" === O.theme;
     let c = "";
     if ("custom" === e) {
       const t = s.get("bgImg", "");
@@ -8473,6 +8474,7 @@ function MAIN(t) {
         ["light", "☀ בהיר"],
         ["sepia", "📜 קלף"],
         ["night", "🌙 לילה"],
+        ["black", "⚫ שחור"],
       ]
         .map((t) => '<button data-v="' + t[0] + '" class="' + (O.theme === t[0] ? "on" : "") + '">' + t[1] + "</button>")
         .join("") +
@@ -8656,6 +8658,86 @@ function MAIN(t) {
       return { p: e, n: i };
     });
   }
+  // ⭐ ליקוטים נבחרים שלי – דיבורים שהמשתמש שמר לעצמו, עם המקור וקישור חזרה למקום
+  const PK = {
+    all: () => s.get("myPicks", []) || [],
+    add(id, txt) {
+      const it = y[id];
+      if (!it) return;
+      const a = PK.all(),
+        sel = !!(txt && txt.trim()),
+        t = (sel ? txt : g(it.it.b.map((t) => t[1]).join(" "))).replace(/\s+/g, " ").trim().slice(0, 6000);
+      if (!t) return;
+      if (a.some((x) => x.id === id && x.t === t)) return void st("כבר שמור בליקוטים הנבחרים שלך");
+      (a.unshift({ id: id, t: t, src: M(it), sel: sel, ts: Date.now() }), s.set("myPicks", a), st('נשמר ב"ליקוטים נבחרים שלי" – באזור שלי', 2800));
+    },
+    del(ts) {
+      s.set(
+        "myPicks",
+        PK.all().filter((x) => String(x.ts) !== String(ts)),
+      );
+    },
+    open(ts) {
+      const x = PK.all().find((x) => String(x.ts) === String(ts));
+      if (!x) return;
+      if (!y[x.id]) return void st("המקור של הדיבור הזה לא נמצא בספרים הטעונים כרגע", 3000);
+      Ye(x.id);
+      x.sel &&
+        setTimeout(() => {
+          window.__hlQuiet = 1;
+          try {
+            hlMark(x.id, x.t.split(" ").slice(0, 12).join(" "));
+          } catch (t) {}
+          setTimeout(() => (window.__hlQuiet = 0), 6000);
+        }, 700);
+    },
+    html() {
+      const a = PK.all();
+      return a.length
+        ? '<div class="sect-h" style="margin:4px 6px 10px">ליקוטים נבחרים שלי (' +
+            a.length +
+            ")</div>" +
+            a
+              .map(
+                (x) =>
+                  '<div class="pcard pk-card" data-pk="' +
+                  x.ts +
+                  '"><div class="pk-t">' +
+                  o(x.t) +
+                  '</div><div class="pk-s">' +
+                  o(x.src || "") +
+                  '</div><div class="acts2"><button class="btn sm" data-pko="' +
+                  x.ts +
+                  '">פתח במקור</button><button class="btn sm" data-pkc="' +
+                  x.ts +
+                  '">העתק</button><button class="btn sm" data-pks="' +
+                  x.ts +
+                  '">שתף</button><button class="btn sm" data-pkd="' +
+                  x.ts +
+                  '">הסר</button></div></div>',
+              )
+              .join("")
+        : '<div class="empty"><img src="ic/scroll.webp" alt="" style="width:64px;height:64px;display:block;margin:0 auto 10px">עדיין לא שמרת דיבורים.<br>בזמן הלימוד, סמן באצבע את המילים שאהבת ולחץ "שמור אצלי".</div>';
+    },
+    bind(root) {
+      const txt = (ts) => {
+        const x = PK.all().find((x) => String(x.ts) === String(ts));
+        return x ? x.t + "\n(" + (x.src || "") + ")" : "";
+      };
+      (a("[data-pko]", root).forEach((b) => (b.onclick = (ev) => (ev.stopPropagation(), PK.open(b.dataset.pko)))),
+        a("[data-pkc]", root).forEach((b) => (b.onclick = (ev) => (ev.stopPropagation(), nt(txt(b.dataset.pkc))))),
+        a("[data-pks]", root).forEach(
+          (b) =>
+            (b.onclick = (ev) => {
+              ev.stopPropagation();
+              const t = txt(b.dataset.pks);
+              navigator.share ? navigator.share({ text: t }).catch(() => {}) : nt(t);
+            }),
+        ),
+        a("[data-pkd]", root).forEach((b) => (b.onclick = (ev) => (ev.stopPropagation(), PK.del(b.dataset.pkd), Ft.mine()))),
+        a(".pk-card", root).forEach((c) => (c.onclick = () => PK.open(c.dataset.pk))));
+    },
+  };
   function qi(t, e) {
     const i = y[t];
     if (!i) return;
@@ -8664,6 +8746,7 @@ function MAIN(t) {
     const r = tt.basket.includes(t),
       f = Ii().some((e) => e.id === t),
       d = [
+        ["keep", "⭐", "שמור בליקוטים הנבחרים שלי"],
         ["copyo", "✂️", "העתק בלבד"],
         ["copy", "📋", "העתק עם מקור"],
         ["copyn", "🔤", "העתק ללא ניקוד"],
@@ -8877,6 +8960,9 @@ function MAIN(t) {
                 break;
               case "room":
                 (jn(e, 0), Wt());
+                break;
+              case "keep":
+                (PK.add(e, ji ? ji.t : ""), Wt());
                 break;
               case "basket": {
                 const t = tt.basket.indexOf(e);
@@ -13725,7 +13811,7 @@ function MAIN(t) {
       }
     }
     const at = txt.indexOf(want);
-    if (at < 0) return void st("🖍️ לא מצאתי את המילה המסומנת בקטע (אולי כבר תוקנה)", 3500);
+    if (at < 0) return void (window.__hlQuiet || st("🖍️ לא מצאתי את המילה המסומנת בקטע (אולי כבר תוקנה)", 3500));
     const a = map[at],
       b = map[at + want.length - 1],
       r = document.createRange();
@@ -20581,6 +20667,10 @@ function doGet(e){
       f = (t) => "all" === Ia || y[t].s.g === Ia;
     if ("goals" === qa) {
       ((e.innerHTML = '<div class="gl-list gl-page">' + goalsHtml() + '</div><div class="row2" style="margin:12px 4px;flex-wrap:wrap"><button class="btn pri" type="button" onclick="window.__goalsOpen()">🎯 ניהול היעדים</button></div>'), goalsBind(e));
+      return;
+    }
+    if ("picks" === qa) {
+      ((e.innerHTML = PK.html()), PK.bind(e));
       return;
     }
     if ("bm" === qa) {
@@ -28376,6 +28466,8 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-11c", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "ליקוטים נבחרים שלי", "אהבת דיבור? סמן אותו באצבע ולחץ \"שמור אצלי\". הוא נשמר עם המקור ב\"ליקוטים נבחרים שלי\" – הלשונית הראשונה באזור שלי – ולחיצה עליו מחזירה אותך למקום בספר."],
+      ["2026-12-11b", '<img class="ch-ic" src="ic/moon.webp" alt="">', "מסך שחור עם אותיות לבנות", "בהגדרות ← תצוגת הטקסט ← רקע נוספה האפשרות \"שחור\": רקע שחור לגמרי ואותיות לבנות, ללימוד ממושך מהטלפון."],
       ["2026-12-11a", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "\"יהי רצון\" לפני הלימוד ו\"מודים\" בסיומו", "נוסח \"הריני מקשר עצמי\" לצדיקים ולרבנו הקדוש – פעם ביום לפני תפילה, תיקון הכללי, תהלים ולימוד, בנוסח המתאים לכל ספר. פעם ביום, בכניסה הראשונה לספר לימוד, מופיעה תפילת \"יהי רצון\" שלפני הלימוד, ובסיום הלימוד – \"מודה אני לפניך\". לפני לימוד הזוהר הקדוש מופיעה התפילה שקודם לימוד הזוהר. אפשר לכבות בהגדרות ← טיפים."],
       ["2026-12-10f", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עימוד אוטומטי בהדפסה", "בהגדרות ההדפסה: \"עימוד אוטומטי\" – המערכת מתאימה בעדינות ובאחידות את גודל הכתב ורווח השורות, כדי שהחוברת תסתיים בעמודים מלאים, בלי טורים ועמודים חצי ריקים."],
       ["2026-12-10e", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דיווח על תקלה או טעות", "בכפתור הצף ✦ – למעלה: \"דיווח על תקלה או טעות\". מכל דף באפליקציה – כותבים מה הבעיה, והמקום המדויק נשלח אוטומטית לעורך."],
@@ -34820,9 +34912,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     const c = document.createElement("div");
     ((c.id = "selBar"),
       (c.style.cssText =
-        "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + var(--safe-b));z-index:150;display:none;gap:6px;background:var(--navy);padding:6px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)"),
+        "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + var(--safe-b));z-index:150;display:none;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw;background:var(--navy);padding:6px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)"),
       (c.innerHTML =
-        '<button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
+        '<button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="keep"><img src="ic/bookmark.webp" alt="" style="height:16px;vertical-align:-3px"> שמור אצלי</button><button class="btn sm" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
       document.body.appendChild(c));
     const l = () => {
         const t = window.getSelection();
@@ -34886,6 +34978,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               window.getSelection().removeAllRanges();
             } catch (t) {}
             ((i = ""), q ? QF.open(q) : Tf.on ? Tf.edit(o.id) : PRF.edit(o.id));
+          } else if ("keep" === e.dataset.s) {
+            c.style.display = "none";
+            try {
+              window.getSelection().removeAllRanges();
+            } catch (t) {}
+            ((i = o.txt), PK.add(o.id, o.txt));
           } else if ("img" === e.dataset.s) a(o);
           else if ("prl" === e.dataset.s) {
             c.style.display = "none";
