@@ -33216,12 +33216,28 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               '"><span class="cal-badge">' +
               k(t.h.day) +
               '</span><span class="t" style="font-size:15.5px">' +
-              c.map((t) => o(Xo(t))).join(" · ") +
+              (function () {
+                // בשורה: רק השמות המקוריים של הלוח; ההוספות – בלשונית נפתחת מתחת
+                const m0 = c.filter((t) => !yo2S.has(t)),
+                  x0 = c.filter((t) => yo2S.has(t));
+                t._hm = m0.length ? m0 : x0.slice(0, 3);
+                t._hx = m0.length ? x0 : x0.slice(3);
+                return t._hm.map((t) => o(Xo(t))).join(" · ");
+              })() +
               "<small>" +
               zt[t.g.getDay()] +
               " · " +
               t.g.toLocaleDateString("he-IL") +
-              "</small></span></button>",
+              "</small></span></button>" +
+              (t._hx.length
+                ? '<details class="hil-more hm-l"><summary>עוד ' +
+                  t._hx.length +
+                  ' צדיקים</summary><button class="row" data-i="' +
+                  i +
+                  '"><span class="t" style="font-size:15px">' +
+                  t._hx.map((t) => o(Xo(t))).join(" · ") +
+                  "</span></button></details>"
+                : ""),
           )
           .join("") +
         "</div>"),
