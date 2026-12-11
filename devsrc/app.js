@@ -16889,17 +16889,49 @@ function MAIN(t) {
     TF_OUT = "מודה אני לפניך ה' אלהי, ששמת חלקי מיושבי בית המדרש, ולא שמת חלקי מיושבי קרנות. שאני משכים והם משכימים, אני משכים לדברי תורה, והם משכימים לדברים בטלים. אני עמל והם עמלים, אני עמל ומקבל שכר, והם עמלים ואינם מקבלים שכר. אני רץ והם רצים, אני רץ לחיי העולם הבא, והם רצים לבאר שחת. שנאמר: ואתה אלהים תורדם לבאר שחת, אנשי דמים ומרמה לא יחצו ימיהם, ואני אבטח בך.",
     TF_ZO = "רבון העולמים ואדוני האדונים, אב הרחמים והסליחות, מודים אנחנו לפניך ה' אלהינו ואלהי אבותינו, בקדה ובהשתחויה, שקרבתנו לתורתך ולעבודתך עבודת הקדש, ונתת לנו חלק בסודות תורתך הקדושה. מה אנו ומה חיינו אשר עשית עמנו חסד גדול כזה. על כן אנחנו מפילים תחנונינו לפניך, שתמחל ותסלח לכל חטאתינו ועונותינו, ואל יהיו עונותינו מבדילים בינינו לבינך. ובכן יהי רצון מלפניך ה' אלהינו ואלהי אבותינו, שתכונן את לבבנו ליראתך ואהבתך, ותקשיב אזניך לדברינו אלה, ותפתח לבבנו הערל בסודות תורתך, ויהיה למודנו זה נחת רוח לפני כסא כבודך כריח ניחוח, ותאציל עלינו אור מקור נשמתנו בכל בחינתנו, ושיתנוצצו ניצוצות עבדיך הקדושים אשר על ידם גלית דבריך אלה בעולם. וזכותם וזכות אבותם וזכות תורתם ותמימותם וקדשתם יעמד לנו לבל נכשל בדברים אלו. ובזכותם תאיר עינינו במה שאנו לומדים, כמאמר נעים זמירות ישראל: גל עיני ואביטה נפלאות מתורתך. כי ה' יתן חכמה, מפיו דעת ותבונה. יהיו לרצון אמרי פי והגיון לבי לפניך, ה' צורי וגואלי.";
   const tfT = { cat: null, at: 0 };
-  function tfCat(e) {
+  // 🔗 נוסח "הריני מקשר עצמי" – פעם ביום לכל סוג, לפני תפילה / תיקון הכללי / תהלים / לימוד
+  const HK_W = {
+      tf: ["בתפילתי"],
+      tk: ["בקריאת עשרה מזמורים אלה"],
+      teh: ["באמירת התהלים האלה"],
+      rn: ["בלימוד הספר הקדוש הזה"],
+      tanach: ['בלימוד התנ"ך הזה'],
+      mishna: ["בלימוד המשנה הזו", "ולרבנו הקדוש רבי יהודה הנשיא ולכל התנאים הקדושים זכותם יגן עלינו אמן"],
+      gemara: ["בלימוד הגמרא הזה", "ולכל התנאים והאמוראים הקדושים זכותם יגן עלינו אמן"],
+      midrash: ["בלימוד המדרש הזה"],
+      sa: ["בלימוד שולחן ערוך זה", "ולמרן השולחן ערוך רבי יוסף קארו זכותו יגן עלינו אמן"],
+      z: ["בלימוד הזוהר הקדוש", "ולתנא האלקי רבי שמעון בר יוחאי ולכל החבריא קדישא זכותם יגן עלינו אמן"],
+    },
+    hkText = (k) => {
+      const w = HK_W[k];
+      return w
+        ? "הריני מקשר עצמי " + w[0] + " לכל הצדיקים האמתיים שבדורנו ולכל הצדיקים שוכני עפר" + (w[1] ? " " + w[1] : "") + ", והריני מקשר עצמי לרבנו הקדוש רבי נחמן בן פיגא זכותו יגן עלינו אמן."
+        : "";
+    };
+  // מחזיר [סוג תפילה/לימוד, סוג נוסח ההתקשרות]
+  function tfKind(t, e) {
     try {
+      if ("tikkun" === t) return [null, "tk"];
+      if ("reader" !== t) return [null, null];
       const sec = e && null != e.si ? n[e.si] : null;
-      if (!sec || !/^V\d+$/.test(sec.g || "")) return null;
+      if (!sec || !/^V\d+$/.test(sec.g || "")) return [null, null];
       const b = $t[+sec.g.slice(1)] || {},
         c = b.cat || "",
         ti = b.title || "";
-      if ("zohar" === c) return "z";
-      if (/^(rn|rnt|tcherin|anash|kuntres|tanach|mishna|gemara|midrash|sa)$/.test(c) && !/תפיל|תחנונים|שמות הצדיקים|תהלים|תהילים|השתפכות/.test(ti)) return "l";
+      if ("zohar" === c) return ["z", "z"];
+      if ("teh" === c || /שיר המעלות/.test(ti)) return [null, "teh"];
+      if (/תיקון הכללי/.test(ti)) return [null, "tk"];
+      if (/^(sidur|birkat|misc)$/.test(c)) return [null, "tf"];
+      if (/^(rn|rnt|tcherin|anash|kuntres|tanach|mishna|gemara|midrash|sa)$/.test(c)) {
+        if (/תפיל|תחנונים|השתפכות/.test(ti)) return [null, "tf"];
+        if (/שמות הצדיקים|תהלים|תהילים/.test(ti)) return [null, null];
+        return ["l", /^(tanach|mishna|gemara|midrash|sa)$/.test(c) ? c : "rn"];
+      }
     } catch (t) {}
-    return null;
+    return [null, null];
+  }
+  function tfCat(e) {
+    return tfKind("reader", e)[0];
   }
   // יום הלימוד מתחיל מעט לפני השעה שבה המשתמש רגיל לפתוח ספר (3:00 עד שיש מספיק נתונים)
   function tfStart() {
@@ -16913,7 +16945,7 @@ function MAIN(t) {
     d.setHours(d.getHours() - tfStart());
     return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
   }
-  function tfShow(title, text, btn) {
+  function tfShow(title, text, btn, hk) {
     const old = document.getElementById("tfOv");
     old && old.remove();
     const ov = document.createElement("div");
@@ -16922,7 +16954,8 @@ function MAIN(t) {
     ov.innerHTML =
       '<div style="background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px 18px;max-width:540px;max-height:86vh;overflow:auto;text-align:center;box-shadow:var(--shadow)">' +
       '<div style="font-weight:700;font-size:18px;color:var(--accent);margin-bottom:10px">' + o(title) + "</div>" +
-      '<div style="font-size:21px;line-height:1.95;text-align:justify;white-space:pre-line">' + o(text) + "</div>" +
+      (hk ? '<div style="font-size:20px;line-height:1.9;text-align:justify;' + (text ? "padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)" : "") + '">' + o(hk) + "</div>" : "") +
+      (text ? '<div style="font-size:21px;line-height:1.95;text-align:justify;white-space:pre-line">' + o(text) + "</div>" : "") +
       '<button type="button" class="btn" id="tfOk" style="margin-top:14px;width:100%">' + o(btn) + "</button>" +
       '<button type="button" id="tfNo" style="margin-top:10px;background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline">לא להציג שוב (אפשר להחזיר בהגדרות)</button></div>';
     document.body.appendChild(ov);
@@ -16939,17 +16972,24 @@ function MAIN(t) {
       (s.set("tfSec", { d: d, n: Math.round(tot) }), (tfT.cat = null));
       "reader" !== t && tot >= 120 && s.get("tfOutDay", "") !== d && (s.set("tfOutDay", d), setTimeout(() => tfShow("בסיום הלימוד", TF_OUT, "אמרתי"), 500));
     }
-    if ("reader" !== t) return;
-    const c = tfCat(e);
-    if (((tfT.cat = c), (tfT.at = Date.now()), !c)) return;
-    if ("z" === c) {
-      s.get("tfZDay", "") !== d && (s.set("tfZDay", d), setTimeout(() => tfShow("תפילה קודם לימוד הזוהר", TF_ZO, "אמרתי, מתחילים ללמוד"), 600));
-    } else if (s.get("tfInDay", "") !== d) {
+    const [c, hkK] = tfKind(t, e);
+    "reader" === t && ((tfT.cat = c), (tfT.at = Date.now()));
+    // נוסח ההתקשרות – פעם ביום לכל סוג
+    const hkD = s.get("hkDay", {}) || {};
+    let hk = "";
+    hkK && hkD[hkK] !== d && ((hk = hkText(hkK)), (hkD[hkK] = d), s.set("hkDay", hkD));
+    let title = "",
+      text = "",
+      btn = "אמרתי, מתחילים ללמוד";
+    if ("z" === c) s.get("tfZDay", "") !== d && (s.set("tfZDay", d), (title = "תפילה קודם לימוד הזוהר"), (text = TF_ZO));
+    else if ("l" === c && s.get("tfInDay", "") !== d) {
       const nw = new Date(),
         hs = s.get("tfHours", []) || [];
-      (hs.push(nw.getHours() + nw.getMinutes() / 60), s.set("tfHours", hs.slice(-14)), s.set("tfInDay", d));
-      setTimeout(() => tfShow("לפני הלימוד", TF_IN, "אמרתי, מתחילים ללמוד"), 600);
+      (hs.push(nw.getHours() + nw.getMinutes() / 60), s.set("tfHours", hs.slice(-14)), s.set("tfInDay", d), (title = "לפני הלימוד"), (text = TF_IN));
     }
+    if (!text && !hk) return;
+    title || ((title = /^(tf|tk|teh)$/.test(hkK) ? "לפני התפילה" : "לפני הלימוד"), "tk" === hkK && (title = "לפני התיקון הכללי"), "teh" === hkK && (title = "לפני אמירת התהלים"), /^(tf|tk|teh)$/.test(hkK) && (btn = "אמרתי"));
+    setTimeout(() => tfShow(title, text, btn, hk), 600);
   }
   // סיום בדיקת החנוכה במכשיר המנהל (פעם אחת) – החנוכיה תידלק בזמנה
   s.get("chanTestEnd59", 0) || (s.set("chanTestEnd59", 1), s.get("chanTest", "") && s.set("chanTest", ""));
@@ -28336,7 +28376,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-11a", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "\"יהי רצון\" לפני הלימוד ו\"מודים\" בסיומו", "פעם ביום, בכניסה הראשונה לספר לימוד, מופיעה תפילת \"יהי רצון\" שלפני הלימוד, ובסיום הלימוד – \"מודה אני לפניך\". לפני לימוד הזוהר הקדוש מופיעה התפילה שקודם לימוד הזוהר. אפשר לכבות בהגדרות ← טיפים."],
+      ["2026-12-11a", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "\"יהי רצון\" לפני הלימוד ו\"מודים\" בסיומו", "נוסח \"הריני מקשר עצמי\" לצדיקים ולרבנו הקדוש – פעם ביום לפני תפילה, תיקון הכללי, תהלים ולימוד, בנוסח המתאים לכל ספר. פעם ביום, בכניסה הראשונה לספר לימוד, מופיעה תפילת \"יהי רצון\" שלפני הלימוד, ובסיום הלימוד – \"מודה אני לפניך\". לפני לימוד הזוהר הקדוש מופיעה התפילה שקודם לימוד הזוהר. אפשר לכבות בהגדרות ← טיפים."],
       ["2026-12-10f", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עימוד אוטומטי בהדפסה", "בהגדרות ההדפסה: \"עימוד אוטומטי\" – המערכת מתאימה בעדינות ובאחידות את גודל הכתב ורווח השורות, כדי שהחוברת תסתיים בעמודים מלאים, בלי טורים ועמודים חצי ריקים."],
       ["2026-12-10e", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דיווח על תקלה או טעות", "בכפתור הצף ✦ – למעלה: \"דיווח על תקלה או טעות\". מכל דף באפליקציה – כותבים מה הבעיה, והמקום המדויק נשלח אוטומטית לעורך."],
       ["2026-12-10d", '<img class="ch-ic" src="ic/dove.webp" alt="">', "העוזר מבין מתי שואלים על האפליקציה", "כששואלים את העוזר על האפליקציה עצמה – איפה נמצא כפתור, איך משנים הגדרה, דיווח על תקלה – הוא עונה על הפונקציה ולא מחפש בספרים. ואם לא מצא – אפשר לשאול את העורך או לבקש ממנו לחפש בספרים."],
