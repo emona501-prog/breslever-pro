@@ -797,7 +797,7 @@ function bootRescue(why) {
     const err = (window.__bootErr || []).slice(-4).join("\n");
     box.innerHTML =
       "<b>" + (why || "הפתיחה לוקחת יותר זמן מהרגיל") + "</b><br><small>צלמו את המסך ושלחו לנו – זה יעזור לתקן</small>" +
-      '<div dir="ltr" style="font:11px/1.4 monospace;opacity:.85;margin:8px 0;white-space:pre-wrap;word-break:break-all;text-align:left">v' + "1.0.64" + " · " + (NAT.on ? "app" : "web") + " · step=" + window.__bs + "\n" + err.replace(/[<&]/g, (c) => ({ "<": "&lt;", "&": "&amp;" })[c]) + "</div>" +
+      '<div dir="ltr" style="font:11px/1.4 monospace;opacity:.85;margin:8px 0;white-space:pre-wrap;word-break:break-all;text-align:left">v' + "__APPVER__" + " · " + (NAT.on ? "app" : "web") + " · step=" + window.__bs + "\n" + err.replace(/[<&]/g, (c) => ({ "<": "&lt;", "&": "&amp;" })[c]) + "</div>" +
       '<button id="spRetry" style="margin:4px;padding:8px 16px;border-radius:999px;border:0;background:#f3d78e;color:#1d2b45;font-weight:700">🔄 לנסות שוב</button>' +
       '<button id="spGo" style="margin:4px;padding:8px 16px;border-radius:999px;border:1px solid #f3d78e;background:transparent;color:#f3d78e;font-weight:700">להמשיך בכל זאת ←</button>';
     document.getElementById("spRetry").onclick = () => location.reload();
@@ -808,7 +808,26 @@ function bootRescue(why) {
     };
   } catch (t) {}
 }
-setTimeout(() => bootRescue(), 16e3);
+// הודעה רגועה בזמן טעינה ארוכה (בעיקר בפעם הראשונה ובאייפון), ומסך עזרה רק אם באמת נתקע
+function bootMsg(t) {
+  try {
+    const sp = document.getElementById("splash");
+    if (!sp || !sp.isConnected || document.getElementById("spRescue")) return;
+    let m = document.getElementById("spMsg");
+    m ||
+      ((m = document.createElement("div")),
+      (m.id = "spMsg"),
+      (m.style.cssText = "position:relative;z-index:9;max-width:88vw;margin-top:12px;color:#f6efdc;opacity:.9;font:14px/1.6 Heebo,sans-serif;text-align:center"),
+      sp.appendChild(m));
+    ((m.textContent = t), (m.style.visibility = "visible"));
+  } catch (e) {}
+}
+setTimeout(() => "done" !== window.__bs && bootMsg("טוען את הספרים… בפעם הראשונה זה לוקח קצת יותר זמן"), 6e3);
+setTimeout(() => {
+  if ("done" === window.__bs) return;
+  if ("load" === window.__bs) return (bootMsg("עוד רגע… הספרים נשמרים במכשיר, ומהפעם הבאה הפתיחה תהיה מהירה"), void setTimeout(() => bootRescue(), 24e3));
+  bootRescue();
+}, 16e3);
 // ⚡ כניסה ישירה: כשנכנסים מווידג'ט, מקיצור דרך, מהתראה או מקישור לתוך האפליקציה – בלי פתיח, ישר ליעד.
 // כניסה רגילה (מהאייקון) – הפתיח כרגיל.
 async function fastProbe() {
