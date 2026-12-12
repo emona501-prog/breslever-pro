@@ -99,6 +99,7 @@ public class BpWidgetConfig extends Activity {
         } catch (Exception e) { }
         // אם יוצאים בלי לבחור בזמן הוספת ווידג'ט – הווידג'ט לא מתווסף (כך אנדרואיד עובד)
         setResult(RESULT_CANCELED, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, wid));
+        // נפתח אחרי הוספה מתוך האפליקציה – הווידג'ט כבר קיים; יציאה בלי בחירה משאירה "מלא"
         if (wid == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return; }
         try {
             boolean has = getSharedPreferences(BpWidget.PREFS, Context.MODE_PRIVATE).contains("mode_" + wid);

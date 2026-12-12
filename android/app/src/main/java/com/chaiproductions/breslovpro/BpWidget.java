@@ -390,7 +390,7 @@ public class BpWidget extends AppWidgetProvider {
                         int avail = Math.max(o2.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o2.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0));
                         if (avail > 0) {
                             int fixed = 20 + 44 + 34 + 46 + 30 + (cfg.optBoolean("row1", true) ? 52 : 0) + (cfg.optBoolean("row2", true) ? 52 : 0) + (chanN(d, now) > 0 ? 16 : 0);
-                            int room = (avail - fixed - 76) / 35;
+                            int room = (avail - fixed - 96) / 35;
                             int[] rows = {R.id.w_aly, R.id.w_cont, R.id.w_dir};
                             String[] keys = {"aly", "cont", "dir"};
                             int shown = 0;

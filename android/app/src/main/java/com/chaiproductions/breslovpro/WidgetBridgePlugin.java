@@ -89,7 +89,15 @@ public class WidgetBridgePlugin extends Plugin {
         boolean ok = false;
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-            if (Build.VERSION.SDK_INT >= 26 && mgr.isRequestPinAppWidgetSupported()) ok = mgr.requestPinAppWidget(new ComponentName(ctx, BpWidget.class), null, null);
+            if (Build.VERSION.SDK_INT >= 26 && mgr.isRequestPinAppWidgetSupported()) {
+                // אחרי שהמשתמש מאשר – נפתח מסך הבחירה (פשוט / מלא). אנדרואיד לא פותח אותו לבד בהוספה מתוך האפליקציה
+                android.content.Intent ci = new android.content.Intent(ctx, BpWidgetConfig.class);
+                ci.putExtra("fromPin", true);
+                ci.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
+                android.app.PendingIntent cb = android.app.PendingIntent.getActivity(ctx, 7301, ci, fl);
+                ok = mgr.requestPinAppWidget(new ComponentName(ctx, BpWidget.class), null, cb);
+            }
         } catch (Exception e) { ok = false; }
         r.put("ok", ok);
         call.resolve(r);
