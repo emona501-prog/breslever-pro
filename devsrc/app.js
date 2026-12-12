@@ -2178,6 +2178,9 @@ function MAIN(t) {
   const qt = {},
     qk = (v, p) => v + JSON.stringify(p || {}, (k, x) => (null == x ? void 0 : x));
   function It(t, e = {}, i = !0) {
+    try {
+      setTimeout(() => asFabSync(), 60);
+    } catch (t) {}
     if (
       ((qt[qk(Bt.v, Bt.p)] = window.scrollY),
       "reader" === Bt.v && "reader" !== t && window.TTS && mf.stop(),
@@ -36286,7 +36289,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             (O.itMore ? "checked" : "") +
             '></div><div class="sw"><span>מהירות גלילה אוטומטית</span><input type="range" id="asS" min="5" max="150" step="1" value="' +
             O.asSpeed +
-            '" style="width:120px"></div><div class="sw"><span>כפתור קבוע לגלילה אוטומטית<br><small style="font-weight:400;color:var(--muted)">כפתור צף בצד המסך בכל דף קריאה – נגיעה מפעילה ועוצרת את הגלילה</small></span><input type="checkbox" id="asFabC" ' +
+            '" style="width:120px"></div><div class="sw"><span>כפתור קבוע לגלילה אוטומטית<br><small style="font-weight:400;color:var(--muted)">כפתור צף בצד המסך בכל דף קריאה ובתיקון הכללי – נגיעה מפעילה ועוצרת את הגלילה</small></span><input type="checkbox" id="asFabC" ' +
             (O.asFab ? "checked" : "") +
             '></div><div class="sw"><span>סימון טקסט פותח מיד את עיצוב הסטטוס</span><input type="checkbox" id="selC" ' +
             (O.selAuto ? "checked" : "") +
@@ -37496,9 +37499,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   }
   function asFabSync(v) {
     try {
-      const show = !!O.asFab && "reader" === (v || (Bt && Bt.v));
+      // כל מסכי הקריאה: ספרים, התיקון הכללי, ברכת המזון, פתיחה אקראית
+      const RD = /^(reader|tikkun|birkat|random)$/,
+        cur = v || (Bt && Bt.v),
+        show = !!O.asFab && RD.test(cur);
       let b = document.getElementById("asFab");
-      if (!show) return void (b && b.remove(), show || !ld.on || "reader" === (v || (Bt && Bt.v)) || ld.stop());
+      if (!show) return void (b && b.remove(), ld.on && !RD.test(cur) && ld.stop());
       b ||
         ((b = document.createElement("button")),
         (b.id = "asFab"),
