@@ -1280,6 +1280,7 @@ function MAIN(t) {
       t.toggleAttribute("data-black", "black" === O.theme),
       document.body.classList.toggle("nogloss", !O.gloss),
       document.body.classList.toggle("cards", !!O.cards),
+      document.body.classList.toggle("pvbar", !!O.fab && PV()),
       document.body.classList.toggle("readck", !!O.readCk),
       document.body.classList.toggle("itmore", !!O.itMore),
       l("#fab").classList.toggle("hide", !O.fab));
@@ -2196,7 +2197,7 @@ function MAIN(t) {
   }
   function Pt(t, e, i) {
     try {
-      setTimeout(() => asFabSync(t), 0);
+      setTimeout(() => (asFabSync(t), pvTip(t)), 0);
     } catch (t) {}
     try {
       "dir" !== t && Qn.on && _n();
@@ -31504,6 +31505,20 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   ];
   // פתוח לכולם
   const hlAdmin = () => !0;
+  // 👁️ תצוגה מקדימה: שינויי ממשק חדשים מוצגים רק לבעלים (מי שמחובר עם מפתח העריכה) – עד שיאושרו לכולם.
+  // לשחרור לכולם: להפוך את PV_ALL ל-true.
+  const PV_ALL = !1;
+  function PV() {
+    try {
+      return PV_ALL || (!!s.get("ghTok", "") && !1 !== s.get("pvOn", !0));
+    } catch (t) {
+      return !1;
+    }
+  }
+  // 🌱 משתמש חדש (פתיחה ראשונה) – מקבל את התצוגה הקלילה; משתמש קיים נשאר עם מה שהיה לו
+  try {
+    PV_ALL && (localStorage.getItem(SPFX + "homeLay") || localStorage.getItem(SPFX + "wnSeen") || localStorage.getItem(SPFX + "last") || s.set("homeLay", { k: "light", fresh: 1 }));
+  } catch (t) {}
   const hlCfg = () => Object.assign({ k: "cur", on: ["pray", "compass", "cont", "tiles", "zmanim", "hil"], order: HL_PARTS.map((x) => x[0]) }, s.get("homeLay", {}) || {});
   const hlVol = (re) => VOLS.findIndex((t, i) => re.test(m(t || "").replace(/[֑-ׇ]/g, "")) && $t[i] && !$t[i].hidden);
   const HL_SV = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
@@ -31666,7 +31681,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         } catch (t) {}
       } else if (x === "lm") h += '<button type="button" class="hl-row" data-hg="lm"><span><small>ספר</small><b>ליקוטי מוהר״ן</b></span>' + HL_SV(HL_IC.chv) + "</button>";
     });
-    h += '<button type="button" class="hl-row" data-hg="more"><span><small>מצפן · זמנים · לוח והילולות · סידור · תהלים</small><b>עוד</b></span>' + HL_SV(HL_IC.chv) + "</button>";
+    h += '<button type="button" class="hl-row" data-hg="more"><span><small>' + (PV() ? "מצפן · זמנים · לוח · סידור · התראות · מדריך" : "מצפן · זמנים · לוח והילולות · סידור · תהלים") + "</small><b>עוד</b></span>" + HL_SV(HL_IC.chv) + "</button>";
     return h + "</main>" + hlDedHtml();
   }
   // מגירת "עוד" – לתצוגה המינימלית
@@ -31690,11 +31705,20 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         ["bk", HL_IC.bk, "ברכת המזון", ""],
         ["thm", HL_IC.th, "תהלים מחולק", "לקחת פרק"],
       ];
+    PV() &&
+      R.push(
+        ["ntf", '<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/>', ntfCfg().all ? "התראות – פועלות" : "התראות – כבויות", "לכבות, להדליק או לבחור מה יקפוץ"],
+        ["guide", HL_IC.lib, "המדריך המלא", "כל המסכים והכפתורים, עם צילומים"],
+        ["full", '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/>', "לתצוגה המלאה", "המסך הרגיל עם כל הכלים"],
+      );
     const w = Ut('<h3>עוד</h3><div class="hl-mo">' + R.map((r) => '<button type="button" data-hm="' + r[0] + '"' + (r[0] === "pray" ? ' data-id="' + P.id + '"' : "") + ">" + HL_SV(r[1]) + "<span><b>" + o(r[2]) + "</b>" + (r[3] ? "<small>" + o(r[3]) + "</small>" : "") + "</span>" + HL_SV(HL_IC.chv) + "</button>").join("") + "</div>");
     a("[data-hm]", w).forEach((b) => (b.onclick = () => (Wt(), setTimeout(() => hlGo(b.dataset.hm, b), 230))));
   }
   function hlGo(g, b) {
     if (g === "more") return void hlMore();
+    if (g === "ntf") return void ntfSheet();
+    if (g === "guide") return void guideOpen();
+    if (g === "full") return void hlReset();
     if (g === "lib") return void ((HL.lib = 1), hlSync(), window.scrollTo(0, 0));
     if (g === "pray") return void Ye(b.dataset.id);
     if (g === "dir") return void It("dir");
@@ -32974,7 +32998,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     const o = document.createElement("div");
     o.id = "guideOv";
     o.innerHTML =
-      '<div class="gd-bar"><button type="button" id="gdX">✕ סגירה</button><b>📘 המדריך המלא</b><button type="button" id="gdPdf">⬇️ PDF</button></div><iframe src="guide/index.html" title="המדריך המלא"></iframe>';
+      '<div class="gd-bar"><button type="button" id="gdX">✕ סגירה</button><b>📘 המדריך המלא</b><button type="button" id="gdPdf">⬇️ PDF</button></div><iframe src="' + (PV() ? "guide-next" : "guide") + '/index.html" title="המדריך המלא"></iframe>';
     document.body.appendChild(o);
     o.querySelector("#gdX").onclick = () => o.remove();
     o.querySelector("#gdPdf").onclick = () => guidePdf();
@@ -37272,7 +37296,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               t && y[t] ? qi(t) : st("פתחו ספר – והאפשרויות יחולו על הקטע שאתם קוראים");
             }
             if (
-              ("top" === r && window.scrollTo({ top: 0, behavior: "smooth" }),
+              ("print" === r && l("#rPrint") && l("#rPrint").click(),
+              "top" === r && window.scrollTo({ top: 0, behavior: "smooth" }),
               "bottom" === r && window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
               "flow" === r)
             )
@@ -37498,6 +37523,18 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         ("on" === v && ((O.asFab = !0), j(), asFabSync(), st("הכפתור נוסף לצד המסך", 2200)), "off" === v && ((O.asFab = !1), j(), asFabSync(), st("הכפתור הוסר", 1800)), q.remove());
       }),
       document.body.appendChild(q));
+  }
+  // 💬 הסבר חד־פעמי: הכפתורים שירדו מהסרגל העליון נמצאים בכפתור הצף ✦
+  function pvTip(v) {
+    try {
+      if ("reader" !== v || !PV() || !O.fab || s.get("pvBarTip", 0) || document.getElementById("pvTip")) return;
+      setTimeout(() => {
+        if ("reader" !== Bt.v || Gt || document.getElementById("tfOv")) return;
+        s.set("pvBarTip", 1);
+        const t = document.createElement("div");
+        ((t.id = "pvTip"), (t.innerHTML = "<b>הקראה, הדפסה וקריאה ברצף</b> עברו לכאן – לכפתור הצף ✦"), (t.onclick = () => t.remove()), document.body.appendChild(t), setTimeout(() => t.remove(), 9e3));
+      }, 2500);
+    } catch (t) {}
   }
   function asFabSync(v) {
     try {

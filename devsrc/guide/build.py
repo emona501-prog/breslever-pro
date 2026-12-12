@@ -8,7 +8,7 @@ os.makedirs(OUT + 'img', exist_ok=True)
 idx = open('/home/claude/breslever-pro/www/index.html', encoding='utf8').read()
 fonts = [f for f in re.findall(r'@font-face\{[^}]*\}', idx) if re.search(r"'(Frank Ruhl Libre|Heebo)'", f)]
 
-md = open(os.path.dirname(os.path.abspath(__file__)) + '/guide.md', encoding='utf8').read()
+md = open(os.path.dirname(os.path.abspath(__file__)) + '/' + (sys.argv[2] if len(sys.argv) > 2 else 'guide.md'), encoding='utf8').read()
 os.makedirs('/home/claude/guide', exist_ok=True)
 used = re.findall(r'!\[[^\]]*\]\(([0-9a-z_]+)\)', md)
 for n in used:
@@ -16,7 +16,8 @@ for n in used:
         im = Image.open(SRC + n + '.png').convert('RGB')
         im.save(OUT + 'img/' + n + '.webp', 'WEBP', quality=72, method=6)
     else:
-        im = Image.open(OUT + 'img/' + n + '.webp').convert('RGB')
+        im = Image.open('/home/claude/breslever-pro/www/guide/img/' + n + '.webp').convert('RGB')
+        im.save(OUT + 'img/' + n + '.webp', 'WEBP', quality=72, method=6)
     im.save('/home/claude/guide/pdfimg_' + n + '.jpg', 'JPEG', quality=70)
 
 body = markdown.markdown(md, extensions=['tables', 'attr_list'])
