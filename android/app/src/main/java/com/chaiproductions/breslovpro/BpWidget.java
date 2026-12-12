@@ -256,17 +256,15 @@ public class BpWidget extends AppWidgetProvider {
             int warn = cfg.optInt("zwarn", 10);
             boolean hot = nz != null && warn > 0 && nextT - now <= warn * 60000L;
             rv.setInt(R.id.w_zrow, "setBackgroundResource", hot ? R.drawable.widget_red : R.drawable.widget_gold);
-            rv.setViewVisibility(R.id.w_zwarn, hot ? View.VISIBLE : View.GONE);
-            if (!hot) { rv.setChronometer(R.id.w_zw1, SystemClock.elapsedRealtime(), "", false); rv.setChronometer(R.id.w_zw2, SystemClock.elapsedRealtime(), "", false); }
+            // בלי שורה כפולה: באזהרה אותה שורה נצבעת באדום ומקבלת ⚠️ – לא נוספת שורה שנייה עם אותו מידע
+            rv.setViewVisibility(R.id.w_zwarn, View.GONE);
+            rv.setChronometer(R.id.w_zw1, SystemClock.elapsedRealtime(), "", false);
+            rv.setChronometer(R.id.w_zw2, SystemClock.elapsedRealtime(), "", false);
             if (hot) {
-                // ספירה חיה (כמו השעון למעלה) – לא תלויה ברענון של הווידג'ט, ולכן תמיד מתואמת
-                String wt = "⚠️ " + nz.optString("n").replace("%", "") + " – בעוד %s";
-                long base = SystemClock.elapsedRealtime() + (nextT - now);
-                rv.setChronometer(R.id.w_zw1, base, wt, true);
-                rv.setChronometerCountDown(R.id.w_zw1, true);
-                rv.setChronometer(R.id.w_zw2, base, wt, true);
-                rv.setChronometerCountDown(R.id.w_zw2, true);
-                rv.setOnClickPendingIntent(R.id.w_zwarn, act(ctx, "zm", 3));
+                rv.setTextViewText(R.id.w_zl, "⚠️ " + nz.optString("n") + " · " + hm(nextT));
+                // פחות משעה – הספירה מוצגת בדקות ושניות, אז כותבים "דק׳" כדי שלא ייראה כמו שעות
+                rv.setChronometer(R.id.w_cd, SystemClock.elapsedRealtime() + (nextT - now), "בעוד %s דק׳", true);
+                rv.setChronometerCountDown(R.id.w_cd, true);
             }
             rv.setOnClickPendingIntent(R.id.w_zrow, act(ctx, "zm", 2));
 
