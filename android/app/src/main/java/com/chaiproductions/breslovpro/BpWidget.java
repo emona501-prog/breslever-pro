@@ -329,6 +329,25 @@ public class BpWidget extends AppWidgetProvider {
                 rv.setViewVisibility(R.id.w_dir, cfg.optBoolean("dir", true) ? View.VISIBLE : View.GONE);
                 rv.setViewVisibility(R.id.w_row1, cfg.optBoolean("row1", true) ? View.VISIBLE : View.GONE);
                 rv.setViewVisibility(R.id.w_row2, cfg.optBoolean("row2", true) ? View.VISIBLE : View.GONE);
+                // 🎲 הדיבור המתחלף צריך מקום: אם הווידג'ט לא גבוה מספיק, מסתירים שורות קיצור (כיוון התפילה, המשך, חומש) – אחרת הדיבור מתכווץ לאפס ו"דיבור חדש" נראה כאילו לא עובד
+                if (qShown) {
+                    try {
+                        Bundle o2 = mgr.getAppWidgetOptions(id);
+                        int avail = Math.max(o2.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o2.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0));
+                        if (avail > 0) {
+                            int fixed = 20 + 44 + 34 + 46 + 30 + (cfg.optBoolean("row1", true) ? 52 : 0) + (cfg.optBoolean("row2", true) ? 52 : 0) + (chanN(d, now) > 0 ? 16 : 0);
+                            int room = (avail - fixed - 76) / 35;
+                            int[] rows = {R.id.w_aly, R.id.w_cont, R.id.w_dir};
+                            String[] keys = {"aly", "cont", "dir"};
+                            int shown = 0;
+                            for (int k = 0; k < rows.length; k++) {
+                                boolean on = cfg.optBoolean(keys[k], true) && shown < Math.max(0, room);
+                                if (on) shown++;
+                                rv.setViewVisibility(rows[k], on ? View.VISIBLE : View.GONE);
+                            }
+                        }
+                    } catch (Exception e) { }
+                }
                 rv.setTextViewText(R.id.w_aly, day != null && !day.optString("aly", "").isEmpty() ? "📖 " + day.optString("aly") : "📖 חומש היום");
                 rv.setOnClickPendingIntent(R.id.w_aly, act(ctx, "aly", 4));
                 rv.setTextViewText(R.id.w_dir, "🧭 " + d.optString("dir", "כיוון התפילה"));
