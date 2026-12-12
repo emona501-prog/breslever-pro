@@ -28649,7 +28649,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-12a", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "כפתור קבוע לגלילה אוטומטית", "בהגדרות ← \"כפתור קבוע לגלילה אוטומטית\": כפתור צף בצד המסך בכל דף קריאה. נגיעה אחת מתחילה לגלול, נגיעה נוספת עוצרת. את המהירות קובעים בסרגל שנפתח למטה."],
+      ["2026-12-12a", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "כפתור קבוע לגלילה אוטומטית", "כשמפעילים גלילה אוטומטית (בכפתור הצף ✦) נשאלים אם להוסיף כפתור קבוע – וגם בסיכה שבסרגל הגלילה או בהגדרות. הכפתור מופיע בצד המסך בכל דף קריאה. נגיעה אחת מתחילה לגלול, נגיעה נוספת עוצרת. את המהירות קובעים בסרגל שנפתח למטה."],
       ["2026-12-11e", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגת כרטיסיות", "בהגדרות ← תצוגת הטקסט נוספה \"תצוגת כרטיסיות\": כל ספר מתחלק לקטעים קצרים, כל קטע בכרטיס משלו. בספרים עם מפרשים – המפרשים נפתחים בתוך הכרטיס."],
       ["2026-12-11d", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מפרש לבדו", "בספרים עם מפרשים (תנ\"ך, משנה, גמרא, שולחן ערוך) נוסף הלחצן \"מפרש לבדו\": בוחרים מפרש, למשל רש\"י, וקוראים אותו ברצף על כל הפרק, בלי הפסוקים."],
       ["2026-12-11c", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "ליקוטים נבחרים שלי", "אהבת דיבור? סמן אותו באצבע ולחץ \"שמור אצלי\". הוא נשמר עם המקור ב\"ליקוטים נבחרים שלי\" – הלשונית הראשונה באזור שלי – ולחיצה עליו מחזירה אותך למקום בספר."],
@@ -37018,7 +37018,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           ((O.asSpeed = +t.target.value), j());
         }),
         (l("#asFabC").onchange = (t) => {
-          ((O.asFab = t.target.checked), j(), asFabSync(), O.asFab && st("הכפתור יופיע בצד המסך בכל דף קריאה", 2200));
+          ((O.asFab = t.target.checked), j(), asFabSync(), asFabState(), O.asFab && st("הכפתור יופיע בצד המסך בכל דף קריאה", 2200));
         }),
         (l("#selC").onchange = (t) => {
           ((O.selAuto = t.target.checked), j());
@@ -37398,7 +37398,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       ((t = document.createElement("div")),
         (t.id = "asBar"),
         (t.innerHTML =
-          '<button class="ibtn" data-a="pp">⏸</button><button class="ibtn" data-a="slow">🐢</button><input type="range" min="5" max="150" step="1"><span class="v"></span><button class="ibtn" data-a="fast">🐇</button><button class="ibtn" data-a="x">✕</button>'),
+          '<button class="ibtn" data-a="pp">⏸</button><button class="ibtn" data-a="slow">🐢</button><input type="range" min="5" max="150" step="1"><span class="v"></span><button class="ibtn" data-a="fast">🐇</button><button class="ibtn as-pin" data-a="pin" aria-label="כפתור קבוע במסך"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg></button><button class="ibtn" data-a="x">✕</button>'),
         document.body.appendChild(t));
       const e = l("input", t),
         i = l(".v", t),
@@ -37418,6 +37418,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           ("pp" === i && ((this.paused = !this.paused), (e.textContent = this.paused ? "▶" : "⏸"), (this.last = 0), asFabState()),
             "slow" === i && ((O.asSpeed = Math.max(5, O.asSpeed - 5)), j(), c()),
             "fast" === i && ((O.asSpeed = Math.min(150, O.asSpeed + 5)), j(), c()),
+            "pin" === i && asPinAsk(),
             "x" === i && this.stop());
         }),
         t
@@ -37426,7 +37427,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     start() {
       ((this.on = !0), (this.paused = !1), (this.acc = 0), (this.last = 0), asFabState());
       const t = this.bar();
-      (t.classList.add("on"), (l("[data-a=pp]", t).textContent = "⏸"), this.show(), st("גלילה אוטומטית — מהירות בסרגל למטה", 1600));
+      (t.classList.add("on"), (l("[data-a=pp]", t).textContent = "⏸"), this.show(), asFabState(), O.asFab || s.get("asPinAsked", !1) ? st("גלילה אוטומטית — מהירות בסרגל למטה", 1600) : (s.set("asPinAsked", !0), setTimeout(asPinAsk, 900)));
       const e = (t) => {
         if (this.on) {
           if (this.last && !this.paused && !this.touch && !Gt) {
@@ -37471,8 +37472,27 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     (l("#cleanExit").onclick = () => document.body.classList.remove("clean")));
   // ⏬ כפתור קבוע לגלילה אוטומטית (מההגדרות) – בכל דף קריאה
   function asFabState() {
+    const pn = document.querySelector("#asBar .as-pin");
+    pn && pn.classList.toggle("on", !!O.asFab);
     const b = document.getElementById("asFab");
     b && b.classList.toggle("run", !!(ld.on && !ld.paused));
+  }
+  // שאלה: להשאיר כפתור קבוע לגלילה אוטומטית בצד המסך?
+  function asPinAsk() {
+    const old = document.getElementById("asPinQ");
+    old && old.remove();
+    const q = document.createElement("div");
+    ((q.id = "asPinQ"),
+      (q.innerHTML = O.asFab
+        ? '<b>הכפתור הקבוע לגלילה מופעל</b><span>הוא מופיע בצד המסך בכל דף קריאה.</span><div><button class="btn sm" data-q="off">הסר את הכפתור</button><button class="btn sm gold" data-q="x">השאר</button></div>'
+        : '<b>להוסיף כפתור קבוע לגלילה אוטומטית?</b><span>כפתור עגול בצד המסך, בכל דף קריאה – נגיעה אחת מתחילה לגלול, נגיעה נוספת עוצרת. אפשר לשנות בכל רגע בהגדרות.</span><div><button class="btn sm gold" data-q="on">כן, הוסף כפתור</button><button class="btn sm" data-q="x">לא עכשיו</button></div>'),
+      (q.onclick = (ev) => {
+        const b = ev.target.closest("[data-q]");
+        if (!b) return;
+        const v = b.dataset.q;
+        ("on" === v && ((O.asFab = !0), j(), asFabSync(), st("הכפתור נוסף לצד המסך", 2200)), "off" === v && ((O.asFab = !1), j(), asFabSync(), st("הכפתור הוסר", 1800)), q.remove());
+      }),
+      document.body.appendChild(q));
   }
   function asFabSync(v) {
     try {
