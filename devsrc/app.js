@@ -33,6 +33,28 @@ const BOOK = JSON.parse(document.getElementById("bookcfg").textContent),
       localStorage.setItem(SPFX + "idmDaf1", "1");
     } catch (t) {}
   })(),
+  // 📖 נוספו 7 סימנים חסרים בשולחן ערוך אורח חיים – הזזה חד־פעמית של סימניות/סימונים בפרקים שאחריהם
+  IDM_SA = (function () {
+    try {
+      if (localStorage.getItem(SPFX + "idmSa1")) return;
+      const R = { 1: [14], 2: [4], 24: [19], 28: [1], 33: [17, 18], 34: [21] },
+        nc = (g, ci) => {
+          let r = ci;
+          (R[g] || []).forEach((p) => p <= r && r++);
+          return r;
+        };
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || 0 !== k.indexOf(SPFX)) continue;
+        const v = localStorage.getItem(k);
+        if (v && v.indexOf("v136g") >= 0) {
+          const n = v.replace(/v136g(\d+)\.(\d+)(?![\d])/g, (m, g, ci) => "v136g" + g + "." + nc(+g, +ci));
+          n !== v && localStorage.setItem(k, n);
+        }
+      }
+      localStorage.setItem(SPFX + "idmSa1", "1");
+    } catch (t) {}
+  })(),
   VOLS = (BOOK.groups && BOOK.groups.length ? BOOK.groups : [BOOK.title || "הספר"]).slice(),
   W = Object.assign(
     {
