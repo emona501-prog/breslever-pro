@@ -41,6 +41,30 @@ public class BpWidget extends AppWidgetProvider {
         updateOne(ctx, mgr, id);
     }
 
+    /** תצורת הווידג'ט: "s" = פשוט (זמן קרוב, הילולה, דיבור), "f" = מלא (הכול). ווידג'ט ישן שלא נבחרה לו תצורה – מלא, כמו שהיה. */
+    static boolean isSimple(Context ctx, int id) {
+        try { return "s".equals(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("mode_" + id, "f")); } catch (Exception e) { return false; }
+    }
+
+    /** ⚙ בפינת הווידג'ט – פותח את מסך בחירת התצורה */
+    private static PendingIntent cfgPi(Context ctx, int id) {
+        Intent i = new Intent(ctx, BpWidgetConfig.class);
+        i.setAction("bp.wcfg." + id);
+        i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(ctx, 5000 + (id % 1000), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    @Override
+    public void onDeleted(Context ctx, int[] ids) {
+        try {
+            SharedPreferences.Editor e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+            for (int id : ids) e.remove("mode_" + id);
+            e.apply();
+        } catch (Exception e) { }
+        super.onDeleted(ctx, ids);
+    }
+
     @Override
     public void onReceive(Context ctx, Intent intent) {
         super.onReceive(ctx, intent);
@@ -189,6 +213,8 @@ public class BpWidget extends AppWidgetProvider {
         int layout = size == 0 ? R.layout.widget_small : (size == 1 ? R.layout.widget_medium : R.layout.widget_large);
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout);
         rv.setOnClickPendingIntent(R.id.w_root, act(ctx, "home", 1));
+        final boolean simple = size > 0 && isSimple(ctx, id);
+        if (size > 0) { try { rv.setOnClickPendingIntent(R.id.w_cfg, cfgPi(ctx, id)); } catch (Exception e) { } }
         long now = System.currentTimeMillis();
         JSONObject d = data(ctx);
         try { rv.setInt(R.id.w_root, "setBackgroundResource", skyBg(d, now)); } catch (Exception e) { }
@@ -274,11 +300,32 @@ public class BpWidget extends AppWidgetProvider {
             if (day != null && cfg.optBoolean("tHil", true)) { JSONArray hil = day.optJSONArray("hil"); if (hil != null) for (int k = 0; k < hil.length(); k++) { tick.add("🕯️ " + hil.getString(k)); tAct.add("cal"); } }
             JSONArray rem = d.optJSONArray("rem");
             if (rem != null && cfg.optBoolean("tRem", true)) for (int k = 0; k < rem.length(); k++) { JSONObject r = rem.getJSONObject(k); long t = r.optLong("t", 0); if (t > now && t - now < 36L * 3600000L) { tick.add("⏰ " + hm(t) + " · " + r.optString("n")); tAct.add("cal"); } }
+            if (!simple) {
             if (day != null && !day.optString("aly", "").isEmpty() && cfg.optBoolean("tAly", true) && !(size == 2 && cfg.optBoolean("aly", true))) { tick.add("📖 " + day.optString("aly")); tAct.add("aly"); }
             if (day != null && !day.optString("ev", "").isEmpty() && cfg.optBoolean("tEv", true)) { tick.add("✨ " + day.optString("ev")); tAct.add("cal"); }
             if (!d.optString("goals", "").isEmpty()) { tick.add(0, "🎯 " + d.optString("goals")); tAct.add(0, "goals"); }
             if (day != null && !day.optString("hal", "").isEmpty() && cfg.optBoolean("tHal", true)) { tick.add("⚖️ " + day.optString("hal")); tAct.add("hal"); }
             if (cfg.optBoolean("tZm", true)) for (String z : moreZ) { tick.add(z); tAct.add("zm"); }
+            }
+            // תצורה פשוטה בגודל בינוני: הדיבור נכנס לסרגל המתחלף (ראשון), כדי שלא יתפוס עוד שורה
+            boolean qInTick = false;
+            if (simple && size == 1 && cfg.optBoolean("quote", true)) {
+                try {
+                    JSONArray qs0 = d.optJSONArray("quotes");
+                    if (qs0 != null && qs0.length() > 0) {
+                        long qms0 = Math.max(1, cfg.optInt("qmin", 10)) * 60000L;
+                        int off0 = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("qoff", 0);
+                        JSONObject q0 = qs0.getJSONObject((int) (((now / qms0) + off0) % qs0.length()));
+                        String t0 = q0.optString("t", "");
+                        if (!t0.isEmpty()) {
+                            tick.add(0, "❝ " + t0);
+                            String qid0 = q0.optString("id", "");
+                            tAct.add(0, qid0.isEmpty() ? "random" : "qh:" + hex(qid0));
+                            qInTick = true;
+                        }
+                    }
+                } catch (Exception e) { }
+            }
             if (tick.isEmpty()) { tick.add("✦ יום טוב! לחצו לפתיחת האפליקציה"); tAct.add("cal"); }
             rv.removeAllViews(R.id.w_flip);
             for (int k = 0; k < tick.size(); k++) {
@@ -299,7 +346,7 @@ public class BpWidget extends AppWidgetProvider {
             boolean qShown = false;
             if (size > 0) {
                 JSONArray qs = d.optJSONArray("quotes");
-                boolean want = cfg.optBoolean("quote", true) && qs != null && qs.length() > 0 && (size == 2 || cfg.optBoolean("quoteMed", false));
+                boolean want = cfg.optBoolean("quote", true) && qs != null && qs.length() > 0 && (size == 2 || (cfg.optBoolean("quoteMed", false) && !simple));
                 if (want) {
                     long qms = Math.max(1, cfg.optInt("qmin", 10)) * 60000L;
                     int off = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("qoff", 0);
@@ -314,12 +361,14 @@ public class BpWidget extends AppWidgetProvider {
                     qShown = true;
                 }
                 rv.setViewVisibility(R.id.w_quote, want ? View.VISIBLE : View.GONE);
-                rv.setViewVisibility(R.id.b_qsh, want ? View.VISIBLE : View.GONE);
-                if (qShown) {
+                rv.setViewVisibility(R.id.b_qsh, want && !simple ? View.VISIBLE : View.GONE);
+                if (qShown || qInTick) {
                     Intent di = new Intent(ctx, BpWidget.class); di.setAction(DICE);
                     rv.setOnClickPendingIntent(R.id.b_rand, PendingIntent.getBroadcast(ctx, 78, di, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
                     rv.setTextViewText(R.id.b_rand, "🎲\nדיבור חדש");
                 } else rv.setTextViewText(R.id.b_rand, "🎲\nפתיחה אקראית");
+                // תצורה פשוטה: שלושה כפתורים בלבד (בלי מצפן)
+                if (simple) rv.setViewVisibility(R.id.b_dir, View.GONE);
             }
             if (size == 2) {
                 rv.setViewVisibility(R.id.w_aly, cfg.optBoolean("aly", true) ? View.VISIBLE : View.GONE);
@@ -328,7 +377,14 @@ public class BpWidget extends AppWidgetProvider {
                 rv.setViewVisibility(R.id.w_row1, cfg.optBoolean("row1", true) ? View.VISIBLE : View.GONE);
                 rv.setViewVisibility(R.id.w_row2, cfg.optBoolean("row2", true) ? View.VISIBLE : View.GONE);
                 // 🎲 הדיבור המתחלף צריך מקום: אם הווידג'ט לא גבוה מספיק, מסתירים שורות קיצור (כיוון התפילה, המשך, חומש) – אחרת הדיבור מתכווץ לאפס ו"דיבור חדש" נראה כאילו לא עובד
-                if (qShown) {
+                if (simple) {
+                    // תצורה פשוטה: בלי שורות הקיצור ובלי שורת הכפתורים השנייה – הדיבור מקבל את כל המקום
+                    rv.setViewVisibility(R.id.w_aly, View.GONE);
+                    rv.setViewVisibility(R.id.w_cont, View.GONE);
+                    rv.setViewVisibility(R.id.w_dir, View.GONE);
+                    rv.setViewVisibility(R.id.w_row1, View.VISIBLE);
+                    rv.setViewVisibility(R.id.w_row2, View.GONE);
+                } else if (qShown) {
                     try {
                         Bundle o2 = mgr.getAppWidgetOptions(id);
                         int avail = Math.max(o2.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o2.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0));
