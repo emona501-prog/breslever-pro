@@ -2193,6 +2193,9 @@ function MAIN(t) {
   }
   function Pt(t, e, i) {
     try {
+      setTimeout(() => asFabSync(t), 0);
+    } catch (t) {}
+    try {
       "dir" !== t && Qn.on && _n();
     } catch (t) {}
     try {
@@ -28646,6 +28649,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-12a", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "כפתור קבוע לגלילה אוטומטית", "בהגדרות ← \"כפתור קבוע לגלילה אוטומטית\": כפתור צף בצד המסך בכל דף קריאה. נגיעה אחת מתחילה לגלול, נגיעה נוספת עוצרת. את המהירות קובעים בסרגל שנפתח למטה."],
       ["2026-12-11e", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגת כרטיסיות", "בהגדרות ← תצוגת הטקסט נוספה \"תצוגת כרטיסיות\": כל ספר מתחלק לקטעים קצרים, כל קטע בכרטיס משלו. בספרים עם מפרשים – המפרשים נפתחים בתוך הכרטיס."],
       ["2026-12-11d", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "מפרש לבדו", "בספרים עם מפרשים (תנ\"ך, משנה, גמרא, שולחן ערוך) נוסף הלחצן \"מפרש לבדו\": בוחרים מפרש, למשל רש\"י, וקוראים אותו ברצף על כל הפרק, בלי הפסוקים."],
       ["2026-12-11c", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "ליקוטים נבחרים שלי", "אהבת דיבור? סמן אותו באצבע ולחץ \"שמור אצלי\". הוא נשמר עם המקור ב\"ליקוטים נבחרים שלי\" – הלשונית הראשונה באזור שלי – ולחיצה עליו מחזירה אותך למקום בספר."],
@@ -29307,6 +29311,7 @@ function doGet(e){
     ["⭐", "ליקוטים נבחרים שלי", 'מסמנים באצבע דיבור שאהבתם ולוחצים "שמור אצלי". הדיבור נשמר עם המקור בלשונית "ליקוטים נבחרים שלי" – הראשונה באזור שלי. לחיצה עליו פותחת את המקום בספר ומסמנת את המילים; יש גם העתק, שתף והסר. הליקוטים נכללים בגיבוי.'],
     ["🗂️", "תצוגת כרטיסיות", 'הגדרות ← תצוגת הטקסט ← "תצוגת כרטיסיות". כל ספר מתחלק לקטעים קצרים, כל קטע בכרטיס משלו. בספרים עם מפרשים – כל פסוק בכרטיס והמפרשים נפתחים בתוכו. עובדת יחד עם כל שאר התצוגות.'],
     ["📜", "מפרש לבדו", 'בתנ"ך, משנה, גמרא ושולחן ערוך – בסרגל שמעל הטקסט לוחצים "מפרש לבדו". נפתח מפרש אחד ברצף על כל הפרק (למשל כל רש"י), בלי הפסוקים. למעלה מחליפים מפרש, למטה עוברים לפרק הבא, ולחיצה על מספר הפסוק מחזירה אליו.'],
+    ["⏬", "כפתור קבוע לגלילה אוטומטית", 'הגדרות ← "כפתור קבוע לגלילה אוטומטית": כפתור צף בצד המסך בכל דף קריאה. נגיעה מפעילה את הגלילה, נגיעה נוספת עוצרת. המהירות – בסרגל שנפתח למטה או בהגדרות.'],
     ["⚫", "מסך שחור", 'הגדרות ← תצוגת הטקסט ← רקע ← "שחור": רקע שחור לגמרי ואותיות לבנות, ללימוד ממושך מהטלפון בלילה.'],
     ["🔗", "הריני מקשר עצמי ותפילות הלימוד", 'פעם ביום, בכניסה הראשונה לספר: נוסח "הריני מקשר עצמי" לצדיקים ולרבנו הקדוש – בנוסח המתאים לתפילה, תיקון הכללי, תהלים, ולכל סוג לימוד (בזוהר גם לרשב"י והחבריא קדישא). לפני הלימוד – "יהי רצון", וביציאה מהספר אחרי שתי דקות לימוד – "מודה אני לפניך". אפשר לבטל ב"לא להציג שוב" ולהחזיר בהגדרות.'],
     ["⚠️", "דיווח על תקלות", 'בכפתור הצף ✦, בכל דף: "דיווח על תקלות" – כותבים מה הבעיה, והדיווח נשלח עם קישור למקום המדויק. כשפותחים את הקישור, המילה המדווחת מסומנת.'],
@@ -36281,7 +36286,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             (O.itMore ? "checked" : "") +
             '></div><div class="sw"><span>מהירות גלילה אוטומטית</span><input type="range" id="asS" min="5" max="150" step="1" value="' +
             O.asSpeed +
-            '" style="width:120px"></div><div class="sw"><span>סימון טקסט פותח מיד את עיצוב הסטטוס</span><input type="checkbox" id="selC" ' +
+            '" style="width:120px"></div><div class="sw"><span>כפתור קבוע לגלילה אוטומטית<br><small style="font-weight:400;color:var(--muted)">כפתור צף בצד המסך בכל דף קריאה – נגיעה מפעילה ועוצרת את הגלילה</small></span><input type="checkbox" id="asFabC" ' +
+            (O.asFab ? "checked" : "") +
+            '></div><div class="sw"><span>סימון טקסט פותח מיד את עיצוב הסטטוס</span><input type="checkbox" id="selC" ' +
             (O.selAuto ? "checked" : "") +
             '></div><div class="sw"><span>כפתור הכלים הצף ✦</span><input type="checkbox" id="fabC" ' +
             (O.fab ? "checked" : "") +
@@ -37010,6 +37017,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         (l("#asS").oninput = (t) => {
           ((O.asSpeed = +t.target.value), j());
         }),
+        (l("#asFabC").onchange = (t) => {
+          ((O.asFab = t.target.checked), j(), asFabSync(), O.asFab && st("הכפתור יופיע בצד המסך בכל דף קריאה", 2200));
+        }),
         (l("#selC").onchange = (t) => {
           ((O.selAuto = t.target.checked), j());
         }),
@@ -37405,7 +37415,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           const e = t.target.closest("[data-a]");
           if (!e) return;
           const i = e.dataset.a;
-          ("pp" === i && ((this.paused = !this.paused), (e.textContent = this.paused ? "▶" : "⏸"), (this.last = 0)),
+          ("pp" === i && ((this.paused = !this.paused), (e.textContent = this.paused ? "▶" : "⏸"), (this.last = 0), asFabState()),
             "slow" === i && ((O.asSpeed = Math.max(5, O.asSpeed - 5)), j(), c()),
             "fast" === i && ((O.asSpeed = Math.min(150, O.asSpeed + 5)), j(), c()),
             "x" === i && this.stop());
@@ -37414,7 +37424,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       );
     },
     start() {
-      ((this.on = !0), (this.paused = !1), (this.acc = 0), (this.last = 0));
+      ((this.on = !0), (this.paused = !1), (this.acc = 0), (this.last = 0), asFabState());
       const t = this.bar();
       (t.classList.add("on"), (l("[data-a=pp]", t).textContent = "⏸"), this.show(), st("גלילה אוטומטית — מהירות בסרגל למטה", 1600));
       const e = (t) => {
@@ -37436,7 +37446,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       requestAnimationFrame(e);
     },
     stop() {
-      this.on = !1;
+      ((this.on = !1), asFabState());
       const t = l("#asBar");
       t && t.classList.remove("on");
     },
@@ -37459,6 +37469,30 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       { passive: !0 },
     ),
     (l("#cleanExit").onclick = () => document.body.classList.remove("clean")));
+  // ⏬ כפתור קבוע לגלילה אוטומטית (מההגדרות) – בכל דף קריאה
+  function asFabState() {
+    const b = document.getElementById("asFab");
+    b && b.classList.toggle("run", !!(ld.on && !ld.paused));
+  }
+  function asFabSync(v) {
+    try {
+      const show = !!O.asFab && "reader" === (v || (Bt && Bt.v));
+      let b = document.getElementById("asFab");
+      if (!show) return void (b && b.remove(), show || !ld.on || "reader" === (v || (Bt && Bt.v)) || ld.stop());
+      b ||
+        ((b = document.createElement("button")),
+        (b.id = "asFab"),
+        (b.type = "button"),
+        b.setAttribute("aria-label", "גלילה אוטומטית"),
+        (b.innerHTML = '<svg viewBox="0 0 24 24" class="p"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="s"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'),
+        (b.onclick = () => {
+          ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
+        }),
+        document.body.appendChild(b));
+      asFabState();
+    } catch (t) {}
+  }
+  setTimeout(() => asFabSync(), 800);
   const ad = [
       [1, 9],
       [10, 17],
