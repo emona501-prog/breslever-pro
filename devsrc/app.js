@@ -2338,6 +2338,7 @@ function MAIN(t) {
         } catch (t) {}
       })(),
       l("#sheetBody").classList.remove("hsh-pin"),
+      shAsChk(),
       l("#sheet").classList.add("on"),
       l("#backdrop").classList.add("on"),
       (l("#sheet").scrollTop = 0),
@@ -2346,6 +2347,20 @@ function MAIN(t) {
       (Qt = e || null),
       l("#sheetBody")
     );
+  }
+  // ⏬ כפתור גלילה אוטומטית בחלון שיש בו טקסט ארוך לקריאה (גם כשהטקסט נפתח בתוך החלון אחר כך)
+  function shAsChk() {
+    try {
+      const S = l("#sheet"),
+        b = l("#sheetBody");
+      if (!S._asw) ((S._asw = 1), S.addEventListener("scroll", () => Gt && shAsChk(), { passive: !0 }), S.addEventListener("click", () => setTimeout(() => Gt && shAsChk(), 400)));
+      if (b.querySelector(".sh-as")) return;
+      const tx = [...b.querySelectorAll(".txt,.brc-tx,p")].reduce((n, e) => n + (e.offsetParent ? e.textContent.length : 0), 0);
+      if (tx > 2200 && S.scrollHeight > 1.6 * S.clientHeight) {
+        const x = document.createElement("button");
+        ((x.type = "button"), (x.className = "sh-as"), (x.innerHTML = AS_BTN + " גלילה אוטומטית"), (x.onclick = () => asGo()), b.insertBefore(x, b.firstChild));
+      }
+    } catch (t) {}
   }
   function Wt(t) {
     if (!Gt) return;
@@ -7163,7 +7178,7 @@ function MAIN(t) {
             o(nm) +
             "</b><small>" +
             o(m(g(($t[v] || {}).title || "")) + " · " + g(ch.t)) +
-            '</small></div></div><div class="ms-names">' +
+            '</small></div><button type="button" class="ms-as" data-msas aria-label="גלילה אוטומטית">' + AS_BTN + '<span>גלילה</span></button></div><div class="ms-names">' +
             names.map((x) => '<button type="button" data-msn="' + o(x) + '"' + (x === nm ? ' class="on"' : "") + ">" + o(x) + "</button>").join("") +
             '</div><div class="ms-body txt">' +
             (body || '<div class="mg-ld">אין ' + o(nm) + " בפרק הזה</div>") +
@@ -7187,8 +7202,9 @@ function MAIN(t) {
         }
         ((ov.scrollTop = 0),
           (ov.onclick = (ev) => {
-            const t = ev.target.closest("[data-msx],[data-msn],[data-msc],[data-msgo]");
+            const t = ev.target.closest("[data-msx],[data-msn],[data-msc],[data-msgo],[data-msas]");
             if (!t) return;
+            if (null != t.dataset.msas) return asGo();
             if (null != t.dataset.msx) return close();
             if (t.dataset.msn) return msOpen(si, ci, t.dataset.msn);
             if (t.dataset.msc) {
@@ -17902,7 +17918,7 @@ function MAIN(t) {
       w = document.createElement("div");
     ((w.id = "cleanOv"),
       (w.innerHTML =
-        '<div class="co-bar"><button type="button" class="co-b" data-co="x" aria-label="סגירה">✕</button><span class="co-t">' + o(title || "") + '</span><button type="button" class="co-b" data-co="-" aria-label="הקטנת אותיות">א−</button><button type="button" class="co-b" data-co="+" aria-label="הגדלת אותיות">א+</button></div><div class="co-body txt">' + html + "</div>"),
+        '<div class="co-bar"><button type="button" class="co-b" data-co="x" aria-label="סגירה">✕</button><span class="co-t">' + o(title || "") + '</span><button type="button" class="co-b" data-co="as" aria-label="גלילה אוטומטית">' + AS_BTN + '</button><button type="button" class="co-b" data-co="-" aria-label="הקטנת אותיות">א−</button><button type="button" class="co-b" data-co="+" aria-label="הגדלת אותיות">א+</button></div><div class="co-body txt">' + html + "</div>"),
       document.body.appendChild(w));
     const B = l(".co-body", w),
       setF = () => (B.style.fontSize = fs() + "px");
@@ -17916,6 +17932,7 @@ function MAIN(t) {
         (b) =>
           (b.onclick = () => {
             const k = b.dataset.co;
+            if ("as" === k) return asGo();
             "x" === k ? close() : (s.set("cleanOvFs", fs() + ("+" === k ? 2 : -2)), setF());
           }),
       ));
@@ -28730,6 +28747,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-13b", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "גלילה אוטומטית בכל מקום", "עכשיו אפשר להפעיל גלילה אוטומטית גם במפרש לבדו, בתצוגה הנקייה, במדריך ובחלונות עם נוסחים ארוכים (ברכות ועוד)."],
       ["2026-12-13a", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגה חדשה – לבחירתכם", "כפתור ✦ מסודר בקטגוריות עם השימושים הקבועים שלכם למעלה, סרגל קריאה מקוצר, עיגול קריאה עם כל כלי הלימוד, ומסך בית קליל. עוברים בהגדרות ← \"התצוגה החדשה\", וחוזרים לקיימת באותו מקום."],
       ["2026-12-12b", '<img class="ch-ic" src="ic/layout.webp" alt="">', "ווידג'ט פשוט או מלא", "כשמוסיפים את הווידג'ט \"ברסלב PRO – היום\" למסך הבית, בוחרים תצורה: \"פשוט\" – הזמן הקרוב, הילולת היום ודיבור מרבנו, או \"מלא\" – כל הכלים. בווידג'ט קיים: לוחצים על גלגל השיניים ⚙ שבפינה שלו ומחליפים בכל רגע."],
       ["2026-12-12a", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "כפתור קבוע לגלילה אוטומטית", "כשמפעילים גלילה אוטומטית (בכפתור הצף ✦) נשאלים אם להוסיף כפתור קבוע – וגם בסיכה שבסרגל הגלילה או בהגדרות. הכפתור מופיע בצד המסך בכל דף קריאה. נגיעה אחת מתחילה לגלול, נגיעה נוספת עוצרת. את המהירות קובעים בסרגל שנפתח למטה."],
@@ -33106,10 +33124,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     const o = document.createElement("div");
     o.id = "guideOv";
     o.innerHTML =
-      '<div class="gd-bar"><button type="button" id="gdX">✕ סגירה</button><b>📘 המדריך המלא</b><button type="button" id="gdPdf">⬇️ PDF</button></div><iframe src="' + (PV() ? "guide-next" : "guide") + '/index.html" title="המדריך המלא"></iframe>';
+      '<div class="gd-bar"><button type="button" id="gdX">✕ סגירה</button><b>📘 המדריך המלא</b><button type="button" id="gdAs" aria-label="גלילה אוטומטית">' + AS_BTN + '</button><button type="button" id="gdPdf">⬇️ PDF</button></div><iframe src="' + (PV() ? "guide-next" : "guide") + '/index.html" title="המדריך המלא"></iframe>';
     document.body.appendChild(o);
     o.querySelector("#gdX").onclick = () => o.remove();
     o.querySelector("#gdPdf").onclick = () => guidePdf();
+    o.querySelector("#gdAs").onclick = () => asGo();
   }
   function guidePdf() {
     const u = GUIDE_URL + "breslev-pro-guide.pdf";
@@ -37530,6 +37549,26 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         ),
         ["touchstart", "pointerdown"].forEach((e) => t.addEventListener(e, r, { passive: !0 })));
     })());
+  // ⏬ גלילה אוטומטית בכל מקום שיש טקסט: גם במסכים שנגללים בתוך עצמם (מפרש לבדו, תצוגה נקייה, חלון ארוך)
+  function asTgt() {
+    const m = document.getElementById("msOv");
+    if (m) return m;
+    const c = document.querySelector("#cleanOv .co-body");
+    if (c) return c;
+    try {
+      const g = document.querySelector("#guideOv iframe");
+      if (g && g.contentDocument) return g.contentDocument.scrollingElement;
+    } catch (t) {}
+    if (Gt) {
+      const S = document.getElementById("sheet");
+      if (S && S.scrollHeight > 1.6 * S.clientHeight) return S;
+    }
+    return null;
+  }
+  function asGo() {
+    ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
+  }
+  const AS_BTN = '<img src="ic/autoscroll.webp" alt="" style="width:22px;height:22px;vertical-align:-5px">';
   const ld = {
     on: !1,
     paused: !1,
@@ -37574,12 +37613,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       (t.classList.add("on"), (l("[data-a=pp]", t).textContent = "⏸"), this.show(), asFabState(), O.asFab || s.get("asPinAsked", !1) ? st("גלילה אוטומטית — מהירות בסרגל למטה", 1600) : (s.set("asPinAsked", !0), setTimeout(asPinAsk, 900)));
       const e = (t) => {
         if (this.on) {
-          if (this.last && !this.paused && !this.touch && !Gt) {
+          const T = asTgt();
+          if (this.last && !this.paused && !this.touch && (!Gt || T)) {
             if (((this.acc += (O.asSpeed * (t - this.last)) / 1e3), this.acc >= 1)) {
               const t = Math.floor(this.acc);
-              ((this.acc -= t), window.scrollBy(0, t));
+              ((this.acc -= t), T ? (T.scrollTop += t) : window.scrollBy(0, t));
             }
-            if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+            if (T ? T.scrollTop + T.clientHeight >= T.scrollHeight - 2 : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
               this.paused = !0;
               const t = l("#asBar [data-a=pp]");
               (t && (t.textContent = "▶"), st("הגעת לסוף העמוד"));
@@ -37716,8 +37756,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         const r = b.dataset.r;
         if ("x" === r) return rcToggle(!1);
         if ("auto" === r) ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
-        else if ("top" === r) window.scrollTo({ top: 0, behavior: "smooth" });
-        else if ("bottom" === r) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+        else if ("top" === r) (asTgt() || window).scrollTo({ top: 0, behavior: "smooth" });
+        else if ("bottom" === r) {
+          const T = asTgt();
+          (T || window).scrollTo({ top: T ? T.scrollHeight : document.documentElement.scrollHeight, behavior: "smooth" });
+        }
         else {
           const f = document.querySelector('#fabPanel .fi[data-f="' + r + '"]');
           (f && f.click(), rcToggle(!1));
@@ -37786,7 +37829,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function asFabSync(v) {
     try {
       // כל מסכי הקריאה: ספרים, התיקון הכללי, ברכת המזון, פתיחה אקראית
-      const RD = /^(reader|tikkun|birkat|random)$/,
+      const RD = /^(reader|tikkun|birkat|random|pearls|day|plan)$/,
         cur = v || (Bt && Bt.v),
         show = !!O.asFab && RD.test(cur);
       let b = document.getElementById("asFab");
