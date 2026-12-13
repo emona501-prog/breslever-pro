@@ -18361,14 +18361,26 @@ function MAIN(t) {
       },
       tk = setInterval(paint, 500);
     try {
-      return await aiRun0(q, S, msg, pr, chk, p);
-    } finally {
+      const out = await aiRun0(q, S, msg, pr, chk, p);
+      // ✅ התשובה הגיעה – משלימים את הפס עד 100% בצורה חלקה (כשנייה וחצי) ורק אז מציגים
       clearInterval(tk);
       try {
         const W = a$(".ai-wait").pop(),
           e = W && W.querySelector(".ai-eta");
-        e && ((e.querySelector("i").style.width = "100%"), (e.querySelector("b").textContent = "100%"));
-        const dt = Date.now() - t0 - (chk ? 14e3 : 7e3);
+        if (e) {
+          const I = e.querySelector("i"),
+            B = e.querySelector("b"),
+            from = parseInt(B.textContent) || 0;
+          ((I.style.transition = "width 1.3s ease-out"), (I.style.width = "100%"));
+          for (let k = 1; k <= 13; k++) (await new Promise((r) => setTimeout(r, 100)), (B.textContent = Math.round(from + ((100 - from) * k) / 13) + "%"));
+          await new Promise((r) => setTimeout(r, 350));
+        }
+      } catch (t) {}
+      return out;
+    } finally {
+      clearInterval(tk);
+      try {
+        const dt = Date.now() - t0 - 1650 - (chk ? 14e3 : 7e3);
         dt > 0 && s.set("aiRate", Math.round(0.6 * rate + 0.4 * (dt / ((pr.length / 1e3) * (chk ? 2.1 : 1)))));
       } catch (t) {}
     }
