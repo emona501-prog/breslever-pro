@@ -18285,7 +18285,7 @@ function MAIN(t) {
     if (R && R.idx.length) {
       let txt = R.idx.map((k) => aiTxt(h[k])).join("\n");
       txt.length > 9e4 && (txt = txt.slice(0, 9e4));
-      return { whole: R, list: [{ k: R.idx[0], lbl: R.lbl, t: txt }] };
+      return { whole: R, list: [{ k: R.idx[0], lbl: R.lbl, t: txt, ids: R.idx.map((k) => h[k].id) }] };
     }
     let L = [];
     try {
@@ -18303,7 +18303,7 @@ function MAIN(t) {
       list: L.map((k) => {
         const x = h[k],
           b = $t[+String(x.s.g).slice(1)];
-        return { k, lbl: (b ? m(String(b.title || "")) : "") + " · " + m(g(String(x.c.t || ""))), t: aiTxt(x).slice(0, 2500) };
+        return { k, lbl: (b ? m(String(b.title || "")) : "") + " · " + m(g(String(x.c.t || ""))), t: aiTxt(x).slice(0, 2500), ids: [x.id], cap: 2500 };
       }).filter((t) => t.t.length > 30),
     };
   }
@@ -18324,10 +18324,36 @@ function MAIN(t) {
   }
   async function aiRun(q, S, msg, PR) {
     const p = aiProv(),
-      pr = PR || aiPrompt(q, S);
+      pr = PR || aiPrompt(q, S),
+      chk = !1 !== s.get("aiCheck", !0);
+    // ⏱️ שעון רץ: הערכת זמן לפי אורך המקור (ונלמדת מהפעמים הקודמות), כדי שיראו שהמערכת עובדת
+    const t0 = Date.now(),
+      rate = Math.min(4e3, Math.max(150, +s.get("aiRate", 700) || 700)),
+      est = Math.max(8, Math.round(((pr.length / 1e3) * rate * (chk ? 2.1 : 1)) / 1e3 + (chk ? 14 : 7))),
+      tk = setInterval(() => {
+        try {
+          const W = a$(".ai-wait").pop();
+          if (!W) return;
+          let e = W.querySelector(".ai-eta");
+          e || ((e = document.createElement("div")), (e.className = "ai-eta"), W.appendChild(e));
+          const left = est - Math.round((Date.now() - t0) / 1e3);
+          e.textContent = left > 0 ? "⏱️ עוד בערך " + left + " שניות" : "⏱️ עוד רגע… לוקח קצת יותר מהצפוי (" + Math.round((Date.now() - t0) / 1e3) + " שניות)";
+        } catch (t) {}
+      }, 1e3);
+    try {
+      return await aiRun0(q, S, msg, pr, chk, p);
+    } finally {
+      clearInterval(tk);
+      try {
+        const dt = Date.now() - t0 - (chk ? 14e3 : 7e3);
+        dt > 0 && s.set("aiRate", Math.round(0.6 * rate + 0.4 * (dt / ((pr.length / 1e3) * (chk ? 2.1 : 1)))));
+      } catch (t) {}
+    }
+  }
+  async function aiRun0(q, S, msg, pr, chk, p) {
     msg && msg("✨ " + AI_P[p].n + " כותב…");
     let out = await aiCall(AI_SYS, pr, S.whole ? 5e3 : 2500);
-    if (!1 !== s.get("aiCheck", !0) && out) {
+    if (chk && out) {
       msg && msg("🔍 בדיקה כפולה מול המקורות…");
       try {
         const c2 = await aiCall(
@@ -18413,7 +18439,7 @@ function MAIN(t) {
       B = $t[v0] || {},
       hal = "sa" === B.cat || /(הלכות|שולחנ ערוכ|משנה ברורה|קיצור שולחנ)/.test(brN(String(B.title || "")) + " " + brN(lbl)),
       k = h.indexOf(L[0]),
-      S = { whole: { lbl }, list: [{ k, lbl, t: txt }] },
+      S = { whole: { lbl }, list: [{ k, lbl, t: txt, ids: L.map((x) => x.id || (x.it && x.it.id)).filter(Boolean) }] },
       q = sel ? "הסבר: «" + sel.slice(0, 160) + "»" : "הסבר – " + lbl,
       PR =
         "<מקורות>\n[1] " + lbl + "\n" + txt + "\n</מקורות>\n\n" +
@@ -18432,8 +18458,8 @@ function MAIN(t) {
         if (!out) throw new Error("לא התקבלה תשובה – נסו שוב");
         hal && (out = "**הסבר לשון הספר בלבד – אינני פוסק. לשאלה למעשה יש לשאול רב מורה הוראה.**\n\n" + out);
         const P = AI_P[aiProv()];
-        aiArchAdd(q, out, S, P);
-        c.isConnected && c.dataset.aiTok === tok ? aiShow(q, out, S, c, P) : st("✨ ההסבר מוכן – נשמר בארכיון סיכומי הבינה", 4e3);
+        const T = aiArchAdd(q, out, S, P);
+        c.isConnected && c.dataset.aiTok === tok ? aiShow(q, out, S, c, P, { t: T, th: [] }) : st("✨ ההסבר מוכן – נשמר בארכיון סיכומי הבינה", 4e3);
       } catch (e) {
         c.isConnected && ((c.innerHTML = '<div class="bot-say">⚠️ ' + o(e.message || "שגיאה") + '</div><div class="bot-srcs"><button class="btn sm" id="aiSet2">⚙️ הגדרות בינה</button></div>'), (l("#aiSet2", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
       }
@@ -18451,8 +18477,11 @@ function MAIN(t) {
   function aiArchAdd(q, out, S, P) {
     try {
       const L = aiArch();
-      (L.unshift({ t: Date.now(), q: String(q).slice(0, 200), out, pn: (P && P.n) || "", w: S.whole ? { lbl: S.whole.lbl } : null, list: S.list.map((x) => ({ k: x.k, lbl: x.lbl })) }), s.set("aiArch", L.slice(0, 40)));
+      const T = Date.now();
+      (L.unshift({ t: T, q: String(q).slice(0, 400), out, pn: (P && P.n) || "", w: S.whole ? { lbl: S.whole.lbl } : null, list: S.list.map((x) => ({ k: x.k, lbl: x.lbl, ids: (x.ids || []).slice(0, 400), cap: x.cap || 0 })), th: [] }), s.set("aiArch", L.slice(0, 40)));
+      return T;
     } catch (t) {}
+    return 0;
   }
   function aiArchOpen() {
     const L = aiArch(),
@@ -18471,13 +18500,69 @@ function MAIN(t) {
           (Wt(),
             setTimeout(() => {
               const v = Ut('<h3 class="bot-h">✨ ' + o((it.w && it.w.lbl) || it.q) + '</h3><div class="sh-sub">' + o(dt(it.t)) + ' · <button type="button" class="btn sm" id="aiArBack">🗂️ חזרה לארכיון</button></div><div id="aiArC"></div>');
-              (aiShow(it.q, it.out, { list: it.list || [], whole: it.w }, l("#aiArC", v), { n: it.pn, ic: "✨" }), (l("#aiArBack", v).onclick = () => (Wt(), setTimeout(aiArchOpen, 230))));
+              (aiShow(it.q, it.out, { list: it.list || [], whole: it.w }, l("#aiArC", v), { n: it.pn, ic: "✨" }, { t: it.t, th: it.th || [] }), (l("#aiArBack", v).onclick = () => (Wt(), setTimeout(aiArchOpen, 230))));
             }, 230));
         }),
     );
   }
   window.__aiArch = aiArchOpen;
-  function aiShow(q, out, S, c, P) {
+  // 💬 המשך דיון עם הבינה על התשובה (גם מהארכיון) – על סמך אותם מקורות
+  async function aiSrcText(S) {
+    const ids = [];
+    S.list.forEach((x) => (x.ids || (h[x.k] ? [h[x.k].id] : [])).forEach((i) => ids.push(i)));
+    const vols = [...new Set(ids.map((i) => +String(i).slice(1, String(i).indexOf("g"))))].filter((v) => !isNaN(v));
+    LZ.on && LZ.miss(vols).length && (await LZ.ensure(vols));
+    return S.list
+      .map((x, i) => {
+        if (x.t) return "[" + (i + 1) + "] " + x.lbl + "\n" + x.t;
+        let t = (x.ids || (h[x.k] ? [h[x.k].id] : [])).map((id) => (y[id] ? aiTxt(y[id]) : "")).join("\n");
+        return "[" + (i + 1) + "] " + x.lbl + "\n" + t.slice(0, x.cap || 9e4);
+      })
+      .join("\n\n");
+  }
+  function aiShow(q, out, S, c, P, ctx) {
+    aiShow1(q, out, S, c, P);
+    if (!ctx) return;
+    const F = document.createElement("div");
+    F.className = "ai-fu";
+    F.innerHTML = '<div class="ai-th"></div><div class="ai-fu-h">' + AI_IC + ' המשך דיון על התשובה</div><div class="ai-fu-row"><textarea rows="2" placeholder="שאלו שאלת המשך, הקשו קושיה, או בקשו להרחיב נקודה…"></textarea><button type="button" class="btn pri">שלח</button></div>';
+    c.appendChild(F);
+    const TH = F.querySelector(".ai-th"),
+      I = F.querySelector("textarea"),
+      B = F.querySelector("button"),
+      refs = (el) => a("[data-ar]", el).forEach((t) => (t.onclick = () => { const x = h[(S.list[+t.dataset.ar] || {}).k]; x && (Wt(), setTimeout(() => We(x.si, x.ci, x.id), 230)); })),
+      add = (m0) => {
+        const d = document.createElement("div");
+        ((d.innerHTML = '<div class="bot-me">' + o(m0.q) + '</div><div class="bot-a ai-ans">' + aiMd(m0.a, S) + "</div>"), TH.appendChild(d), refs(d));
+      };
+    (ctx.th || []).forEach(add);
+    B.onclick = async () => {
+      const x = I.value.trim();
+      if (!x) return;
+      if (!aiProv()) return void aiNoKey();
+      ((B.disabled = !0), (I.disabled = !0));
+      const W = document.createElement("div");
+      ((W.innerHTML = '<div class="bot-me">' + o(x) + '</div><div class="bot-say ai-wait"><span class="ai-spin"></span><span class="ai-wm">טוען את המקורות…</span></div>'), TH.appendChild(W), W.scrollIntoView({ block: "center", behavior: "smooth" }));
+      try {
+        const src = await aiSrcText(S),
+          hist = [{ q, a: out }].concat(ctx.th || []).map((m0) => "שאלה: " + m0.q + "\nתשובה: " + m0.a).join("\n\n").slice(-12e3),
+          PR = "<מקורות>\n" + src + "\n</מקורות>\n\n<שיחה קודמת>\n" + hist + "\n</שיחה קודמת>\n\nשאלת המשך: " + x + "\nענה על שאלת ההמשך רק על סמך המקורות שלמעלה, בהמשך לשיחה. אם המקורות לא עונים על זה – אמור זאת בפשטות. אל תכריע ואל תחדש.",
+          ans = await aiRun(x, S, (t) => { const e = W.querySelector(".ai-wm"); e && (e.textContent = t); }, PR);
+        if (!ans) throw new Error("לא התקבלה תשובה – נסו שוב");
+        const m0 = { q: x, a: ans };
+        ((ctx.th = (ctx.th || []).concat([m0])), W.remove(), add(m0), (I.value = ""));
+        try {
+          const L = aiArch(),
+            it = L.find((t) => t.t === ctx.t);
+          it && ((it.th = ctx.th.slice(-12)), s.set("aiArch", L));
+        } catch (t) {}
+      } catch (e) {
+        W.querySelector(".ai-wait").innerHTML = "⚠️ " + o(e.message || "שגיאה");
+      }
+      ((B.disabled = !1), (I.disabled = !1));
+    };
+  }
+  function aiShow1(q, out, S, c, P) {
     {
       c.innerHTML =
         '<div class="bot-a ai-ans"><div class="ai-tag">✨ ' + o(P.n) + " · על סמך " + (S.whole ? o(S.whole.lbl) : S.list.length + " קטעים מהספרים") + "</div>" + aiMd(out, S) +
@@ -18512,7 +18597,7 @@ function MAIN(t) {
       const out = await aiRun(q, S, msg);
       if (c.dataset.aiTok !== tok) return;
       const P = AI_P[aiProv()];
-      (aiArchAdd(q, out, S, P), aiShow(q, out, S, c, P));
+      aiShow(q, out, S, c, P, { t: aiArchAdd(q, out, S, P), th: [] });
     } catch (e) {
       c.dataset.aiTok === tok && (c.innerHTML = '<div class="bot-say">⚠️ ' + o(e.message || "שגיאה") + '</div><div class="bot-srcs"><button class="btn sm" id="aiSet">⚙️ הגדרות בינה</button></div>', (l("#aiSet", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
     }
@@ -29137,6 +29222,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14d", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "המשך דיון עם הבינה", "מתחת לכל תשובה של הבינה – וגם בארכיון – אפשר לשאול שאלת המשך, להקשות ולבקש להרחיב, על סמך אותם מקורות. ובזמן ההמתנה מופיע שעון רץ עם הזמן המשוער."],
       ["2026-12-14c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר בבינה – לכל קטע", "בתפריט ⋮ של כל קטע, של כל פרק, וגם על טקסט שמסמנים: „הסבר בבינה מלאכותית”. הבינה מסבירה את פשט הדברים בלבד, על סמך הקטע עצמו – בלי לפסוק ובלי לחדש. ההסברים נשמרים שבוע בארכיון."],
       ["2026-12-14b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ארכיון סיכומי הבינה", "כל סיכום או הסבר שהבינה כותבת נשמר שבוע ב„ארכיון סיכומי הבינה” (בעוזר), כך שאפשר לחזור אליו גם אחרי שסוגרים."],
       ["2026-12-14a", '<img class="ch-ic" src="ic/key.webp" alt="">', "מפתח חינמי לבינה – בלחיצה", "בהגדרות הבינה המלאכותית: כפתור „ליצירת מפתח חינמי” שפותח ישר את האתר של גוגל, הוראות צעד־אחר־צעד, וכפתור „הדבקת המפתח” בלחיצה אחת."],
