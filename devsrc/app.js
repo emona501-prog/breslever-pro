@@ -8598,6 +8598,8 @@ function MAIN(t) {
         }),
         i && (i.textContent = Mi.marks.length ? "0/" + Mi.marks.length : "לא נמצא"))
       : i && (i.textContent = "0/0");
+    // משפט מדויק שלא נמצא ברצף אחד (למשל כשחלקו מודגש) – מסמנים את המילים
+    "phrase" === c.mode && !Mi.marks.length && Ti(t, Object.assign({}, c, { mode: "all" }));
   }
   function Ai(t) {
     if (!Mi.marks.length) return;
@@ -9584,12 +9586,13 @@ function MAIN(t) {
     nc = (t) => t.replace(/[םןץףך]/g, (t) => oc[t]);
   function rc(t, e) {
     let i = nc(t);
+    // כתיב מלא/חסר: ו/י יכולים להופיע (או לא) בין כל אות – וגם בסוף המילה ("היו" = "היו", "הָיוּ")
     return e && i.length > 1
       ? ((i = i[0] + i.slice(1).replace(/[וי]/g, "")),
         i
           .split("")
           .map((t) => sc[t] || lc(t))
-          .join("[וי]*"))
+          .join("[וי]*") + "[וי]*")
       : i
           .split("")
           .map((t) => sc[t] || lc(t))
@@ -10226,6 +10229,25 @@ function MAIN(t) {
       }
       f && r && (s.push({ k: t, cnt: r }), (n += r));
     }
+    // 🎯 כמה מילים במצב "כל המילים": אם המשפט נמצא כמו שהוא – מציגים קודם רק את המקומות שבהם הוא מופיע ברצף
+    if ("all" === e && l.terms.length > 1 && s.length && !Nc.noPhr) {
+      let P = null;
+      try {
+        P = fc(t, "phrase", i);
+      } catch (t) {}
+      if (P && P.res[0]) {
+        const R = P.res[0],
+          ps = [];
+        let pn = 0;
+        for (const it of s) {
+          R.lastIndex = 0;
+          let c = 0;
+          for (; R.exec(a[it.k]) && (c++, !(c > 500)););
+          c && (ps.push({ k: it.k, cnt: c }), (pn += c));
+        }
+        if (ps.length) return { list: ps, total: pn, M: P, phrase: !0, restN: s.length - ps.length };
+      }
+    }
     return { list: s, total: n, M: l };
   }
   function jc(t, e) {
@@ -10257,6 +10279,7 @@ function MAIN(t) {
   function qc(t, e) {
     {
       const q = (l("#sq") && l("#sq").value) || Nc.q || "";
+      q.trim() !== Nc.pq && ((Nc.pq = q.trim()), (Nc.noPhr = 0));
       if (LITE && !Nc.liteInit) ((Nc.liteInit = 1), "all" === Nc.scope && (Nc.scope = bresScope()));
       if (LZ.on && q.trim().length >= 2) {
         let need = lzAll();
@@ -10423,6 +10446,11 @@ function MAIN(t) {
                   })(i, Nc.scope, Nc.nw || 8)
                 : zc(i, Nc.mode, Nc.whole, Nc.scope);
     if (((Nc.last = n), !n)) return;
+    setTimeout(() => {
+      const A = l("#sPhrAll"),
+        B = l("#sPhrOnly");
+      (A && (A.onclick = () => ((Nc.noPhr = 1), qc())), B && (B.onclick = () => ((Nc.noPhr = 0), qc())));
+    }, 0);
     e ||
       (clearTimeout(Bc),
       (Bc = setTimeout(
@@ -10443,7 +10471,7 @@ function MAIN(t) {
           ' · <span style="color:var(--gold)">' +
           o(n.names.join(" + ")) +
           '</span> <button class="btn sm" id="synOpen2">⚙ מושגים</button></span>'
-        : "<span><b>" + n.total + "</b> מופעים ב־<b>" + n.list.length + '</b> קטעים <small style="color:var(--muted)">(' + r + " מ״ש)</small></span>") +
+        : "<span><b>" + n.total + "</b> " + (n.phrase ? "מופעים של המשפט המדויק" : "מופעים") + " ב־<b>" + n.list.length + '</b> קטעים <small style="color:var(--muted)">(' + r + " מ״ש)</small>" + (n.phrase && n.restN ? ' <button class="btn sm" id="sPhrAll">+ עוד ' + n.restN + " קטעים עם המילים בפיזור</button>" : !n.phrase && Nc.noPhr ? ' <button class="btn sm" id="sPhrOnly">רק המשפט המדויק</button>' : "") + "</span>") +
       (n.list.length
         ? '<span style="display:flex;gap:6px"><button class="btn sm" id="sPrint">🖨 הדפס כחוברת</button><button class="btn sm" id="sBasket">📚 לחוברת שלי</button></span>'
         : "")),
@@ -10453,7 +10481,7 @@ function MAIN(t) {
             type: "items",
             ids: (Nc.sel.size ? n.list.filter((t) => Nc.sel.has(h[t.k].id)) : n.list).map((t) => h[t.k].id),
             title: "תוצאות חיפוש: " + i,
-            terms: n.topic ? { q: n.hq, mode: "any", whole: !1, opt: { loose: 1, pfx: 1 } } : { q: i, mode: Nc.mode, whole: Nc.whole },
+            terms: n.topic ? { q: n.hq, mode: "any", whole: !1, opt: { loose: 1, pfx: 1 } } : { q: i, mode: n.phrase ? "phrase" : Nc.mode, whole: Nc.whole },
           });
         }),
         (l("#sBasket").onclick = () => {
@@ -10582,7 +10610,7 @@ function MAIN(t) {
               c,
               t.topic
                 ? { q: t.hq, mode: "any", whole: !1, opt: { loose: 1, pfx: 1 } }
-                : { q: Nc.q.trim(), mode: "near" === Nc.mode ? "any" : Nc.mode, whole: Nc.whole },
+                : { q: Nc.q.trim(), mode: "near" === Nc.mode ? "any" : Nc.last && Nc.last.phrase ? "phrase" : Nc.mode, whole: Nc.whole },
             );
           }),
       ));
@@ -28933,6 +28961,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-13g", '<img class="ch-ic" src="ic/question.webp" alt="">', "חיפוש משפט – קודם המשפט המדויק", "כשמחפשים כמה מילים, מוצגים קודם המקומות שבהם המשפט מופיע כמו שהוא, והוא מסומן כולו בדף. כפתור \"+ עוד קטעים\" מציג גם את המקומות שבהם המילים מפוזרות."],
       ["2026-12-13f", '<img class="ch-ic" src="ic/moon.webp" alt="">', "חצות רבנו וחצות הרש״ש במסך הבית", "בשורת זמני היום: חצות לשיטת רבנו וחצות לשיטת הרש״ש זה לצד זה. בתוך השעתיים של חצות רבנו כתוב \"עכשיו חצות רבנו · עד…\"."],
       ["2026-12-13e", '<img class="ch-ic" src="ic/books.webp" alt="">', "המקור של הסיפור – בלחיצה", "בסיפורים ומעשיות, שורת המקור (למשל \"חיי מוהר״ן · סימן כד\") היא עכשיו קישור: לוחצים ומגיעים בדיוק למקום בספר. עובד לכל המקורות שנמצאים באפליקציה."],
       ["2026-12-13d", '<img class="ch-ic" src="ic/mic.webp" alt="">', "העוזר מבין תפילות ומקשיב עד הסוף", "\"תקרא לי / תשמיע לי ברכות השחר\" – נפתח מהסידור ומוקרא; \"תמצא לי / תראה לי\" – רק נפתח לקריאה בעיניים. במיקרופון רואים את המילים תוך כדי, והבקשה נשלחת לבד אחרי 3 שניות שקט."],
