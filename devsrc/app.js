@@ -6984,6 +6984,7 @@ function MAIN(t) {
         const cite = P.dataset.mdc || "";
         P.innerHTML =
           '<b class="mg-n">' + nmP + "</b>" +
+          (zk ? "" : '<div class="mdx-hint">בחרו מדרש – לחיצה על השם פותחת אותו</div>') +
           L.map((x, j) => {
             const v = +x[0],
               [si, ci, ii] = x[1].split(".").map(Number),
@@ -7000,12 +7001,21 @@ function MAIN(t) {
                 as = "he" !== zm || !hs ? zhxSnip(html, +x[2] || 0) : "";
               return '<div class="mdx-i' + (j >= 3 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">לזוהר ‹</button></div>' + (as ? '<div class="mdx-t zhx-a">' + as + "</div>" : "") + (hs ? '<div class="mdx-t zhx-h">' + (as ? '<b class="zhx-l">לשון הקודש:</b> ' : "") + hs + "</div>" : "") + "</div>";
             }
-            return '<div class="mdx-i' + (j >= 5 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">למדרש ‹</button></div><div class="mdx-t">' + mdxSnip(html, +x[2] || 0) + "</div></div>";
+            return '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(ttl) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + mdxSnip(html, +x[2] || 0) + '<div style="margin-top:6px"><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">לפתוח במדרש עצמו ‹</button></div></div></div>';
           }).join("") +
-          (L.length > (zk ? 3 : 5) ? '<button type="button" class="btn sm mdx-more">עוד ' + (L.length - (zk ? 3 : 5)) + (zk ? " מקומות בזוהר על הפסוק" : " מדרשים על הפסוק") + "</button>" : "");
+          (zk && L.length > 3 ? '<button type="button" class="btn sm mdx-more">עוד ' + (L.length - (zk ? 3 : 5)) + (zk ? " מקומות בזוהר על הפסוק" : " מדרשים על הפסוק") + "</button>" : "");
         P.dataset.st = "ok";
         const mb = l(".mdx-more", P);
         mb && (mb.onclick = (e) => (e.stopPropagation(), P.classList.add("all"), mb.remove()));
+        // 📚 מדרשים: רשימת כותרות – לוחצים על שם המדרש כדי לפתוח רק אותו
+        a(".mdx-tg", P).forEach(
+          (b) =>
+            (b.onclick = (e) => {
+              e.stopPropagation();
+              const on = b.parentElement.classList.toggle("op");
+              b.setAttribute("aria-expanded", on ? "true" : "false");
+            }),
+        );
         a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), Ye(b.dataset.goid))));
       };
     P.innerHTML = '<div class="mg-ld">טוען…</div>';
@@ -18326,25 +18336,38 @@ function MAIN(t) {
     const p = aiProv(),
       pr = PR || aiPrompt(q, S),
       chk = !1 !== s.get("aiCheck", !0);
-    // ⏱️ שעון רץ: הערכת זמן לפי אורך המקור (ונלמדת מהפעמים הקודמות), כדי שיראו שהמערכת עובדת
+    // 📊 פס התקדמות באחוזים: מתקדם לפי השלב (כתיבה ← בדיקה) ולפי הזמן המשוער, מאט ככל שמתקרב – ומגיע ל־100% רק כשהתשובה באמת מוכנה
     const t0 = Date.now(),
-      rate = Math.min(4e3, Math.max(150, +s.get("aiRate", 700) || 700)),
-      est = Math.max(8, Math.round(((pr.length / 1e3) * rate * (chk ? 2.1 : 1)) / 1e3 + (chk ? 14 : 7))),
-      tk = setInterval(() => {
+      rate = Math.min(4e3, Math.max(150, +s.get("aiRate", 900) || 900)),
+      est1 = Math.max(6, ((pr.length / 1e3) * rate) / 1e3 + 7);
+    let stg = 0,
+      ts = t0;
+    const msg0 = msg;
+    msg = (t) => {
+      (/בדיקה/.test(t) && !stg && ((stg = 1), (ts = Date.now())), msg0 && msg0(t), paint());
+    };
+    const paint = () => {
         try {
           const W = a$(".ai-wait").pop();
           if (!W) return;
           let e = W.querySelector(".ai-eta");
-          e || ((e = document.createElement("div")), (e.className = "ai-eta"), W.appendChild(e));
-          const left = est - Math.round((Date.now() - t0) / 1e3);
-          e.textContent = left > 0 ? "⏱️ עוד בערך " + left + " שניות" : "⏱️ עוד רגע… לוקח קצת יותר מהצפוי (" + Math.round((Date.now() - t0) / 1e3) + " שניות)";
+          e || ((e = document.createElement("div")), (e.className = "ai-eta"), (e.innerHTML = '<div class="ai-pb"><i></i></div><b></b>'), W.appendChild(e));
+          const base = chk ? (stg ? 52 : 0) : 0,
+            span = chk ? (stg ? 46 : 52) : 97,
+            f = 1 - Math.exp((-1.6 * (Date.now() - ts)) / 1e3 / (stg ? 1.1 * est1 : est1)),
+            pc = Math.min(99, Math.round(base + span * f));
+          ((e.querySelector("i").style.width = pc + "%"), (e.querySelector("b").textContent = pc + "%"));
         } catch (t) {}
-      }, 1e3);
+      },
+      tk = setInterval(paint, 500);
     try {
       return await aiRun0(q, S, msg, pr, chk, p);
     } finally {
       clearInterval(tk);
       try {
+        const W = a$(".ai-wait").pop(),
+          e = W && W.querySelector(".ai-eta");
+        e && ((e.querySelector("i").style.width = "100%"), (e.querySelector("b").textContent = "100%"));
         const dt = Date.now() - t0 - (chk ? 14e3 : 7e3);
         dt > 0 && s.set("aiRate", Math.round(0.6 * rate + 0.4 * (dt / ((pr.length / 1e3) * (chk ? 2.1 : 1)))));
       } catch (t) {}
@@ -18443,7 +18466,7 @@ function MAIN(t) {
       q = sel ? "הסבר: «" + sel.slice(0, 160) + "»" : "הסבר – " + lbl,
       PR =
         "<מקורות>\n[1] " + lbl + "\n" + txt + "\n</מקורות>\n\n" +
-        (sel ? "בקשה: הסבר בלשון פשוטה וברורה את המשפט הזה מתוך המקור [1]: «" + sel.slice(0, 1500) + "». הסבר אותו לפי ההקשר שבמקור בלבד." : "בקשה: הסבר בלשון פשוטה וברורה את המקור [1] – פשט הדברים בלבד, לפי סדר הדברים: מה נאמר, ומה פירוש המילים והמושגים הקשים.") +
+        (sel ? "בקשה: הסבר בלשון פשוטה וברורה רק את הקטע המסומן הזה מתוך המקור [1]: «" + sel.slice(0, 3000) + "». הסבר רק אותו – לא את שאר המקור; שאר המקור ניתן רק כדי להבין את ההקשר." : "בקשה: הסבר בלשון פשוטה וברורה את המקור [1] – פשט הדברים בלבד, לפי סדר הדברים: מה נאמר, ומה פירוש המילים והמושגים הקשים.") +
         " אל תוסיף חידושים, מסקנות, דינים או רעיונות שאינם כתובים במקור, ואל תכריע בשום דבר." +
         (hal ? " זהו ספר הלכה: הסבר רק את לשון הספר, בלי לפסוק, בלי להכריע בין דעות ובלי להוסיף פרטי דינים שאינם כתובים כאן." : "") +
         " בסוף – שורה אחת שמתחילה ב„בקיצור:”.";
@@ -29222,6 +29245,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14e", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לטקסט מסומן, ומדרשים לפי בחירה", "מסמנים קטע – ובסרגל שנפתח יש „הסבר AI” על הקטע המסומן בלבד. במקראות גדולות, „מדרשים” מציג רשימת שמות ולוחצים על המדרש שרוצים לקרוא. ובזמן שהבינה כותבת – פס התקדמות באחוזים."],
       ["2026-12-14d", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "המשך דיון עם הבינה", "מתחת לכל תשובה של הבינה – וגם בארכיון – אפשר לשאול שאלת המשך, להקשות ולבקש להרחיב, על סמך אותם מקורות. ובזמן ההמתנה מופיע שעון רץ עם הזמן המשוער."],
       ["2026-12-14c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר בבינה – לכל קטע", "בתפריט ⋮ של כל קטע, של כל פרק, וגם על טקסט שמסמנים: „הסבר בבינה מלאכותית”. הבינה מסבירה את פשט הדברים בלבד, על סמך הקטע עצמו – בלי לפסוק ובלי לחדש. ההסברים נשמרים שבוע בארכיון."],
       ["2026-12-14b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ארכיון סיכומי הבינה", "כל סיכום או הסבר שהבינה כותבת נשמר שבוע ב„ארכיון סיכומי הבינה” (בעוזר), כך שאפשר לחזור אליו גם אחרי שסוגרים."],
@@ -35770,7 +35794,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       (c.style.cssText =
         "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + var(--safe-b));z-index:150;display:none;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw;background:var(--navy);padding:6px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)"),
       (c.innerHTML =
-        '<button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="keep"><img src="ic/bookmark.webp" alt="" style="height:16px;vertical-align:-3px"> שמור אצלי</button><button class="btn sm" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
+        '<button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="keep"><img src="ic/bookmark.webp" alt="" style="height:16px;vertical-align:-3px"> שמור אצלי</button><button class="btn sm" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="ai"><img src="ic/bulb.webp" alt="" style="height:16px;vertical-align:-3px;border-radius:4px"> הסבר AI</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
       document.body.appendChild(c));
     const l = () => {
         const t = window.getSelection();
@@ -35840,6 +35864,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               window.getSelection().removeAllRanges();
             } catch (t) {}
             ((i = o.txt), PK.add(o.id, o.txt));
+          } else if ("ai" === e.dataset.s) {
+            c.style.display = "none";
+            try {
+              window.getSelection().removeAllRanges();
+            } catch (t) {}
+            ((i = o.txt), aiExplain({ id: o.id, sel: o.txt }));
           } else if ("img" === e.dataset.s) a(o);
           else if ("prl" === e.dataset.s) {
             c.style.display = "none";
