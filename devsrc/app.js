@@ -28741,6 +28741,11 @@ function doGet(e){
           s.get("gcU1", 0) || (ev("/use/new/" + pf, "מכשיר חדש · " + pf), s.set("gcU1", Date.now()));
           const d = day();
           s.get("gcUd", "") !== d && (ev("/use/day/" + pf, "פעיל היום · " + pf), s.set("gcUd", d));
+          // פעיל השבוע / החודש – פעם אחת בכל שבוע ובכל חודש (לספירת משתמשים שונים)
+          const D = new Date(),
+            wk = D.getFullYear() + "-w" + Math.floor((D - new Date(D.getFullYear(), 0, 1) + 864e5 * new Date(D.getFullYear(), 0, 1).getDay()) / 6048e5),
+            mo = D.getFullYear() + "-" + (D.getMonth() + 1);
+          (s.get("gcUw", "") !== wk && (ev("/use/week/" + pf, "פעיל השבוע · " + pf), s.set("gcUw", wk)), s.get("gcUm", "") !== mo && (ev("/use/month/" + pf, "פעיל החודש · " + pf), s.set("gcUm", mo)));
         }, 5e3);
         let st0 = "visible" === document.visibilityState ? Date.now() : 0;
         const tick = () => {
@@ -36109,14 +36114,28 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           // 👥 מדדי השימוש (אירועים /use/…) – נספרים בנפרד ומורידים אותם מסך הכניסות
           let H = [];
           try {
-            const R = await Gf("stats/hits", Object.assign({ limit: 100, filter: "/use/" }, r));
-            H = (R.hits || []).filter((t) => t && /^\/use\//.test(t.path || ""));
+            // אירועים נשמרים בלי "/" בהתחלה – מנרמלים
+            const R = await Gf("stats/hits", Object.assign({ limit: 100, filter: "use/" }, r));
+            H = (R.hits || []).map((t) => t && Object.assign({}, t, { path: "/" + String(t.path || "").replace(/^\/+/, "") })).filter((t) => t && /^\/use\//.test(t.path));
+          } catch (t) {}
+          let ALLNEW = 0,
+            OPENS = 0;
+          try {
+            const R2 = await Gf("stats/hits", { limit: 100, filter: "use/new", start: "2026-12-10T00:00:00Z", end: r.end });
+            ALLNEW = (R2.hits || []).filter((t) => /use\/new\//.test(t.path || "")).reduce((a, t) => a + (t.count || 0), 0);
+          } catch (t) {}
+          try {
+            const R3 = await Gf("stats/hits", Object.assign({ limit: 20, filter: "app-android" }, r));
+            OPENS = (R3.hits || []).filter((t) => /app-android/.test(t.path || "")).reduce((a, t) => a + (t.count || 0), 0);
           } catch (t) {}
           const hc = (re) => H.filter((t) => re.test(t.path)).reduce((a, t) => a + (t.count || 0), 0),
             PFN = { apk: "אפליקציה (APK)", lite: "לייט", iphone: "אייפון (אתר)", "android-web": "אנדרואיד (אתר)", desktop: "מחשב" },
             byPf = (k) => Object.keys(PFN).map((p) => ({ name: PFN[p], count: hc(new RegExp("^/use/" + k + "/" + p + "$")) })).filter((x) => x.count),
             nNew = hc(/^\/use\/new\//),
             nDay = hc(/^\/use\/day\//),
+            nWk = hc(/^\/use\/week\//),
+            nMo = hc(/^\/use\/month\//),
+            sinceD = Math.max(1, Math.min(t, Math.ceil((Date.now() - Date.UTC(2026, 11, 14)) / 864e5))),
             TB = [["0-5", 2.5, "עד 5 דק׳"], ["5-15", 10, "5–15 דק׳"], ["15-30", 22, "15–30 דק׳"], ["30-60", 45, "חצי שעה–שעה"], ["60-120", 90, "שעה–שעתיים"], ["120+", 150, "יותר משעתיים"]],
             tRows = TB.map((b) => ({ name: b[2], count: hc(new RegExp("^/use/time/" + b[0].replace("+", "\\+") + "$")), m: b[1] })),
             tDays = tRows.reduce((a, t) => a + t.count, 0),
@@ -36145,6 +36164,10 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                 [
                   [nDay ? (1 === t ? nDay : Math.round(nDay / Math.max(1, Math.min(t, Math.ceil((Date.now() - Date.UTC(2026, 11, 10)) / 864e5))))) : 0, 1 === t ? "משתמשים פעילים היום" : "משתמשים פעילים ביום (ממוצע)"],
                   [nNew, "מכשירים חדשים בתקופה"],
+                  [ALLNEW, "סה״כ מכשירים שונים (מ־10.12)"],
+                  [OPENS, "פתיחות האפליקציה בתקופה"],
+                  [nWk ? Math.round(nWk / Math.max(1, Math.ceil(sinceD / 7))) : 0, t <= 7 ? "משתמשים שונים השבוע" : "משתמשים שונים בשבוע (ממוצע)"],
+                  [nMo ? Math.round(nMo / Math.max(1, Math.ceil(sinceD / 30))) : 0, t <= 30 ? "משתמשים שונים בחודש" : "משתמשים שונים בחודש (ממוצע)"],
                   [tDays ? Math.round(tMin / 60).toLocaleString("he-IL") + " ש׳" : "—", "סה״כ זמן לימוד באפליקציה (הערכה)"],
                   [tDays ? Math.round(tMin / tDays) + " דק׳" : "—", "זמן ממוצע ליום למשתמש"],
                 ]
@@ -36154,7 +36177,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                 (nDay ? '<div style="font-weight:700;margin:10px 0 4px;font-size:13.5px">פעילים לפי סוג</div>' + i(byPf("day"), (t) => t.name) : "") +
                 (tDays ? '<div style="font-weight:700;margin:10px 0 4px;font-size:13.5px">כמה זמן לומדים ביום</div>' + i(tRows.filter((x) => x.count), (t) => t.name) : "") +
                 (GH ? '<div style="font-weight:700;margin:10px 0 4px;font-size:13.5px">הורדות קובץ האפליקציה (כל הזמנים)</div>' + i([{ name: "APK רגיל", count: GH.n }, { name: "APK לייט", count: GH.L }], (t) => t.name) : "") +
-                '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">נאסף בלי שום פרט מזהה, מגרסה 1.5.31 ואילך. הורדות מגיטהאב כוללות גם הורדות חוזרות של עדכונים.</div>',
+                '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">נאסף בלי שום פרט מזהה, מגרסה 1.5.31 ואילך. שבוע/חודש – מ־14.12. הורדות מגיטהאב הן לא מספר משתמשים: כל עדכון גרסה, התקנה מחדש או הורדה כפולה נספרים שוב.</div>',
             );
           const o = (e.stats || []).filter((t) => t && t.day);
           let s;
