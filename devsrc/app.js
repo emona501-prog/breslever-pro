@@ -555,6 +555,7 @@ const LZ = {
           } else loc.push(b);
           // קטע שנערך בעורך: המקור נטען ל-b0, והעריכה (t.b) נשארת כמו שהיא
           Array.isArray(b) && (t.b0 && t.b0 !== t.b ? t.b0 : t.b).push(...b);
+          it.sl && (t.sl = it.sl);
         }),
       ),
     );
@@ -6464,6 +6465,12 @@ function MAIN(t) {
     const c0 = n[i.si] && n[i.si].c[i.ci];
     c0 && c0.i[0] && c0.i[0].id === t && !e ? We(i.si, i.ci) : We(i.si, i.ci, t, e);
   }
+  // 🔗 מעבר למקור של סיפור (טוען את הספר אם עוד לא נטען)
+  function srcGo(id) {
+    const v = +String(id).slice(1, String(id).indexOf("g")),
+      go = () => (y[id] ? (Ye(id, !0), st("📖 המקור של הסיפור", 1800)) : st("המקור לא נמצא", 2500));
+    y[id] ? go() : LZ.on && LZ.miss([v]).length ? (st("📚 טוען את הספר…", 2e3), LZ.ensure([v]).then(go).catch(() => st("לא הצלחתי לטעון – בדקו את החיבור", 3e3))) : go();
+  }
   function Ke(t) {
     return "it-" + t.replace(/\./g, "-");
   }
@@ -7510,6 +7517,11 @@ function MAIN(t) {
     const c = null != e.chapTitle ? e.chapTitle : y[t.id] ? m(g(y[t.id].c.t)).trim() : "";
     let l = t.b.filter((t) => !(("H" === t[0] || "h" === t[0]) && m(g(t[1])).trim() === c)),
       a = "";
+    // 🔗 מקור הסיפור כקישור – לוחצים ומגיעים למקום בספר
+    if (t.sl) {
+      const k = l.findIndex((b) => "h" === b[0] && /<small>/.test(b[1]));
+      k > -1 && ((l = l.slice()), (l[k] = ["h", '<a class="src-go" role="link" tabindex="0" data-sl="' + t.sl + '" aria-label="מעבר למקור">' + l[k][1] + '<span class="src-ar" aria-hidden="true"></span></a>']));
+    }
     if (t.n) {
       let t = 0;
       for (; t < l.length - 1 && ("H" === l[t][0] || "h" === l[t][0]);) t++;
@@ -28921,6 +28933,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-13e", '<img class="ch-ic" src="ic/books.webp" alt="">', "המקור של הסיפור – בלחיצה", "בסיפורים ומעשיות, שורת המקור (למשל \"חיי מוהר״ן · סימן כד\") היא עכשיו קישור: לוחצים ומגיעים בדיוק למקום בספר. עובד לכל המקורות שנמצאים באפליקציה."],
       ["2026-12-13d", '<img class="ch-ic" src="ic/mic.webp" alt="">', "העוזר מבין תפילות ומקשיב עד הסוף", "\"תקרא לי / תשמיע לי ברכות השחר\" – נפתח מהסידור ומוקרא; \"תמצא לי / תראה לי\" – רק נפתח לקריאה בעיניים. במיקרופון רואים את המילים תוך כדי, והבקשה נשלחת לבד אחרי 3 שניות שקט."],
       ["2026-12-13c", '<img class="ch-ic" src="ic/mic.webp" alt="">', "מדברים עם העוזר", "בעוזר יש עכשיו מיקרופון – לוחצים, אומרים מה רוצים (\"פתח לי תהלים פרק כג\", \"תקריא לי את התיקון הכללי\") והוא מבצע. בכפתור ✦ נוספו \"המדריך המלא\" ו\"שאלו את העוזר\", ואפשר להציב את העוזר ככפתור צף בלחיצה אחת."],
       ["2026-12-13b", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "גלילה אוטומטית בכל מקום", "עכשיו אפשר להפעיל גלילה אוטומטית גם במפרש לבדו, בתצוגה הנקייה, במדריך ובחלונות עם נוסחים ארוכים (ברכות ועוד)."],
@@ -38572,6 +38585,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     document.addEventListener("click", (t) => {
       const e = t.target.closest("[data-go]");
       if (e) return void It(e.dataset.go);
+      const sg = t.target.closest(".src-go[data-sl]");
+      if (sg) return (t.preventDefault(), void srcGo(sg.dataset.sl));
       if (t.target.closest("[data-back]"))
         if (Nd > 0) history.back();
         else {
