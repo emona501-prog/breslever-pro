@@ -18295,7 +18295,9 @@ function MAIN(t) {
     "התבסס רק על המקורות שבתוך <מקורות>. אל תמציא ציטוטים, מספרי תורות, סיפורים או דברים בשם רבנו שאינם כתובים שם. " +
     "כשאתה מביא דבר ממקור – ציין אחריו את מספרו בסוגריים מרובעים, למשל [1]. " +
     "אם המקורות לא עונים על השאלה – כתוב זאת בפשטות, בלי לנחש. " +
-    "בשאלות של הלכה למעשה – הוסף בסוף שבמקרה של ספק יש לשאול רב. " +
+    "תפקידך רק לבאר, להסביר ולסכם את פשט הדברים שבמקורות – לא לחדש, לא להכריע ולא לפסוק. " +
+    "אל תכריע בשום שאלה של הלכה למעשה או של השקפה, ואל תביע דעה משלך. כשנשאלת שאלה הלכתית – הסבר מה כתוב במקורות שלפניך (אם יש), וכתוב במפורש: „אינני פוסק – לשאלה למעשה יש לשאול רב מורה הוראה”. " +
+    "אל תוסיף דינים, חומרות, קולות, סברות או פירושים שאינם כתובים במקורות, ואל תשלים מידע מהזיכרון הכללי שלך. " +
     "עיצוב: כותרת משנה בשורה שמתחילה ב־## , נקודות בשורות שמתחילות ב־- , הדגשה ב־**כך**. בלי טבלאות.";
   const aiSumQ = (q) => /(סיכומ|סכמ|תסכמ|לסכמ|הלכה למעשה|מעשי|נקודות)/.test(brN(q));
   function aiPrompt(q, S) {
@@ -18355,21 +18357,50 @@ function MAIN(t) {
     items.push({ id: "aiSrc", n: "", b: [["h", "מקורות"]].concat(S.list.map((t, i) => ["p", (i + 1) + ". " + o(t.lbl)])).concat([["p", "<small>נכתב בעזרת בינה מלאכותית (" + o(P.n) + ") על סמך המקורות שלמעלה – העיקר במקור. · ברסלב PRO · חי אפליקציות</small>"]]) });
     oo({ type: "custom", title: (S.whole ? (aiSumQ(q) ? "סיכום מעשי – " : "") + S.whole.lbl : q).slice(0, 80), items });
   }
-  async function aiAnswer(q, c) {
-    const S = aiSrc(q);
-    if (!S.list.length) return void (c.innerHTML = '<div class="bot-say">🔎 לא מצאתי בספרים קטעים שקשורים לשאלה, אז אין לבינה על מה להתבסס. נסו לנסח אחרת – או לציין שם של תורה (למשל "תורה רפב").</div>');
-    const tok = String(Date.now());
-    c.dataset.aiTok = tok;
-    const msg = (t) => c.dataset.aiTok === tok && (c.innerHTML = '<div class="bot-say ai-wait"><span class="ai-spin"></span>' + o(t) + "</div>");
+  // 🗂️ ארכיון סיכומי הבינה – כל תשובה נשמרת שבוע בטלפון
+  const AI_ARCH_DAYS = 7;
+  function aiArch() {
+    const L = s.get("aiArch", []) || [],
+      lim = Date.now() - AI_ARCH_DAYS * 864e5,
+      K = L.filter((t) => t && t.t > lim);
+    return (K.length !== L.length && s.set("aiArch", K), K);
+  }
+  function aiArchAdd(q, out, S, P) {
     try {
-      const out = await aiRun(q, S, msg);
-      if (c.dataset.aiTok !== tok) return;
-      const P = AI_P[aiProv()];
+      const L = aiArch();
+      (L.unshift({ t: Date.now(), q: String(q).slice(0, 200), out, pn: (P && P.n) || "", w: S.whole ? { lbl: S.whole.lbl } : null, list: S.list.map((x) => ({ k: x.k, lbl: x.lbl })) }), s.set("aiArch", L.slice(0, 40)));
+    } catch (t) {}
+  }
+  function aiArchOpen() {
+    const L = aiArch(),
+      dt = (t) => new Date(t).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" }) + " " + new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+    const w = Ut(
+      '<h3>🗂️ ארכיון סיכומי הבינה</h3><div class="sh-sub">כל סיכום והסבר שהבינה כתבה נשמר כאן ' + AI_ARCH_DAYS + " ימים, רק בטלפון שלכם. אחרי שבוע הוא נמחק מעצמו – כדי לשמור לתמיד: „קובץ להורדה” או „העתקה”.</div>" +
+        (L.length
+          ? '<div class="ai-arch">' + L.map((t, i) => '<button type="button" class="ai-ar-i" data-ai="' + i + '"><b>' + o((t.w && t.w.lbl) || t.q) + "</b><small>" + o(dt(t.t)) + " · " + o(t.pn) + " · נמחק בעוד " + Math.max(1, Math.ceil((t.t + AI_ARCH_DAYS * 864e5 - Date.now()) / 864e5)) + " ימים</small></button>").join("") + "</div>"
+          : '<div style="color:var(--muted);padding:16px 4px">עדיין אין סיכומים. בקשו מהעוזר למשל „תסכם לי את תורה א”.</div>'),
+    );
+    a("[data-ai]", w).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const it = L[+b.dataset.ai];
+          if (!it) return;
+          (Wt(),
+            setTimeout(() => {
+              const v = Ut('<h3 class="bot-h">✨ ' + o((it.w && it.w.lbl) || it.q) + '</h3><div class="sh-sub">' + o(dt(it.t)) + ' · <button type="button" class="btn sm" id="aiArBack">🗂️ חזרה לארכיון</button></div><div id="aiArC"></div>');
+              (aiShow(it.q, it.out, { list: it.list || [], whole: it.w }, l("#aiArC", v), { n: it.pn, ic: "✨" }), (l("#aiArBack", v).onclick = () => (Wt(), setTimeout(aiArchOpen, 230))));
+            }, 230));
+        }),
+    );
+  }
+  window.__aiArch = aiArchOpen;
+  function aiShow(q, out, S, c, P) {
+    {
       c.innerHTML =
         '<div class="bot-a ai-ans"><div class="ai-tag">✨ ' + o(P.n) + " · על סמך " + (S.whole ? o(S.whole.lbl) : S.list.length + " קטעים מהספרים") + "</div>" + aiMd(out, S) +
         '<div class="ai-warn">תשובה של בינה מלאכותית – יש לבדוק במקור. בשאלות הלכה – לשאול רב.</div>' +
         '<div class="bot-srcs">' + S.list.slice(0, 6).map((t, i) => '<button class="btn sm" data-ao="' + i + '">📖 [' + (i + 1) + "] " + o(t.lbl.length > 38 ? t.lbl.slice(0, 38) + "…" : t.lbl) + "</button>").join("") + "</div>" +
-        '<div class="bot-srcs"><button class="btn sm pri" id="aiPdf">📄 קובץ להורדה (PDF)</button><button class="btn sm" id="aiCp">📋 העתקה</button><button class="btn sm" id="aiWa">📤 וואטסאפ</button><button class="btn sm" id="aiSet">⚙️ הגדרות בינה</button></div></div>';
+        '<div class="bot-srcs"><button class="btn sm pri" id="aiPdf">📄 קובץ להורדה (PDF)</button><button class="btn sm" id="aiCp">📋 העתקה</button><button class="btn sm" id="aiWa">📤 וואטסאפ</button><button class="btn sm" id="aiArc">🗂️ ארכיון</button><button class="btn sm" id="aiSet">⚙️ הגדרות בינה</button></div></div>';
       const go = (i) => {
         const x = h[S.list[i].k];
         (Wt(), setTimeout(() => We(x.si, x.ci, x.id), 230));
@@ -18384,7 +18415,21 @@ function MAIN(t) {
           } catch (t) {}
         }),
         (l("#aiWa", c).onclick = () => NAT.open("https://wa.me/?text=" + encodeURIComponent(out.replace(/\*\*/g, "*").slice(0, 3500) + "\n\n✨ נכתב בעזרת בינה מלאכותית באפליקציית ברסלב PRO"))),
-        (l("#aiSet", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
+        (l("#aiSet", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))),
+        l("#aiArc", c) && (l("#aiArc", c).onclick = () => (Wt(), setTimeout(aiArchOpen, 230))));
+    }
+  }
+  async function aiAnswer(q, c) {
+    const S = aiSrc(q);
+    if (!S.list.length) return void (c.innerHTML = '<div class="bot-say">🔎 לא מצאתי בספרים קטעים שקשורים לשאלה, אז אין לבינה על מה להתבסס. נסו לנסח אחרת – או לציין שם של תורה (למשל "תורה רפב").</div>');
+    const tok = String(Date.now());
+    c.dataset.aiTok = tok;
+    const msg = (t) => c.dataset.aiTok === tok && (c.innerHTML = '<div class="bot-say ai-wait"><span class="ai-spin"></span>' + o(t) + "</div>");
+    try {
+      const out = await aiRun(q, S, msg);
+      if (c.dataset.aiTok !== tok) return;
+      const P = AI_P[aiProv()];
+      (aiArchAdd(q, out, S, P), aiShow(q, out, S, c, P));
     } catch (e) {
       c.dataset.aiTok === tok && (c.innerHTML = '<div class="bot-say">⚠️ ' + o(e.message || "שגיאה") + '</div><div class="bot-srcs"><button class="btn sm" id="aiSet">⚙️ הגדרות בינה</button></div>', (l("#aiSet", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
     }
@@ -18604,7 +18649,7 @@ function MAIN(t) {
   function botOpen(t, pre) {
     const TH = Tf.on ? botTeachHere() : null;
     const e = Ut(
-      '<h3 class="bot-h"><span class="bot-av"></span>העוזר של ברסלב PRO</h3>' + (s.get("botFab", !1) ? "" : '<button type="button" class="bot-fabq" id="botFabQ"><span class="bot-av sm"></span> להציב את העוזר ככפתור צף על המסך</button>') + '<div class="sh-sub">שאלו על האפליקציה – או על הספרים עצמם: איפה רבנו מדבר על נושא, כמה תורות יש על משהו, מתי נאמרה תורה. אפשר גם לבקש: "צור לי חוברת על שמחה".</div><div class="bot-wrap' +
+      '<h3 class="bot-h"><span class="bot-av"></span>העוזר של ברסלב PRO</h3>' + (aiArch().length ? '<button type="button" class="bot-fabq" id="botArQ">🗂️ ארכיון סיכומי הבינה (' + aiArch().length + ")</button>" : "") + (s.get("botFab", !1) ? "" : '<button type="button" class="bot-fabq" id="botFabQ"><span class="bot-av sm"></span> להציב את העוזר ככפתור צף על המסך</button>') + '<div class="sh-sub">שאלו על האפליקציה – או על הספרים עצמם: איפה רבנו מדבר על נושא, כמה תורות יש על משהו, מתי נאמרה תורה. אפשר גם לבקש: "צור לי חוברת על שמחה".</div><div class="bot-wrap' +
         (s.get("botThr", !1) ? " thr" : "") +
         '" id="botWrap"><button type="button" class="ai-bar" id="aiBar">✨ <b>בינה מלאכותית</b> <span>' + (aiProv() ? "פעילה · " + AI_P[aiProv()].n + (aiOn() ? " · כל שאלה" : ' · כתבו "תסכם…" / "תסביר…"') : "לחיבור מפתח אישי – יש גם חינם") + '</span> ›</button><div class="bot-opt"><label><input type="checkbox" id="botThr"' +
         (s.get("botThr", !1) ? " checked" : "") +
@@ -19034,6 +19079,7 @@ function MAIN(t) {
           ((i.placeholder = M._ph || ""), M.classList.remove("on"), (t = (t || "").trim()), t ? ((i.value = t), (XB.hidden = !1), n(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
         });
       });
+    l("#botArQ", e) && (l("#botArQ", e).onclick = () => (Wt(), setTimeout(aiArchOpen, 230)));
     l("#botFabQ", e) &&
       (l("#botFabQ", e).onclick = () => {
         (s.set("botFab", !0), botFloat(!0), l("#botFabQ", e).remove(), l("#botFabC", e) && (l("#botFabC", e).checked = !0), st("🔘 העוזר מוצב ככפתור צף – אפשר לגרור אותו לכל מקום. לביטול: בתוך העוזר ← הכפתור הצף", 4e3));
@@ -28991,6 +29037,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ארכיון סיכומי הבינה", "כל סיכום או הסבר שהבינה כותבת נשמר שבוע ב„ארכיון סיכומי הבינה” (בעוזר), כך שאפשר לחזור אליו גם אחרי שסוגרים."],
       ["2026-12-14a", '<img class="ch-ic" src="ic/key.webp" alt="">', "מפתח חינמי לבינה – בלחיצה", "בהגדרות הבינה המלאכותית: כפתור „ליצירת מפתח חינמי” שפותח ישר את האתר של גוגל, הוראות צעד־אחר־צעד, וכפתור „הדבקת המפתח” בלחיצה אחת."],
       ["2026-12-13g", '<img class="ch-ic" src="ic/question.webp" alt="">', "חיפוש משפט – קודם המשפט המדויק", "כשמחפשים כמה מילים, מוצגים קודם המקומות שבהם המשפט מופיע כמו שהוא, והוא מסומן כולו בדף. כפתור \"+ עוד קטעים\" מציג גם את המקומות שבהם המילים מפוזרות."],
       ["2026-12-13f", '<img class="ch-ic" src="ic/moon.webp" alt="">', "חצות רבנו וחצות הרש״ש במסך הבית", "בשורת זמני היום: חצות לשיטת רבנו וחצות לשיטת הרש״ש זה לצד זה. בתוך השעתיים של חצות רבנו כתוב \"עכשיו חצות רבנו · עד…\"."],
