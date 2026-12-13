@@ -31519,7 +31519,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     (s.set("uiNew", !!on), s.set("uiOffer", 1));
     const hl = s.get("homeLay", {}) || {};
     on ? (hl.k && "cur" !== hl.k) || s.set("homeLay", Object.assign(hl, { k: "light" })) : "light" === hl.k && hl.fresh && s.set("homeLay", Object.assign(hl, { k: "cur" }));
-    (st(on ? "עוברים לתצוגה החדשה…" : "חוזרים לתצוגה הקיימת…", 1500), setTimeout(() => location.reload(), 700));
+    (on && s.set("uiJust", 1), st(on ? "עוברים לתצוגה החדשה…" : "חוזרים לתצוגה הקודמת…", 1500), setTimeout(() => location.reload(), 700));
   }
   // חלון הצעה חד־פעמי למשתמש קיים
   function uiOffer() {
@@ -31528,7 +31528,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       if ("home" !== Bt.v || Gt || document.querySelector(".sheet.on, #tfOv, #tourOv")) return void setTimeout(uiOffer, 6e3);
       s.set("uiOffer", 1);
       Ut(
-        '<h3>✨ יש תצוגה חדשה – רוצים לנסות?</h3><div style="font-size:15px;line-height:1.6;color:var(--ink2);margin-bottom:10px">מסך בית קליל, כפתור ✦ מסודר בקטגוריות, ופחות כפתורים בזמן הקריאה. אפשר לחזור לתצוגה הקיימת בכל רגע בהגדרות.</div><div style="display:flex;justify-content:space-around;font:800 13px var(--ui-font);color:var(--gold);margin-bottom:4px"><span>חדש</span><span>קיים</span></div><img src="img/ui-cmp1.webp" alt="" style="width:100%;border-radius:14px;display:block;margin-bottom:10px"><img src="img/ui-cmp2.webp" alt="" style="width:100%;border-radius:14px;display:block"><div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="uiYes" style="flex:1">לעבור לתצוגה החדשה</button><button class="btn" id="uiNo" style="flex:1">להישאר עם הקיימת</button></div>',
+        '<h3>✨ יש תצוגה חדשה – רוצים לנסות?</h3><div style="font-size:15px;line-height:1.6;color:var(--ink2);margin-bottom:10px">מסך בית קליל, כפתור ✦ מסודר בקטגוריות, ופחות כפתורים בזמן הקריאה.<br><b>תמיד אפשר לחזור לתצוגה הקודמת</b> – בלחיצה: ✦ ← כללי ← "חזרה לתצוגה הקודמת" (או בהגדרות).</div><div style="display:flex;justify-content:space-around;font:800 13px var(--ui-font);color:var(--gold);margin-bottom:4px"><span>חדש</span><span>קיים</span></div><img src="img/ui-cmp1.webp" alt="" style="width:100%;border-radius:14px;display:block;margin-bottom:10px"><img src="img/ui-cmp2.webp" alt="" style="width:100%;border-radius:14px;display:block"><div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="uiYes" style="flex:1">לעבור לתצוגה החדשה</button><button class="btn" id="uiNo" style="flex:1">להישאר עם הקיימת</button></div>',
       );
       (l("#uiYes").onclick = () => uiSet(!0)),
         (l("#uiNo").onclick = () => {
@@ -31537,6 +31537,15 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     } catch (t) {}
   }
   setTimeout(uiOffer, 9e3);
+  // אחרי מעבר לתצוגה החדשה – הודעה חד־פעמית איך חוזרים
+  setTimeout(() => {
+    try {
+      if (!s.get("uiJust", 0)) return;
+      s.set("uiJust", 0);
+      Ut('<h3>✨ עברתם לתצוגה החדשה</h3><div style="font-size:15.5px;line-height:1.7">רוצים לחזור לתצוגה הקודמת? בכל רגע, בלחיצה:<br><b>✦ ← כללי ← "חזרה לתצוגה הקודמת"</b><br><span style="color:var(--ink2)">או בהגדרות ← "התצוגה החדשה".</span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="uiOk" style="flex:1">מעולה, תודה</button><button class="btn" id="uiBack" style="flex:1">לחזור עכשיו</button></div>');
+      ((l("#uiOk").onclick = () => Wt()), (l("#uiBack").onclick = () => uiSet(!1)));
+    } catch (t) {}
+  }, 2500);
   // 🌱 משתמש חדש (פתיחה ראשונה) – מקבל את התצוגה הקלילה; משתמש קיים נשאר עם מה שהיה לו
   try {
     localStorage.getItem(SPFX + "homeLay") || localStorage.getItem(SPFX + "wnSeen") || localStorage.getItem(SPFX + "last") || (s.set("homeLay", { k: "light", fresh: 1 }), s.set("uiNew", !0), s.set("uiOffer", 1));
@@ -37534,13 +37543,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       read: ["auto", "flow", "tts", "music", "clean", "rcirc"],
       nav: ["top", "bottom", "random", "item"],
       page: ["print", "pgbg", "pgrem", "pgsc", "room"],
-      gen: ["settings", "lay", "wpromo", "upd", "bot", "goals", "wa", "fhelp", "inst", "gcs", "yt"],
+      gen: ["settings", "lay", "uiold", "wpromo", "upd", "bot", "goals", "wa", "fhelp", "inst", "gcs", "yt"],
     },
     FCAT_T = [
       ["read", "book", "קריאה", "גלילה · ברצף · הקראה · ניגון · תצוגה נקייה"],
       ["nav", "compass", "ניווט", "לראש / לסוף העמוד · אקראי · אפשרויות לקטע"],
       ["page", "frame", "הדף הזה", "הדפסה · רקע · תזכורת · קיצור דרך · חדר פרטי"],
-      ["gen", "gear", "כללי", "הגדרות · תצוגה · עוזר · צור קשר · ערוץ היוטיוב"],
+      ["gen", "gear", "כללי", "הגדרות · תצוגה · חזרה לתצוגה הקודמת · עוזר · צור קשר"],
     ];
   function fcPrep() {
     const P = document.getElementById("fabPanel");
@@ -37568,6 +37577,15 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           (ev.stopPropagation(), (O.asFab = !O.asFab), j(), asFabSync(), st(O.asFab ? "עיגול הקריאה נוסף לצד המסך" : "עיגול הקריאה הוסתר", 2e3), fcPrep());
         }),
         P.appendChild(rc));
+      const uo = document.createElement("button");
+      ((uo.className = "fi"),
+        (uo.dataset.f = "uiold"),
+        (uo.dataset.c = "gen"),
+        (uo.innerHTML = '<img class="ic3" src="ic/layout.webp" alt=""><span>חזרה לתצוגה הקודמת</span>'),
+        uo.addEventListener("click", (ev) => {
+          (ev.stopPropagation(), uiSet(!1));
+        }),
+        P.appendChild(uo));
       const hm = document.createElement("div");
       ((hm.id = "fcHome"), P.insertBefore(hm, P.children[1] || null));
       const bk = document.createElement("button");
