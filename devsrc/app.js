@@ -23023,6 +23023,73 @@ function doGet(e){
       const hh = Math.max(...b.map((c) => (c.lastElementChild ? c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().top : 0)));
       ((u.style.flex = "none"), (u.style.height = Math.ceil(hh + 0.5 * C) + "px"));
     };
+    // כותרת לא נשארת בתחתית טור: עוברת לראש הטור הבא, ומה שלא נכנס שם חוזר לתור (לעמוד הבא)
+    const fixHd = (bd) => {
+      const back = [];
+      try {
+        const cs = [...bd.children];
+        if (2 !== cs.length) return back;
+        const c0 = cs[0],
+          c1 = cs[1];
+        if (!c0.lastElementChild || !/^(h|H|lt)$/.test(c0.lastElementChild.className) || c0.childElementCount < 2 || !c1.firstElementChild) return back;
+        for (; c0.lastElementChild && /^(h|H|lt)$/.test(c0.lastElementChild.className) && c0.childElementCount > 1;) c1.insertBefore(c0.lastElementChild, c1.firstElementChild);
+        const over = () => c1.scrollHeight > c1.clientHeight + 0.5;
+        for (let g = 0; g < 40 && over() && c1.lastElementChild; g++) {
+          const x = c1.lastElementChild;
+          if ("P" === x.tagName && "srcl" !== x.className) {
+            const full = x.innerHTML,
+              wA = so(full),
+              wasSplit = "justify" === x.style.textAlignLast;
+            let lo = 0,
+              hi = no(wA) - 1;
+            for (; lo < hi;) {
+              const m = Math.ceil((lo + hi) / 2);
+              ((x.innerHTML = ro(wA, m)[0]), over() ? (hi = m - 1) : (lo = m));
+            }
+            x.innerHTML = ro(wA, lo)[0];
+            const h1 = x.getBoundingClientRect().height,
+              rest = ro(wA, lo)[1];
+            if (lo >= 3 && h1 >= 1.6 * C && !over()) {
+              // שתי שורות לפחות בכל צד
+              const t2 = A({ cls: x.className, html: rest });
+              c1.appendChild(t2);
+              const h2 = t2.getBoundingClientRect().height;
+              t2.remove();
+              if (h2 >= 1.6 * C) {
+                ((x.style.textAlignLast = "justify"), back.unshift(Object.assign(mkIt(x, rest), { cont: !0 })));
+                break;
+              }
+            }
+            ((x.innerHTML = full), wasSplit && (x.style.textAlignLast = "justify"));
+          }
+          (back.unshift(Object.assign(mkIt(x), /^(h|H|lt)$/.test(x.className) ? { split: !1, keep: !0 } : {})), x.remove());
+        }
+        // מקור לא עובר לבד: שתי השורות האחרונות של הטקסט עוברות איתו
+        if (back.length && "srcl" === back[0].cls) {
+          const x = c1.lastElementChild;
+          if (x && "P" === x.tagName && "srcl" !== x.className) {
+            const full = x.innerHTML,
+              wA = so(full),
+              H0 = x.getBoundingClientRect().height;
+            let lo = 0,
+              hi = no(wA) - 1;
+            for (; lo < hi;) {
+              const m = Math.ceil((lo + hi) / 2);
+              ((x.innerHTML = ro(wA, m)[0]), x.getBoundingClientRect().height <= H0 - 1.6 * C ? (lo = m) : (hi = m - 1));
+            }
+            if (lo >= 3 && ((x.innerHTML = ro(wA, lo)[0]), x.getBoundingClientRect().height >= 1.6 * C)) {
+              const wasSplit = "justify" === x.style.textAlignLast;
+              (back.unshift(Object.assign(mkIt(x, ro(wA, lo)[1]), { cont: !0 })), (x.style.textAlignLast = "justify"), wasSplit);
+            } else ((x.innerHTML = full), back.unshift(mkIt(x)), x.remove());
+          }
+        }
+        for (; c1.lastElementChild && /^(h|H|lt)$/.test(c1.lastElementChild.className);) {
+          const x = c1.lastElementChild;
+          (back.unshift(Object.assign(mkIt(x), { split: !1, keep: !0 })), x.remove());
+        }
+      } catch (t) {}
+      return back;
+    };
     // סיום עמוד כשנשארו כמה שורות ריקות בתחתית (כותרת/מקור שעברו לעמוד הבא): מאזנים את שני הטורים ומיישרים לתחתית
     fin = () => {
       try {
@@ -23171,7 +23238,17 @@ function doGet(e){
           const cw0 = b[0] && b[0].getBoundingClientRect().width;
           cw0 && (window.__pCW = cw0);
         }
-        (b.some((t) => t.childElementCount) && (O() ? eqCols(u) : L()), b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
+        if (b.some((t) => t.childElementCount) && O()) {
+          const bk = fixHd(u);
+          if (bk.length) {
+            (eqCols(u), B.unshift(t));
+            for (let k = bk.length - 1; k >= 0; k--) B.unshift(bk[k]);
+            L();
+            continue;
+          }
+          eqCols(u);
+        } else b.some((t) => t.childElementCount) && L();
+        (b.some((t) => t.childElementCount) || u.remove(), null != t.bi && d.brk[t.bi] && j() && L());
         ((x = t.grp), (p[p.length - 1].grp = p[p.length - 1].grp || x));
         const e = A(t);
         (null != t.bi && (e.dataset.bi = t.bi), e.classList.add("wide"), y.appendChild(e));
@@ -37702,7 +37779,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         if ("reader" !== Bt.v || Gt || document.getElementById("tfOv")) return;
         s.set("pvBarTip", 1);
         const t = document.createElement("div");
-        ((t.id = "pvTip"), (t.innerHTML = "<b>הקראה, הדפסה וקריאה ברצף</b> עברו לכאן – לכפתור הצף ✦"), (t.onclick = () => t.remove()), document.body.appendChild(t), setTimeout(() => t.remove(), 9e3));
+        ((t.id = "pvTip"), (t.innerHTML = "<b>הקראה, הדפסה וקריאה ברצף</b> נמצאים עכשיו בכפתור הצף ✦ שבפינת המסך"), (t.onclick = () => t.remove()), document.body.appendChild(t), setTimeout(() => t.remove(), 9e3));
       }, 2500);
     } catch (t) {}
   }
