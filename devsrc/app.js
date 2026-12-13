@@ -8496,7 +8496,7 @@ function MAIN(t) {
         u = Ut(
           "<h3>⋮ " +
             o(m(g(f.t))) +
-            '</h3><div class="acts"><button class="act" data-cm="copy"><span class="ic">📋</span>העתק את הכול</button><button class="act" data-cm="share"><span class="ic">📤</span>שתף כטקסט</button><button class="act" data-cm="room"><span class="ic">🚪</span>לחדר הפרטי</button><button class="act" data-cm="rem"><span class="ic">⏰</span>תזכורת לדף</button><button class="act' +
+            '</h3><div class="acts"><button class="act" data-cm="ai"><span class="ic">' + AI_IC + '</span>הסבר בבינה לכל הפרק</button><button class="act" data-cm="copy"><span class="ic">📋</span>העתק את הכול</button><button class="act" data-cm="share"><span class="ic">📤</span>שתף כטקסט</button><button class="act" data-cm="room"><span class="ic">🚪</span>לחדר הפרטי</button><button class="act" data-cm="rem"><span class="ic">⏰</span>תזכורת לדף</button><button class="act' +
             (O.readCk ? " on" : "") +
             '" data-cm="unit"><span class="ic">☑️</span>' +
             (O.readCk ? 'להסתיר "קראתי" ליד כל קטע' : 'להציג "קראתי" ליד כל קטע') +
@@ -8511,6 +8511,7 @@ function MAIN(t) {
           (t.onclick = () => {
             const e = t.dataset.cm;
             Wt();
+            "ai" === e && setTimeout(() => aiExplain({ chap: { si: i, ci: c } }), 240);
             "copy" === e && nt(d() + "\n" + p);
             "share" === e && setTimeout(() => At(d() + "\n" + p + xt(h), BOOK.title), 80);
             "room" === e && setTimeout(() => qe(Te()), 80);
@@ -8963,6 +8964,7 @@ function MAIN(t) {
     const r = tt.basket.includes(t),
       f = Ii().some((e) => e.id === t),
       d = [
+        ["ai", AI_IC, e ? "הסבר בבינה למה שסימנתי" : "הסבר בבינה מלאכותית"],
         ["keep", "⭐", "שמור בליקוטים הנבחרים שלי"],
         ["copyo", "✂️", "העתק בלבד"],
         ["copy", "📋", "העתק עם מקור"],
@@ -9035,6 +9037,9 @@ function MAIN(t) {
               f = (t) => (r ? (t && t.noNiqud ? m(r) : r) : x(n, t)),
               d = () => f({ noNiqud: !O.niqud }) + "\n" + T(i);
             switch (t) {
+              case "ai":
+                (Wt(), setTimeout(() => aiExplain({ id: e, sel: r || "" }), 240));
+                break;
               case "copyo":
                 (nt(f()), Wt());
                 break;
@@ -18242,6 +18247,19 @@ function MAIN(t) {
   function aiRef(q) {
     const z = " " + brN(q) + " ",
       m0 = / (תורה|תורות|בתורה|לתורה|סימנ|סימן) ([א-ת]{1,4}|\d{1,3}) /.exec(z);
+    // 📖 "מעשה יא" מסיפורי מעשיות – כל המעשה כמקור
+    const mm = / ב?מעשה ([א-ת]{1,2}|\d{1,2}) /.exec(z);
+    if (mm && !m0) {
+      const num = /\d/.test(mm[1]) ? aiHebN(+mm[1]) : mm[1],
+        idx = [];
+      h.forEach((x, k) => {
+        if ("V2" !== x.s.g) return;
+        const ct = brN(x.c.t) + " ";
+        ct.startsWith("מעשה " + num + " ") && idx.push(k);
+      });
+      if (idx.length) return { idx, lbl: "סיפורי מעשיות – מעשה " + num, vols: [2] };
+      if (/מעשיות/.test(z) || !h.some((x) => "V2" === x.s.g && x.it && x.it.b && x.it.b.length)) return { idx: [], lbl: "", vols: [2], pend: !0 };
+    }
     if (!m0) return null;
     const num = /\d/.test(m0[2]) ? aiHebN(+m0[2]) : m0[2],
       part2 = / (תנינא|חלק ב|חב|בתנינא|ב תנינא) /.test(z) ? 1 : 0;
@@ -18264,7 +18282,7 @@ function MAIN(t) {
       .trim();
   function aiSrc(q) {
     const R = aiRef(q);
-    if (R) {
+    if (R && R.idx.length) {
       let txt = R.idx.map((k) => aiTxt(h[k])).join("\n");
       txt.length > 9e4 && (txt = txt.slice(0, 9e4));
       return { whole: R, list: [{ k: R.idx[0], lbl: R.lbl, t: txt }] };
@@ -18304,9 +18322,9 @@ function MAIN(t) {
     const src = S.list.map((t, i) => "[" + (i + 1) + "] " + t.lbl + "\n" + t.t).join("\n\n");
     return "<מקורות>\n" + src + "\n</מקורות>\n\n" + (S.whole && aiSumQ(q) ? "בקשה: " + q + "\nכתוב סיכום מעשי של התורה – מה עושים בפועל: כותרת קצרה לכל עניין, ובכל עניין נקודות מעשיות קצרות, נאמנות לדברי התורה. בסוף – שורה אחת של העיקר." : "שאלה / בקשה: " + q);
   }
-  async function aiRun(q, S, msg) {
+  async function aiRun(q, S, msg, PR) {
     const p = aiProv(),
-      pr = aiPrompt(q, S);
+      pr = PR || aiPrompt(q, S);
     msg && msg("✨ " + AI_P[p].n + " כותב…");
     let out = await aiCall(AI_SYS, pr, S.whole ? 5e3 : 2500);
     if (!1 !== s.get("aiCheck", !0) && out) {
@@ -18357,6 +18375,71 @@ function MAIN(t) {
     items.push({ id: "aiSrc", n: "", b: [["h", "מקורות"]].concat(S.list.map((t, i) => ["p", (i + 1) + ". " + o(t.lbl)])).concat([["p", "<small>נכתב בעזרת בינה מלאכותית (" + o(P.n) + ") על סמך המקורות שלמעלה – העיקר במקור. · ברסלב PRO · חי אפליקציות</small>"]]) });
     oo({ type: "custom", title: (S.whole ? (aiSumQ(q) ? "סיכום מעשי – " : "") + S.whole.lbl : q).slice(0, 80), items });
   }
+  // ✨ "הסבר בבינה" לכל קטע / פרק / טקסט מסומן – רק פשט הדברים, על סמך הקטע עצמו
+  let aiPend = null;
+  const AI_IC = '<img src="ic/bulb.webp" alt="" style="width:1.25em;height:1.25em;vertical-align:-.25em;border-radius:5px">';
+  function aiNoKey(again) {
+    aiPend = again || null;
+    const w = Ut(
+      "<h3>" + AI_IC + " הסבר בבינה מלאכותית</h3>" +
+        '<div class="sh-sub" style="line-height:1.7">הבינה מסבירה את <b>פשט הקטע</b> בלשון פשוטה – רק על סמך מה שכתוב בספר, בלי לפסוק ובלי לחדש.<br>כדי להשתמש בה צריך לחבר פעם אחת <b>מפתח אישי</b>. זה לוקח כדקה, והמפתח נשמר רק בטלפון שלכם.</div>' +
+        '<div class="ai-kb" style="flex-direction:column"><button type="button" class="btn pri" id="nkFree"><img src="ic/key.webp" alt=""> מפתח חינמי של גוגל (מומלץ להתחלה)</button><button type="button" class="btn" id="nkPay">💎 מפתח בתשלום – Claude (רמה גבוהה יותר)</button></div>' +
+        '<div style="font-size:12.5px;color:var(--muted);margin-top:6px">אחרי החיבור ההסבר ייפתח מעצמו, והמסך הזה לא יופיע שוב. להסרה או החלפה: הגדרות ← בינה מלאכותית.</div>',
+    );
+    const go = (cl) => (Wt(), setTimeout(() => (aiSheet(), cl && setTimeout(() => { const e = document.getElementById("aiCk"); e && e.scrollIntoView({ block: "center" }); }, 300)), 230));
+    ((l("#nkFree", w).onclick = () => go(0)), (l("#nkPay", w).onclick = () => go(1)));
+  }
+  // o: { id | chap:{si,ci} , sel }
+  function aiExplain(o0) {
+    if (!aiProv()) return void aiNoKey(() => aiExplain(o0));
+    let L = [],
+      lbl = "",
+      sel = o0.sel || "";
+    if (o0.id) {
+      const x = y[o0.id];
+      if (!x) return;
+      (L = [x]), (lbl = M(x));
+    } else if (o0.chap) {
+      const S0 = n[o0.chap.si],
+        C0 = S0 && S0.c[o0.chap.ci];
+      if (!C0) return;
+      ((L = (C0.i || []).map((it) => y[it.id]).filter(Boolean)), (lbl = m(VOLS[+String(S0.g).slice(1)] || "") + " · " + m(g(String(C0.t || "")))));
+    }
+    if (!L.length) return;
+    let txt = L.map((x) => aiTxt(x)).join("\n");
+    if (txt.replace(/\s/g, "").length < 12) return void st("אין בקטע הזה טקסט להסביר", 2500);
+    txt.length > 9e4 && (txt = txt.slice(0, 9e4));
+    const v0 = +String(L[0].s.g).slice(1),
+      B = $t[v0] || {},
+      hal = "sa" === B.cat || /(הלכות|שולחנ ערוכ|משנה ברורה|קיצור שולחנ)/.test(brN(String(B.title || "")) + " " + brN(lbl)),
+      k = h.indexOf(L[0]),
+      S = { whole: { lbl }, list: [{ k, lbl, t: txt }] },
+      q = sel ? "הסבר: «" + sel.slice(0, 160) + "»" : "הסבר – " + lbl,
+      PR =
+        "<מקורות>\n[1] " + lbl + "\n" + txt + "\n</מקורות>\n\n" +
+        (sel ? "בקשה: הסבר בלשון פשוטה וברורה את המשפט הזה מתוך המקור [1]: «" + sel.slice(0, 1500) + "». הסבר אותו לפי ההקשר שבמקור בלבד." : "בקשה: הסבר בלשון פשוטה וברורה את המקור [1] – פשט הדברים בלבד, לפי סדר הדברים: מה נאמר, ומה פירוש המילים והמושגים הקשים.") +
+        " אל תוסיף חידושים, מסקנות, דינים או רעיונות שאינם כתובים במקור, ואל תכריע בשום דבר." +
+        (hal ? " זהו ספר הלכה: הסבר רק את לשון הספר, בלי לפסוק, בלי להכריע בין דעות ובלי להוסיף פרטי דינים שאינם כתובים כאן." : "") +
+        " בסוף – שורה אחת שמתחילה ב„בקיצור:”.";
+    const w = Ut('<h3 class="bot-h">' + AI_IC + " הסבר – " + o(lbl.length > 60 ? lbl.slice(0, 60) + "…" : lbl) + '</h3><div id="aiExC"></div>'),
+      c = l("#aiExC", w),
+      tok = String(Date.now());
+    c.dataset.aiTok = tok;
+    const msg = (t) => c.dataset.aiTok === tok && c.isConnected && (c.innerHTML = '<div class="bot-say ai-wait"><span class="ai-spin"></span>' + o(t) + "</div>");
+    (async () => {
+      try {
+        let out = await aiRun(q, S, msg, PR);
+        if (!out) throw new Error("לא התקבלה תשובה – נסו שוב");
+        hal && (out = "**הסבר לשון הספר בלבד – אינני פוסק. לשאלה למעשה יש לשאול רב מורה הוראה.**\n\n" + out);
+        const P = AI_P[aiProv()];
+        aiArchAdd(q, out, S, P);
+        c.isConnected && c.dataset.aiTok === tok ? aiShow(q, out, S, c, P) : st("✨ ההסבר מוכן – נשמר בארכיון סיכומי הבינה", 4e3);
+      } catch (e) {
+        c.isConnected && ((c.innerHTML = '<div class="bot-say">⚠️ ' + o(e.message || "שגיאה") + '</div><div class="bot-srcs"><button class="btn sm" id="aiSet2">⚙️ הגדרות בינה</button></div>'), (l("#aiSet2", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
+      }
+    })();
+  }
+  window.__aiExplain = aiExplain;
   // 🗂️ ארכיון סיכומי הבינה – כל תשובה נשמרת שבוע בטלפון
   const AI_ARCH_DAYS = 7;
   function aiArch() {
@@ -18435,6 +18518,18 @@ function MAIN(t) {
     }
   }
   const AI_ASKRE = /^(✨|תסכמ|סכמ|תסכם|סכם|סיכומ|סיכום|תסביר|הסבר|תפרש|פרש|תכתוב|כתוב|תנסח|תעשה לי סיכומ|תעשה לי סיכום|תכינ לי סיכומ|תכין לי סיכום)|סיכומ מעשי|סיכום מעשי|הלכה למעשה של|תסכמ לי|תסביר לי/;
+  // שאלת עיון ("לא הבנתי", "למה", "מה הכוונה", או שאלה ארוכה) – כשיש מפתח, עונה הבינה. מצוקה / ברכות / חוברת נשארות אצל העוזר הרגיל
+  function aiDeep(t) {
+    try {
+      if (!aiProv()) return !1;
+      const z = brN(t);
+      if (!(z.split(" ").length >= 9 || /(לא הבנתי|לא מבינ|למה |מדוע|מה הכוונה|מה הפירוש|מה פירוש|מה הפשט|איכ יתכנ|איך יתכן|סתירה|מה ההבדל|מה הקשר|תבאר|באר לי)/.test(z + " "))) return !1;
+      if (botTalk(t).hits.some((x) => "distress" === x.k) || botBookletAsk(t) || brAsk(t) || botChizuk(t)) return !1;
+      return !0;
+    } catch (e) {
+      return !1;
+    }
+  }
   function aiWants(t) {
     const z = brN(t);
     return /^✨/.test(String(t).trim()) || aiOn() || AI_ASKRE.test(z) || AI_ASKRE.test(String(t).trim());
@@ -18515,7 +18610,12 @@ function MAIN(t) {
           });
         };
       }),
-      (l("#aiSave", w).onclick = () => save() && (st("✅ נשמר" + (aiProv() ? " – הבינה פעילה: " + AI_P[aiProv()].n : ""), 2500), Wt())),
+      (l("#aiSave", w).onclick = () => {
+        if (!save()) return;
+        (st("✅ נשמר" + (aiProv() ? " – הבינה פעילה: " + AI_P[aiProv()].n : ""), 2500), Wt());
+        const f = aiPend;
+        ((aiPend = null), f && aiProv() && setTimeout(f, 350));
+      }),
       (l("#aiTest", w).onclick = async () => {
         if (!save()) return;
         const T = l("#aiTs", w);
@@ -18837,14 +18937,14 @@ function MAIN(t) {
         }
         if (CM) return ((c.innerHTML = '<div class="bot-say">' + CM.say + "</div>"), void setTimeout(() => (Wt(), setTimeout(CM.run, 250)), 1100));
         // ✨ בינה מלאכותית (מפתח אישי): "תסכם לי את תורה רפב", "תסביר…", או מצב בינה קבוע
-        if (aiWants(t)) {
+        if (aiWants(t) || aiDeep(t)) {
           if (!aiProv()) {
             if (/^✨/.test(t.trim()) || AI_ASKRE.test(brN(t)))
               return void ((c.innerHTML = '<div class="bot-say">✨ כדי שאסכם ואסביר בעזרת בינה מלאכותית – צריך לחבר מפתח אישי (יש גם אפשרות חינמית של גוגל). לוקח דקה.</div><div class="bot-srcs"><button class="btn sm pri" id="aiSet">✨ לחיבור בינה מלאכותית</button></div>'), (l("#aiSet", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
           } else {
             const q0 = t.replace(/^✨\s*/, ""),
               R0 = aiRef(q0),
-              need = R0 ? [0] : lzBy((b, v) => (LITE ? ["rn"] : ["rn", "rnt", "anash", "tcherin"]).includes(b.cat) && ![1, 26].includes(v));
+              need = R0 ? R0.vols || [0] : lzBy((b, v) => (LITE ? ["rn"] : ["rn", "rnt", "anash", "tcherin"]).includes(b.cat) && ![1, 26].includes(v));
             if (LZ.on && GATE(need, R0 ? "טוען את התורה…" : "טוען את הספרים…")) return;
             return void aiAnswer(q0, c);
           }
@@ -29037,6 +29137,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר בבינה – לכל קטע", "בתפריט ⋮ של כל קטע, של כל פרק, וגם על טקסט שמסמנים: „הסבר בבינה מלאכותית”. הבינה מסבירה את פשט הדברים בלבד, על סמך הקטע עצמו – בלי לפסוק ובלי לחדש. ההסברים נשמרים שבוע בארכיון."],
       ["2026-12-14b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ארכיון סיכומי הבינה", "כל סיכום או הסבר שהבינה כותבת נשמר שבוע ב„ארכיון סיכומי הבינה” (בעוזר), כך שאפשר לחזור אליו גם אחרי שסוגרים."],
       ["2026-12-14a", '<img class="ch-ic" src="ic/key.webp" alt="">', "מפתח חינמי לבינה – בלחיצה", "בהגדרות הבינה המלאכותית: כפתור „ליצירת מפתח חינמי” שפותח ישר את האתר של גוגל, הוראות צעד־אחר־צעד, וכפתור „הדבקת המפתח” בלחיצה אחת."],
       ["2026-12-13g", '<img class="ch-ic" src="ic/question.webp" alt="">', "חיפוש משפט – קודם המשפט המדויק", "כשמחפשים כמה מילים, מוצגים קודם המקומות שבהם המשפט מופיע כמו שהוא, והוא מסומן כולו בדף. כפתור \"+ עוד קטעים\" מציג גם את המקומות שבהם המילים מפוזרות."],
