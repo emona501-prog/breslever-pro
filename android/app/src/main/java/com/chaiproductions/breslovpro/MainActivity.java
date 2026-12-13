@@ -42,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(QuietPlugin.class);
         registerPlugin(BpAlarmPlugin.class);
         registerPlugin(SttPlugin.class);
+        registerPlugin(ClipPlugin.class);
         super.onCreate(savedInstanceState);
 
         // מסך מלא "קצה לקצה": האפליקציה נמשכת מתחת לשעון ולפס הניווט, בדיוק כמו באתר המותקן

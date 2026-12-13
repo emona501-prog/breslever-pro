@@ -18409,7 +18409,14 @@ function MAIN(t) {
         '<h3>✨ בינה מלאכותית – מפתח אישי</h3><div class="sh-sub">העוזר יכול לענות, להסביר ולסכם תורות בעזרת בינה מלאכותית – על סמך הספרים שבאפליקציה, עם מקורות. כל אחד מחבר מפתח משלו: <b>החיבור ישיר מהטלפון שלכם לחברה, והחיוב (אם יש) אצלכם מולה.</b> אנחנו לא רואים את המפתח ולא גובים כלום.</div>' +
           '<div class="ai-box"><div class="ai-bh">🆓 גוגל Gemini – <b>יש מסלול חינמי</b></div>' +
           '<input id="aiGk" dir="ltr" placeholder="מפתח Gemini (AIza… או AQ.…)" value="' + o(ocrKey()) + '">' +
-          '<small>איך משיגים: נכנסים ל־<b>aistudio.google.com/apikey</b> עם חשבון גוגל ← Create API key ← מעתיקים. בלי כרטיס אשראי. אותו מפתח משמש גם לסריקת דפים.</small></div>' +
+          '<div class="ai-kb"><button type="button" class="btn pri" id="aiGget"><img src="ic/key.webp" alt=""> ליצירת מפתח חינמי – לחצו כאן</button><button type="button" class="btn" id="aiGpaste">📋 הדבקת המפתח</button></div>' +
+          '<details class="ai-how"><summary>איך יוצרים מפתח? (דקה אחת, בלי כרטיס אשראי)</summary><ol>' +
+          "<li>לוחצים על <b>„ליצירת מפתח חינמי”</b> – נפתח האתר של גוגל.</li>" +
+          "<li>נכנסים עם <b>חשבון הגוגל (ג׳ימייל)</b> שלכם. אם מופיע מסך תנאים – מסמנים ✓ ולוחצים אישור.</li>" +
+          "<li>לוחצים על הכפתור הכחול <b>Create API key</b> (יצירת מפתח). אם שואלים על פרויקט – בוחרים את מה שמוצע ולוחצים שוב Create.</li>" +
+          "<li>מופיע מפתח ארוך שמתחיל ב־<b dir=ltr>AIza</b> – לוחצים <b>Copy</b> (או על סמל ההעתקה ⧉).</li>" +
+          "<li>חוזרים לכאן ולוחצים <b>„הדבקת המפתח”</b> – ואז <b>שמירה</b> למטה. זהו!</li>" +
+          '</ol><small>המפתח נשמר רק בטלפון שלכם. אותו מפתח משמש גם לסריקת דפים. כתובת האתר: <b dir="ltr">aistudio.google.com/apikey</b></small></details></div>' +
           card("gem", "רמה טובה", "חינם – עם מכסה יומית מוגבלת", "מצוין לשאלות, הסברים וסיכומים קצרים. כשנגמרת המכסה – מחכים למחר. במסלול החינמי גוגל רשאית להשתמש בטקסט לשיפור המוצרים שלה.") +
           card("gemPro", "רמה גבוהה", "בתשלום בלבד – צריך להפעיל חיוב בחשבון Google Cloud", "חזק יותר בהבנה ובסיכום. בלי חיוב פעיל – לא יעבוד (תופיע הודעת מכסה).") +
           '<div class="ai-box"><div class="ai-bh">💎 Claude (של Anthropic) – <b>בתשלום בלבד, אין מסלול חינמי</b></div>' +
@@ -18434,6 +18441,24 @@ function MAIN(t) {
         return !0;
       };
     (a('input[name="aiP"]', w).forEach((t) => (t.onchange = () => a(".ai-c", w).forEach((e) => e.classList.toggle("on", l("input", e).checked)))),
+      (l("#aiGget", w).onclick = () => {
+        const u = "https://aistudio.google.com/apikey";
+        (NAT.on ? NAT.openUrl(u) : window.open(u, "_blank"), st("אחרי שמעתיקים את המפתח – חוזרים לכאן ולוחצים „הדבקת המפתח”", 5e3));
+      }),
+      (l("#aiGpaste", w).onclick = async () => {
+        let t = "";
+        try {
+          const C = NAT.on ? NAT.P("Clip") : null;
+          t = C ? ((await C.read()) || {}).value || "" : await navigator.clipboard.readText();
+        } catch (e) {}
+        t = String(t || "").trim();
+        const G = l("#aiGk", w);
+        if (!t) return (G.focus(), void st("לא הצלחתי לקרוא מההעתקה – לחצו לחיצה ארוכה בשדה ובחרו „הדבק”", 4e3));
+        if (!/^(AIza|AQ\.)/.test(t)) return void st("מה שהועתק לא נראה כמו מפתח של גוגל (צריך להתחיל ב־AIza)", 4e3);
+        ((G.value = t), G.oninput && G.oninput());
+        const r = l('input[name="aiP"][value="gem"]', w);
+        (r && !l('input[name="aiP"]:checked:not([disabled])', w) && ((r.checked = !0), r.onchange && r.onchange()), st("✅ המפתח הודבק – עכשיו לוחצים „שמירה” למטה", 3500));
+      }),
       ["#aiGk", "#aiCk"].forEach((t) => {
         l(t, w).oninput = () => {
           const g0 = l("#aiGk", w).value.trim(),
@@ -28966,6 +28991,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14a", '<img class="ch-ic" src="ic/key.webp" alt="">', "מפתח חינמי לבינה – בלחיצה", "בהגדרות הבינה המלאכותית: כפתור „ליצירת מפתח חינמי” שפותח ישר את האתר של גוגל, הוראות צעד־אחר־צעד, וכפתור „הדבקת המפתח” בלחיצה אחת."],
       ["2026-12-13g", '<img class="ch-ic" src="ic/question.webp" alt="">', "חיפוש משפט – קודם המשפט המדויק", "כשמחפשים כמה מילים, מוצגים קודם המקומות שבהם המשפט מופיע כמו שהוא, והוא מסומן כולו בדף. כפתור \"+ עוד קטעים\" מציג גם את המקומות שבהם המילים מפוזרות."],
       ["2026-12-13f", '<img class="ch-ic" src="ic/moon.webp" alt="">', "חצות רבנו וחצות הרש״ש במסך הבית", "בשורת זמני היום: חצות לשיטת רבנו וחצות לשיטת הרש״ש זה לצד זה. בתוך השעתיים של חצות רבנו כתוב \"עכשיו חצות רבנו · עד…\"."],
       ["2026-12-13e", '<img class="ch-ic" src="ic/books.webp" alt="">', "המקור של הסיפור – בלחיצה", "בסיפורים ומעשיות, שורת המקור (למשל \"חיי מוהר״ן · סימן כד\") היא עכשיו קישור: לוחצים ומגיעים בדיוק למקום בספר. עובד לכל המקורות שנמצאים באפליקציה."],
