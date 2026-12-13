@@ -15741,6 +15741,66 @@ function MAIN(t) {
     W(/ (?:ליקוטי|לקוטי) (?:מהרן|מורן)(?= )/g, " ליקוטי מוהרן");
     return q.replace(/\s+/g, " ").trim();
   }
+  function botSidPick(q) {
+    try {
+      if (/(^| )[בלומש]?(הלכות|הלכה|שולחן ערוך|שו"ע|ליקוטי|סימן|סעיף|משנה ברורה|ביאור|פירוש|איפה|למה|מה זה|כמה|מתי|דין|דיני)( |$)/.test(q)) return null;
+      const B = bcBook(q);
+      if (B && 49 !== B.v) return null;
+      const nk = (t) => m(g(String(t || ""))).replace(/[״"׳']/g, "").replace(/\s+/g, " ").trim();
+      let tg = null,
+        al = "";
+      for (const [A, T] of Bn) {
+        for (const w of A) {
+          const W = nk(w);
+          if (W.length > 2 && new RegExp("(^| )(את |ה|ו|ב|ל|מ|ש)?" + W + "( |$)").test(q)) {
+            ((tg = nk(T)), (al = W));
+            break;
+          }
+        }
+        if (tg) break;
+      }
+      const SW = (q.match(/(^| )(?:את |ה|ו|ב|ל)?(מנחה|ערבית|מעריב|מוסף)( |$)/) || [])[2];
+      if (!tg && SW) {
+        const w = "מעריב" === SW ? "ערבית" : SW,
+          sb = /שבת/.test(q),
+          rc = /ראש חודש/.test(q);
+        let bs = null;
+        n.forEach((t, si) => {
+          if ("V49" !== String(t.g)) return;
+          const sh = nk(t.short);
+          if (!sh.includes(w)) return;
+          const k = (sb === /שבת/.test(sh) ? 2 : 0) + (rc === /ראש חודש/.test(sh) ? 1 : 0);
+          (!bs || k > bs.k) && (bs = { si, ci: 0, ii: 0, k });
+        });
+        if (bs) return bs;
+      }
+      if (!tg) return null;
+      const SEC = [
+          ["שבת", /שבת/],
+          ["מנחה", /מנחה/],
+          ["ערבית", /ערבית|מעריב/],
+          ["ראש חודש", /ראש חודש/],
+          ["רגלים", /רגל|יום טוב|חג/],
+        ],
+        want = SEC.filter(([w]) => new RegExp(w === "ערבית" ? "ערבית|מעריב" : w === "רגלים" ? "רגלים|יום טוב|חג " : w).test(q)).map((t) => t[1]);
+      let best = null;
+      n.forEach((t, si) => {
+        if ("V49" !== String(t.g)) return;
+        const sh = nk(t.short);
+        (t.c || []).forEach((c, ci) => {
+          const ct = nk(c.t);
+          if (!ct || !(ct.includes(tg) || tg.includes(ct))) return;
+          let k = ct === tg ? 3 : 2;
+          want.length ? (k += want.some((r) => r.test(sh)) ? 3 : -2) : /שבת|ראש חודש|רגלים|חנוכה|פורים|ניסן|תעני/.test(sh) && (k -= 2);
+          /שחרית/.test(q) && /שחרית/.test(sh) && (k += 1);
+          (!best || k > best.k) && (best = { si, ci, ii: 0, k });
+        });
+      });
+      return best;
+    } catch (t) {
+      return null;
+    }
+  }
   function botCmd(t) {
     const q = bcN(t),
       R = /(תקריא|הקרא|הקראה|תקרא לי|קרא לי|תקריאי|להקריא|הקריא)/.test(q),
@@ -15783,6 +15843,32 @@ function MAIN(t) {
       if (/^(עוד סיפור|עוד מעשה|עוד משל|עוד אחד|סיפור אחר|עוד)$/.test(q) && botStoryLast) return botStoryCmd("עוד", 1);
     }
     if (!(R || C || ST || O)) return null;
+    // 🙏 "תקרא לי ברכות השחר / את הקורבנות של שחרית / ברכת המזון" – תפילה מהסידור (לא הלכות). "קורבנות" ← מ"אתה הוא ה' אלהינו"
+    if ((R || O || C) && !ST) {
+      const sp = botSidPick(q);
+      if (sp) {
+        const t = n[sp.si],
+          c = m(g(String(t.c[sp.ci].t || ""))),
+          a = t.id + "." + sp.ci + "." + (sp.ii || 0),
+          r = [];
+        return (
+          R && r.push("מקריא לך" + (H ? " עם סמן עוקב" : "")),
+          C && r.push("מריץ את המסך"),
+          {
+            say: BOT_YES[Math.floor(Math.random() * BOT_YES.length)] + " הנה <b>" + o(c) + "</b> מהסידור (" + o(m(String(t.short || ""))) + ")" + (r.length ? " – ו" + r.join(" ו") : ""),
+            run: () => {
+              (We(sp.si, sp.ci),
+                bcWait(a, () => {
+                  try {
+                    const f = document.querySelector('#reader .item[data-id="' + a + '"]');
+                    (f && f.scrollIntoView({ block: "start" }), R && (H && s.set("ttsHl", !0), mf.fromItem(a)), C && setTimeout(() => ld.start(), R ? 600 : 0));
+                  } catch (t) {}
+                }));
+            },
+          }
+        );
+      }
+    }
     // פרשת השבוע – העלייה של היום בשניים מקרא
     if (/(פרשת השבוע|הפרשה של השבוע|פרשה של השבוע|פרשת שבוע|הפרשה השבועית)/.test(q) && !ST) {
       let pn = "";
@@ -18380,25 +18466,65 @@ function MAIN(t) {
   function botMicOk() {
     return !!((NAT.on && NAT.P("Stt")) || window.SpeechRecognition || window.webkitSpeechRecognition);
   }
-  function botListen() {
+  // מקשיב בתוך האפליקציה: מציג את מה שנאמר תוך כדי, ושולח לבד אחרי 3 שניות שקט (או בלחיצה נוספת על המיקרופון)
+  let botMicBusy = null;
+  function botListen(onPart) {
+    if (botMicBusy) return (botMicBusy(), Promise.resolve(null));
     return new Promise((res) => {
+      let fin = !1;
+      const end = (t) => (fin || ((fin = !0), (botMicBusy = null), res(t || "")));
       try {
         const P = NAT.on ? NAT.P("Stt") : null;
-        if (P)
-          return void P.listen({ lang: "he-IL", prompt: "דברו – העוזר מקשיב" })
-            .then((r) => res((r && r.text) || ""))
-            .catch(() => (st("זיהוי דיבור לא זמין בטלפון הזה (צריך את אפליקציית Google)", 4e3), res("")));
+        if (P) {
+          let hd = null;
+          const ui = () =>
+            P.listen({ lang: "he-IL", prompt: "דברו – העוזר מקשיב" })
+              .then((r) => end((r && r.text) || ""))
+              .catch(() => (st("זיהוי דיבור לא זמין בטלפון הזה (צריך את אפליקציית Google)", 4e3), end("")));
+          try {
+            P.addListener && P.addListener("partial", (r) => onPart && r && onPart(r.text || "")).then((h) => (hd = h)).catch(() => {});
+          } catch (t) {}
+          botMicBusy = () => {
+            try {
+              P.stop();
+            } catch (t) {}
+          };
+          return void P.hear({ lang: "he-IL", silence: 3e3 })
+            .then((r) => (hd && hd.remove && hd.remove(), end((r && r.text) || "")))
+            .catch((e) => {
+              (hd && hd.remove && hd.remove(), (botMicBusy = null));
+              /permission/.test(String((e && e.message) || e)) && st("בלי הרשאת מיקרופון – פותח את חלון הדיבור של הטלפון", 3e3);
+              ui();
+            });
+        }
         const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!R) return res("");
+        if (!R) return end("");
         const r = new R();
-        let got = "";
-        ((r.lang = "he-IL"), (r.interimResults = !1), (r.maxAlternatives = 1));
-        r.onresult = (ev) => (got = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "");
+        let acc = "",
+          part = "",
+          last = Date.now(),
+          heard = !1;
+        ((r.lang = "he-IL"), (r.interimResults = !0), (r.continuous = !0), (r.maxAlternatives = 1));
+        r.onresult = (ev) => {
+          part = "";
+          for (let k = ev.resultIndex; k < ev.results.length; k++) {
+            const x = ev.results[k][0].transcript;
+            ev.results[k].isFinal ? (acc = (acc + " " + x).trim()) : (part += x);
+          }
+          ((heard = !0), (last = Date.now()), onPart && onPart((acc + " " + part).trim()));
+        };
+        r.onsoundstart = () => (last = Date.now());
         r.onerror = () => {};
-        r.onend = () => res(got);
+        r.onend = () => (clearInterval(tk), end((acc + " " + part).trim()));
+        const t0 = Date.now(),
+          tk = setInterval(() => {
+            const nw = Date.now();
+            ((heard && nw - last >= 3e3) || (!heard && nw - t0 >= 7e3) || nw - t0 >= 4e4) && (clearInterval(tk), r.stop());
+          }, 250);
+        botMicBusy = () => (clearInterval(tk), r.stop());
         (st("🎙️ דברו – העוזר מקשיב…", 2500), r.start());
       } catch (t) {
-        res("");
+        end("");
       }
     });
   }
@@ -18828,9 +18954,11 @@ function MAIN(t) {
     l("#botMic", e) &&
       (l("#botMic", e).onclick = () => {
         const M = l("#botMic", e);
-        M.classList.add("on");
-        botListen().then((t) => {
-          (M.classList.remove("on"), (t = (t || "").trim()), t ? ((i.value = t), (XB.hidden = !1), n(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
+        if (M.classList.contains("on")) return void botListen();
+        (M.classList.add("on"), (M._ph = M._ph || i.placeholder), (i.placeholder = "🎙️ מקשיב… (נשלח לבד אחרי 3 שניות שקט)"));
+        botListen((p) => ((i.value = p), (XB.hidden = !p))).then((t) => {
+          if (null === t) return;
+          ((i.placeholder = M._ph || ""), M.classList.remove("on"), (t = (t || "").trim()), t ? ((i.value = t), (XB.hidden = !1), n(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
         });
       });
     l("#botFabQ", e) &&
@@ -28785,6 +28913,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-13d", '<img class="ch-ic" src="ic/mic.webp" alt="">', "העוזר מבין תפילות ומקשיב עד הסוף", "\"תקרא לי ברכות השחר / קורבנות / מנחה של שבת\" – נפתח מהסידור ומוקרא. במיקרופון רואים את המילים תוך כדי, והבקשה נשלחת לבד אחרי 3 שניות שקט."],
       ["2026-12-13c", '<img class="ch-ic" src="ic/mic.webp" alt="">', "מדברים עם העוזר", "בעוזר יש עכשיו מיקרופון – לוחצים, אומרים מה רוצים (\"פתח לי תהלים פרק כג\", \"תקריא לי את התיקון הכללי\") והוא מבצע. בכפתור ✦ נוספו \"המדריך המלא\" ו\"שאלו את העוזר\", ואפשר להציב את העוזר ככפתור צף בלחיצה אחת."],
       ["2026-12-13b", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "גלילה אוטומטית בכל מקום", "עכשיו אפשר להפעיל גלילה אוטומטית גם במפרש לבדו, בתצוגה הנקייה, במדריך ובחלונות עם נוסחים ארוכים (ברכות ועוד)."],
       ["2026-12-13a", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגה חדשה – לבחירתכם", "כפתור ✦ מסודר בקטגוריות עם השימושים הקבועים שלכם למעלה, סרגל קריאה מקוצר, עיגול קריאה עם כל כלי הלימוד, ומסך בית קליל. עוברים בהגדרות ← \"התצוגה החדשה\", וחוזרים לקיימת באותו מקום."],
