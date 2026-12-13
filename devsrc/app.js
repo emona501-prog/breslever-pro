@@ -28653,6 +28653,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-13a", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגה חדשה – לבחירתכם", "כפתור ✦ מסודר בקטגוריות עם השימושים הקבועים שלכם למעלה, סרגל קריאה מקוצר, עיגול קריאה עם כל כלי הלימוד, ומסך בית קליל. עוברים בהגדרות ← \"התצוגה החדשה\", וחוזרים לקיימת באותו מקום."],
       ["2026-12-12b", '<img class="ch-ic" src="ic/layout.webp" alt="">', "ווידג'ט פשוט או מלא", "כשמוסיפים את הווידג'ט \"ברסלב PRO – היום\" למסך הבית, בוחרים תצורה: \"פשוט\" – הזמן הקרוב, הילולת היום ודיבור מרבנו, או \"מלא\" – כל הכלים. בווידג'ט קיים: לוחצים על גלגל השיניים ⚙ שבפינה שלו ומחליפים בכל רגע."],
       ["2026-12-12a", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "כפתור קבוע לגלילה אוטומטית", "כשמפעילים גלילה אוטומטית (בכפתור הצף ✦) נשאלים אם להוסיף כפתור קבוע – וגם בסיכה שבסרגל הגלילה או בהגדרות. הכפתור מופיע בצד המסך בכל דף קריאה. נגיעה אחת מתחילה לגלול, נגיעה נוספת עוצרת. את המהירות קובעים בסרגל שנפתח למטה."],
       ["2026-12-11e", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגת כרטיסיות", "בהגדרות ← תצוגת הטקסט נוספה \"תצוגת כרטיסיות\": כל ספר מתחלק לקטעים קצרים, כל קטע בכרטיס משלו. בספרים עם מפרשים – המפרשים נפתחים בתוך הכרטיס."],
@@ -31505,19 +31506,40 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   ];
   // פתוח לכולם
   const hlAdmin = () => !0;
-  // 👁️ תצוגה מקדימה: שינויי ממשק חדשים מוצגים רק לבעלים (מי שמחובר עם מפתח העריכה) – עד שיאושרו לכולם.
-  // לשחרור לכולם: להפוך את PV_ALL ל-true.
-  const PV_ALL = !1;
+  // ✨ התצוגה החדשה (סרגל מקוצר, ✦ בקטגוריות, עיגול קריאה, "עוד" מורחב, מדריך חדש):
+  // מתקין חדש – מקבל אותה מיד; משתמש קיים – רק אם בחר בה (חלון הצעה חד־פעמי, או בהגדרות). הבעלים – תמיד.
   function PV() {
     try {
-      return PV_ALL || (!!s.get("ghTok", "") && !1 !== s.get("pvOn", !0));
+      return !0 === s.get("uiNew", null) || (null === s.get("uiNew", null) && !!s.get("ghTok", "") && !1 !== s.get("pvOn", !0));
     } catch (t) {
       return !1;
     }
   }
+  function uiSet(on) {
+    (s.set("uiNew", !!on), s.set("uiOffer", 1));
+    const hl = s.get("homeLay", {}) || {};
+    on ? (hl.k && "cur" !== hl.k) || s.set("homeLay", Object.assign(hl, { k: "light" })) : "light" === hl.k && hl.fresh && s.set("homeLay", Object.assign(hl, { k: "cur" }));
+    (st(on ? "עוברים לתצוגה החדשה…" : "חוזרים לתצוגה הקיימת…", 1500), setTimeout(() => location.reload(), 700));
+  }
+  // חלון הצעה חד־פעמי למשתמש קיים
+  function uiOffer() {
+    try {
+      if (null !== s.get("uiNew", null) || s.get("uiOffer", 0) || s.get("ghTok", "")) return;
+      if ("home" !== Bt.v || Gt || document.querySelector(".sheet.on, #tfOv, #tourOv")) return void setTimeout(uiOffer, 6e3);
+      s.set("uiOffer", 1);
+      Ut(
+        '<h3>✨ יש תצוגה חדשה – רוצים לנסות?</h3><div style="font-size:15px;line-height:1.6;color:var(--ink2);margin-bottom:10px">מסך בית קליל, כפתור ✦ מסודר בקטגוריות, ופחות כפתורים בזמן הקריאה. אפשר לחזור לתצוגה הקיימת בכל רגע בהגדרות.</div><div style="display:flex;justify-content:space-around;font:800 13px var(--ui-font);color:var(--gold);margin-bottom:4px"><span>חדש</span><span>קיים</span></div><img src="img/ui-cmp1.webp" alt="" style="width:100%;border-radius:14px;display:block;margin-bottom:10px"><img src="img/ui-cmp2.webp" alt="" style="width:100%;border-radius:14px;display:block"><div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="uiYes" style="flex:1">לעבור לתצוגה החדשה</button><button class="btn" id="uiNo" style="flex:1">להישאר עם הקיימת</button></div>',
+      );
+      (l("#uiYes").onclick = () => uiSet(!0)),
+        (l("#uiNo").onclick = () => {
+          (s.set("uiNew", !1), Wt(), st("נשארים עם התצוגה הקיימת. אפשר להחליף בכל רגע בהגדרות", 3e3));
+        });
+    } catch (t) {}
+  }
+  setTimeout(uiOffer, 9e3);
   // 🌱 משתמש חדש (פתיחה ראשונה) – מקבל את התצוגה הקלילה; משתמש קיים נשאר עם מה שהיה לו
   try {
-    PV_ALL && (localStorage.getItem(SPFX + "homeLay") || localStorage.getItem(SPFX + "wnSeen") || localStorage.getItem(SPFX + "last") || s.set("homeLay", { k: "light", fresh: 1 }));
+    localStorage.getItem(SPFX + "homeLay") || localStorage.getItem(SPFX + "wnSeen") || localStorage.getItem(SPFX + "last") || (s.set("homeLay", { k: "light", fresh: 1 }), s.set("uiNew", !0), s.set("uiOffer", 1));
   } catch (t) {}
   const hlCfg = () => Object.assign({ k: "cur", on: ["pray", "compass", "cont", "tiles", "zmanim", "hil"], order: HL_PARTS.map((x) => x[0]) }, s.get("homeLay", {}) || {});
   const hlVol = (re) => VOLS.findIndex((t, i) => re.test(m(t || "").replace(/[֑-ׇ]/g, "")) && $t[i] && !$t[i].hidden);
@@ -36315,7 +36337,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             (O.itMore ? "checked" : "") +
             '></div><div class="sw"><span>מהירות גלילה אוטומטית</span><input type="range" id="asS" min="5" max="150" step="1" value="' +
             O.asSpeed +
-            '" style="width:120px"></div><div class="sw"><span>כפתור קבוע לגלילה אוטומטית<br><small style="font-weight:400;color:var(--muted)">כפתור צף בצד המסך בכל דף קריאה ובתיקון הכללי – נגיעה מפעילה ועוצרת את הגלילה</small></span><input type="checkbox" id="asFabC" ' +
+            '" style="width:120px"></div><div class="sw"><span>התצוגה החדשה<br><small style="font-weight:400;color:var(--muted)">כפתור ✦ בקטגוריות, סרגל קריאה מקוצר, עיגול קריאה ומסך בית קליל</small></span><input type="checkbox" id="uiNewC" ' +
+            (PV() ? "checked" : "") +
+            '></div><div class="sw"><span>כפתור קבוע לגלילה אוטומטית<br><small style="font-weight:400;color:var(--muted)">כפתור צף בצד המסך בכל דף קריאה ובתיקון הכללי – נגיעה מפעילה ועוצרת את הגלילה</small></span><input type="checkbox" id="asFabC" ' +
             (O.asFab ? "checked" : "") +
             '></div><div class="sw"><span>סימון טקסט פותח מיד את עיצוב הסטטוס</span><input type="checkbox" id="selC" ' +
             (O.selAuto ? "checked" : "") +
@@ -37046,6 +37070,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         (l("#asS").oninput = (t) => {
           ((O.asSpeed = +t.target.value), j());
         }),
+        (l("#uiNewC").onchange = (t) => uiSet(t.target.checked)),
         (l("#asFabC").onchange = (t) => {
           ((O.asFab = t.target.checked), j(), asFabSync(), asFabState(), O.asFab && st("הכפתור יופיע בצד המסך בכל דף קריאה", 2200));
         }),
