@@ -18376,10 +18376,36 @@ function MAIN(t) {
     }, 450);
   }
   let botBooksOnce = null;
+  // 🎙️ מיקרופון לעוזר: באפליקציה – חלון הדיבור של הטלפון; בדפדפן – זיהוי דיבור של הדפדפן (אם יש)
+  function botMicOk() {
+    return !!((NAT.on && NAT.P("Stt")) || window.SpeechRecognition || window.webkitSpeechRecognition);
+  }
+  function botListen() {
+    return new Promise((res) => {
+      try {
+        const P = NAT.on ? NAT.P("Stt") : null;
+        if (P)
+          return void P.listen({ lang: "he-IL", prompt: "דברו – העוזר מקשיב" })
+            .then((r) => res((r && r.text) || ""))
+            .catch(() => (st("זיהוי דיבור לא זמין בטלפון הזה (צריך את אפליקציית Google)", 4e3), res("")));
+        const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!R) return res("");
+        const r = new R();
+        let got = "";
+        ((r.lang = "he-IL"), (r.interimResults = !1), (r.maxAlternatives = 1));
+        r.onresult = (ev) => (got = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "");
+        r.onerror = () => {};
+        r.onend = () => res(got);
+        (st("🎙️ דברו – העוזר מקשיב…", 2500), r.start());
+      } catch (t) {
+        res("");
+      }
+    });
+  }
   function botOpen(t, pre) {
     const TH = Tf.on ? botTeachHere() : null;
     const e = Ut(
-      '<h3 class="bot-h"><span class="bot-av"></span>העוזר של ברסלב PRO</h3><div class="sh-sub">שאלו על האפליקציה – או על הספרים עצמם: איפה רבנו מדבר על נושא, כמה תורות יש על משהו, מתי נאמרה תורה. אפשר גם לבקש: "צור לי חוברת על שמחה".</div><div class="bot-wrap' +
+      '<h3 class="bot-h"><span class="bot-av"></span>העוזר של ברסלב PRO</h3>' + (s.get("botFab", !1) ? "" : '<button type="button" class="bot-fabq" id="botFabQ"><span class="bot-av sm"></span> להציב את העוזר ככפתור צף על המסך</button>') + '<div class="sh-sub">שאלו על האפליקציה – או על הספרים עצמם: איפה רבנו מדבר על נושא, כמה תורות יש על משהו, מתי נאמרה תורה. אפשר גם לבקש: "צור לי חוברת על שמחה".</div><div class="bot-wrap' +
         (s.get("botThr", !1) ? " thr" : "") +
         '" id="botWrap"><button type="button" class="ai-bar" id="aiBar">✨ <b>בינה מלאכותית</b> <span>' + (aiProv() ? "פעילה · " + AI_P[aiProv()].n + (aiOn() ? " · כל שאלה" : ' · כתבו "תסכם…" / "תסביר…"') : "לחיבור מפתח אישי – יש גם חינם") + '</span> ›</button><div class="bot-opt"><label><input type="checkbox" id="botThr"' +
         (s.get("botThr", !1) ? " checked" : "") +
@@ -18389,7 +18415,7 @@ function MAIN(t) {
         [["🛠️ פעולות", ["פתח לי תהלים פרק צ ותריץ את המסך", "תקריא לי את התיקון הכללי עם סימון", "פתח לי שמות הצדיקים ותקריא", "צור לי סטטוס על מעלת ההתבודדות", "צור לי חוברת על שמחה", "תזכיר לי תיקון חצות"]], ["✨ בינה מלאכותית (מפתח אישי)", ["תעשה לי סיכום מעשי של תורה רפב", "תסביר לי בפשטות את תורה א", "✨ מה רבנו אומר על שמחה כשקשה?"]], ["📚 על הספרים", ["איפה רבנו מדבר על התבודדות", "כמה תורות יש בחלק ב׳", "כמה פעמים מופיע רצון", "שם אמו של רבנו", "עצה להינצל מכעס"]], ["🧭 לימוד", ["מה כדאי ללמוד עכשיו?", "דיבורים על תפילה", "דיבורים על שמחה"]], ["📖 סיפורים", ["ספר לי סיפור על הבעל שם טוב", "ספר לי משל על שמחה", "תקריא לי את המעשה מהחכם והתם", "ספר לי סיפור", "עוד סיפור"]], ["💪 חיזוק", ["תחזק אותי באמונה", "אני מיואש, קשה לי", "תן לי חיזוק"]], ["🕯️ זמנים", ["מתי נכנסת שבת", "מתי השקיעה היום", "עד מתי קריאת שמע"]], ["⚙️ האפליקציה", ["איך מגדילים אותיות?", "איך משתפים כתמונה?", "מה חדש באפליקציה"]]]
           .map((t) => '<div class="bx-g"><b>' + t[0] + '</b><div class="bx-l">' + t[1].map((t) => '<button type="button" class="bx-i" data-ch="' + o(t) + '">' + o(t) + "</button>").join("") + "</div></div>")
           .join("") +
-        '</details><div id="botLog"></div><div class="bot-me" id="botMe" hidden></div><div id="botR" class="bot-res"></div><div class="bot-row"><div class="bot-in"><input type="text" id="botQ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="למשל: איך מגדילים אותיות? · כמה תורות על שמחה?" enterkeyhint="send"><button id="botX" aria-label="ניקוי" hidden>✕</button></div><button class="btn pri" id="botGo">שאל</button></div></div>',
+        '</details><div id="botLog"></div><div class="bot-me" id="botMe" hidden></div><div id="botR" class="bot-res"></div><div class="bot-row"><div class="bot-in"><input type="text" id="botQ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="למשל: איך מגדילים אותיות? · כמה תורות על שמחה?" enterkeyhint="send"><button id="botX" aria-label="ניקוי" hidden>✕</button></div>' + (botMicOk() ? '<button type="button" class="bot-mic" id="botMic" aria-label="לדבר עם העוזר"><img src="ic/mic.webp" alt=""></button>' : "") + '<button class="btn pri" id="botGo">שאל</button></div></div>',
     );
     l("#aiBar", e) && (l("#aiBar", e).onclick = () => (Wt(), setTimeout(aiSheet, 230)));
     if (TH && l("#botTeach", e)) {
@@ -18799,6 +18825,18 @@ function MAIN(t) {
       };
     // שיחה קודמת (באותה הפעלה) חוזרת כשפותחים שוב
     thr() && botLogNodes.length && botLogNodes.forEach((t) => LG.appendChild(t));
+    l("#botMic", e) &&
+      (l("#botMic", e).onclick = () => {
+        const M = l("#botMic", e);
+        M.classList.add("on");
+        botListen().then((t) => {
+          (M.classList.remove("on"), (t = (t || "").trim()), t ? ((i.value = t), (XB.hidden = !1), n(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
+        });
+      });
+    l("#botFabQ", e) &&
+      (l("#botFabQ", e).onclick = () => {
+        (s.set("botFab", !0), botFloat(!0), l("#botFabQ", e).remove(), l("#botFabC", e) && (l("#botFabC", e).checked = !0), st("🔘 העוזר מוצב ככפתור צף – אפשר לגרור אותו לכל מקום. לביטול: בתוך העוזר ← הכפתור הצף", 4e3));
+      });
     ((l("#botGo", e).onclick = n),
       // חשוב: הפונקציה לא מחזירה ערך – החזרת false ב-onkeydown מבטלת את המקש (וכך מקש המחיקה לא עבד)
       (i.onkeydown = (t) => {
@@ -28747,6 +28785,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-13c", '<img class="ch-ic" src="ic/mic.webp" alt="">', "מדברים עם העוזר", "בעוזר יש עכשיו מיקרופון – לוחצים, אומרים מה רוצים (\"פתח לי תהלים פרק כג\", \"תקריא לי את התיקון הכללי\") והוא מבצע. בכפתור ✦ נוספו \"המדריך המלא\" ו\"שאלו את העוזר\", ואפשר להציב את העוזר ככפתור צף בלחיצה אחת."],
       ["2026-12-13b", '<img class="ch-ic" src="ic/autoscroll.webp" alt="">', "גלילה אוטומטית בכל מקום", "עכשיו אפשר להפעיל גלילה אוטומטית גם במפרש לבדו, בתצוגה הנקייה, במדריך ובחלונות עם נוסחים ארוכים (ברכות ועוד)."],
       ["2026-12-13a", '<img class="ch-ic" src="ic/layout.webp" alt="">', "תצוגה חדשה – לבחירתכם", "כפתור ✦ מסודר בקטגוריות עם השימושים הקבועים שלכם למעלה, סרגל קריאה מקוצר, עיגול קריאה עם כל כלי הלימוד, ומסך בית קליל. עוברים בהגדרות ← \"התצוגה החדשה\", וחוזרים לקיימת באותו מקום."],
       ["2026-12-12b", '<img class="ch-ic" src="ic/layout.webp" alt="">', "ווידג'ט פשוט או מלא", "כשמוסיפים את הווידג'ט \"ברסלב PRO – היום\" למסך הבית, בוחרים תצורה: \"פשוט\" – הזמן הקרוב, הילולת היום ודיבור מרבנו, או \"מלא\" – כל הכלים. בווידג'ט קיים: לוחצים על גלגל השיניים ⚙ שבפינה שלו ומחליפים בכל רגע."],
@@ -37505,6 +37544,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                       (i && (i._sig = ""), $(), Wt(), st("הדף חזר לרקע הרגיל"));
                     }));
                 })(),
+              "guide" === r && guideOpen(),
               "pgrem" === r && Xl(),
               "pgsc" === r && scPin(),
               "room" === r && qe(Te()),
@@ -37660,13 +37700,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       read: ["auto", "flow", "tts", "music", "clean", "rcirc"],
       nav: ["top", "bottom", "random", "item"],
       page: ["print", "pgbg", "pgrem", "pgsc", "room"],
-      gen: ["settings", "lay", "uiold", "wpromo", "upd", "bot", "goals", "wa", "fhelp", "inst", "gcs", "yt"],
+      gen: ["settings", "lay", "uiold", "wpromo", "upd", "bot", "guide", "goals", "wa", "fhelp", "inst", "gcs", "yt"],
     },
     FCAT_T = [
       ["read", "book", "קריאה", "גלילה · ברצף · הקראה · ניגון · תצוגה נקייה"],
       ["nav", "compass", "ניווט", "לראש / לסוף העמוד · אקראי · אפשרויות לקטע"],
       ["page", "frame", "הדף הזה", "הדפסה · רקע · תזכורת · קיצור דרך · חדר פרטי"],
-      ["gen", "gear", "כללי", "הגדרות · תצוגה · חזרה לתצוגה הקודמת · עוזר · צור קשר"],
+      ["gen", "gear", "כללי", "הגדרות · המדריך המלא · העוזר · תצוגה · צור קשר"],
     ];
   function fcPrep() {
     const P = document.getElementById("fabPanel");
