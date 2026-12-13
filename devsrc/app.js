@@ -37234,6 +37234,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       }),
         Fi(),
         l("#fabMain").addEventListener("click", () => {
+          try {
+            fcPrep();
+          } catch (t) {}
           r();
           const e = l("#fabInst");
           if (e) {
@@ -37501,7 +37504,131 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     ),
     (l("#cleanExit").onclick = () => document.body.classList.remove("clean")));
   // ⏬ כפתור קבוע לגלילה אוטומטית (מההגדרות) – בכל דף קריאה
+  // ✦ בקטגוריות (תצוגה מקדימה לבעלים): שימושים אחרונים + 4 קטגוריות, כל קטגוריה נפתחת לריבועים שלה
+  const FCAT = {
+      read: ["auto", "flow", "tts", "music", "clean", "rcirc"],
+      nav: ["top", "bottom", "random", "item"],
+      page: ["print", "pgbg", "pgrem", "pgsc", "room"],
+      gen: ["settings", "lay", "wpromo", "upd", "bot", "goals", "wa", "fhelp", "inst", "gcs", "yt"],
+    },
+    FCAT_T = [
+      ["read", "book", "קריאה", "גלילה · ברצף · הקראה · ניגון · תצוגה נקייה"],
+      ["nav", "compass", "ניווט", "לראש / לסוף העמוד · אקראי · אפשרויות לקטע"],
+      ["page", "frame", "הדף הזה", "הדפסה · רקע · תזכורת · קיצור דרך · חדר פרטי"],
+      ["gen", "gear", "כללי", "הגדרות · תצוגה · עוזר · צור קשר · ערוץ היוטיוב"],
+    ];
+  function fcPrep() {
+    const P = document.getElementById("fabPanel");
+    if (!P) return;
+    const on = PV();
+    if ((P.classList.toggle("cat", on), (P.dataset.cv = ""), !on)) return;
+    if (!P.dataset.fcInit) {
+      P.dataset.fcInit = "1";
+      a(".fi", P).forEach((b) => {
+        const f = b.dataset.f;
+        for (const k in FCAT) FCAT[k].includes(f) && (b.dataset.c = k);
+        f &&
+          "bug" !== f &&
+          b.addEventListener("click", () => {
+            const u = s.get("fabUse", {}) || {};
+            ((u[f] = (u[f] || 0) + 1), s.set("fabUse", u));
+          });
+      });
+      const rc = document.createElement("button");
+      ((rc.className = "fi"),
+        (rc.dataset.f = "rcirc"),
+        (rc.dataset.c = "read"),
+        (rc.innerHTML = '<img class="ic3" src="ic/book.webp" alt=""><span>עיגול קריאה</span>'),
+        rc.addEventListener("click", (ev) => {
+          (ev.stopPropagation(), (O.asFab = !O.asFab), j(), asFabSync(), st(O.asFab ? "עיגול הקריאה נוסף לצד המסך" : "עיגול הקריאה הוסתר", 2e3), fcPrep());
+        }),
+        P.appendChild(rc));
+      const hm = document.createElement("div");
+      ((hm.id = "fcHome"), P.insertBefore(hm, P.children[1] || null));
+      const bk = document.createElement("button");
+      ((bk.id = "fcBack"), (bk.type = "button"), P.insertBefore(bk, hm));
+      ((bk.onclick = (ev) => {
+        (ev.stopPropagation(), (P.dataset.cv = ""), (P.scrollTop = 0));
+      }),
+        (hm.onclick = (ev) => {
+          const c = ev.target.closest("[data-fc]"),
+            v = ev.target.closest("[data-fv]");
+          if (c) return (ev.stopPropagation(), (P.dataset.cv = c.dataset.fc), (bk.innerHTML = "<span>›</span> " + c.dataset.ft), void (P.scrollTop = 0));
+          if (v) {
+            const r = P.querySelector('.fi[data-f="' + v.dataset.fv + '"]');
+            r && r.click();
+          }
+        }));
+    }
+    const rcB = P.querySelector('[data-f="rcirc"] span');
+    rcB && (rcB.textContent = O.asFab ? "הסתר עיגול קריאה" : "הצג עיגול קריאה");
+    const vis = (f) => {
+        const b = P.querySelector('.fi[data-f="' + f + '"]');
+        return b && "none" !== b.style.display;
+      },
+      u = s.get("fabUse", {}) || {},
+      fav = Object.keys(u)
+        .filter((f) => "yt" !== f && "rcirc" !== f && vis(f))
+        .sort((x, y) => u[y] - u[x]);
+    ["auto", "tts", "flow", "room"].forEach((f) => fav.length < 4 && !fav.includes(f) && vis(f) && fav.push(f));
+    const tile = (f) => {
+      const b = P.querySelector('.fi[data-f="' + f + '"]'),
+        im = b && b.querySelector("img"),
+        t = b && b.querySelector("span:last-child");
+      return '<button type="button" data-fv="' + f + '">' + (im ? '<img src="' + im.getAttribute("src") + '" alt="">' : "<i>" + o(b.textContent.replace(t ? t.textContent : "", "").trim()) + "</i>") + "<span>" + o(t ? t.textContent : "") + "</span></button>";
+    };
+    document.getElementById("fcHome").innerHTML =
+      '<div class="fc-l">השימושים שלך</div><div class="fc-fav">' +
+      fav.slice(0, 4).map(tile).join("") +
+      '</div><div class="fc-l">כל האפשרויות</div>' +
+      FCAT_T.map((c) => '<button type="button" class="fc-cat" data-fc="' + c[0] + '" data-ft="' + c[2] + '"><img src="ic/' + c[1] + '.webp" alt=""><span><b>' + c[2] + "</b><small>" + c[3] + '</small></span><i>‹</i></button>').join("");
+  }
+  // 📖 עיגול קריאה (תצוגה מקדימה לבעלים): העיגול נפתח לשורת כלי לימוד
+  function rcToggle(open) {
+    let t = document.getElementById("rcStrip");
+    if (!open) return void (t && t.remove());
+    t ||
+      ((t = document.createElement("div")),
+      (t.id = "rcStrip"),
+      (t.onclick = (ev) => {
+        const b = ev.target.closest("[data-r]");
+        if (!b) return;
+        const r = b.dataset.r;
+        if ("x" === r) return rcToggle(!1);
+        if ("auto" === r) ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
+        else if ("top" === r) window.scrollTo({ top: 0, behavior: "smooth" });
+        else if ("bottom" === r) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+        else {
+          const f = document.querySelector('#fabPanel .fi[data-f="' + r + '"]');
+          (f && f.click(), rcToggle(!1));
+          return;
+        }
+        (rcPaint(), rcIdle());
+      }),
+      document.body.appendChild(t));
+    rcPaint();
+    rcIdle();
+  }
+  function rcPaint() {
+    const t = document.getElementById("rcStrip");
+    if (!t) return;
+    const run = ld.on && !ld.paused;
+    t.innerHTML =
+      '<button data-r="auto"><img src="ic/autoscroll.webp" alt=""><span>' + (run ? "עצור" : "גלילה") + '</span></button><button data-r="top"><i>⬆</i><span>למעלה</span></button><button data-r="bottom"><i>⬇</i><span>למטה</span></button><button data-r="flow"><img src="ic/scroll.webp" alt=""><span>ברצף</span></button><button data-r="tts"><img src="ic/speaker.webp" alt=""><span>הקראה</span></button><button data-r="clean"><img src="ic/glasses.webp" alt=""><span>נקייה</span></button><button data-r="x" class="rc-x">✕</button>';
+  }
+  let rcT = 0;
+  function rcIdle() {
+    const b = document.getElementById("asFab");
+    (b && b.classList.remove("idle"),
+      clearTimeout(rcT),
+      (rcT = setTimeout(() => {
+        (rcToggle(!1), document.getElementById("asFab") && document.getElementById("asFab").classList.add("idle"));
+      }, 6e3)));
+  }
   function asFabState() {
+    try {
+      rcPaint();
+    } catch (t) {}
     const pn = document.querySelector("#asBar .as-pin");
     pn && pn.classList.toggle("on", !!O.asFab);
     const b = document.getElementById("asFab");
@@ -37543,18 +37670,19 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         cur = v || (Bt && Bt.v),
         show = !!O.asFab && RD.test(cur);
       let b = document.getElementById("asFab");
-      if (!show) return void (b && b.remove(), ld.on && !RD.test(cur) && ld.stop());
+      if (!show) return void (b && b.remove(), rcToggle(!1), ld.on && !RD.test(cur) && ld.stop());
       b ||
         ((b = document.createElement("button")),
         (b.id = "asFab"),
         (b.type = "button"),
         b.setAttribute("aria-label", "גלילה אוטומטית"),
-        (b.innerHTML = '<svg viewBox="0 0 24 24" class="p"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="s"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'),
+        (b.innerHTML = '<svg viewBox="0 0 24 24" class="p"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="s"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><img class="rcI" src="ic/book.webp" alt="">'),
         (b.onclick = () => {
+          if (PV()) return void rcToggle(!document.getElementById("rcStrip"));
           ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
         }),
         document.body.appendChild(b));
-      asFabState();
+      (b.classList.toggle("rc", PV()), asFabState(), PV() && rcIdle());
     } catch (t) {}
   }
   setTimeout(() => asFabSync(), 800);
