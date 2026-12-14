@@ -29363,6 +29363,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14h", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "כפתורים שזזים איתך", "כפתור הסימנייה ועיגול הקריאה נגררים: מחזיקים, גוררים לכל מקום במסך – והמיקום נשמר."],
       ["2026-12-14g", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "דבר תורה על השולחן – לימים המיוחדים", "ביום עצמו ועד שלושה ימים לפניו מופיעים קטעים מהספרים על: עשרה בטבת והילולת מוהרנ״ת, ט״ו בשבט ויום הולדת מוהרנ״ת, ז׳ באדר, ראש חודש ניסן – יום הולדת רבנו, ה׳ באייר – כניסת רבנו לאומן, פסח שני ורבי מאיר בעל הנס, ל״ג בעומר, וח״י תשרי – הילולת רבנו. הקטעים מופיעים גם בפס הרץ."],
       ["2026-12-14f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לפי המפרשים – ואפשרות להעמיק", "הסבר על פסוק נשען עכשיו על מפרשי הפסוק („לפי רש״י… לפי הרמב״ן…”) ומבאר מילים קשות. מתחת להסבר – „רוצה להעמיק?”: על דרך החסידות (רבנו ותלמידיו), הזוהר על הפסוק, או מה כתבו מפרשי הליקוטים וליקוטי הלכות."],
       ["2026-12-14e", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לטקסט מסומן, ומדרשים לפי בחירה", "מסמנים קטע – ובסרגל שנפתח יש „הסבר AI” על הקטע המסומן בלבד. במקראות גדולות, „מדרשים” מציג רשימת שמות ולוחצים על המדרש שרוצים לקרוא. ובזמן שהבינה כותבת – פס התקדמות באחוזים."],
@@ -38332,6 +38333,75 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         ),
         ["touchstart", "pointerdown"].forEach((e) => t.addEventListener(e, r, { passive: !0 })));
     })());
+  // ✋ כפתורים צפים נגררים: הסימנייה ועיגול הקריאה – גוררים לכל מקום והמיקום נשמר
+  (function () {
+    const D = { bmFab: ["bm", "bmFabPos"], asFab: ["as", "asFabPos"] };
+    const apply = () => {
+      for (const id in D) {
+        const [k, key] = D[id],
+          P = s.get(key, null),
+          e = document.getElementById(id),
+          w = (e && e.offsetWidth) || 60,
+          hh = (e && e.offsetHeight) || 60;
+        if (!P) {
+          document.body.classList.remove(k + "-mv");
+          continue;
+        }
+        const x = Math.max(4, Math.min(window.innerWidth - w - 4, P.x * window.innerWidth)),
+          yy = Math.max(60, Math.min(window.innerHeight - hh - 60, P.y * window.innerHeight));
+        (document.documentElement.style.setProperty("--" + k + "x", x + "px"), document.documentElement.style.setProperty("--" + k + "y", yy + "px"), document.body.classList.add(k + "-mv"));
+      }
+    };
+    let a = null,
+      last = 0;
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        const t = e.target.closest && e.target.closest("#bmFab,#asFab");
+        if (!t) return;
+        const r = t.getBoundingClientRect();
+        a = { t, id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, tp: r.top, m: 0 };
+      },
+      !0,
+    );
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!a || e.pointerId !== a.id) return;
+        const dx = e.clientX - a.x,
+          dy = e.clientY - a.y;
+        if (!a.m && Math.abs(dx) + Math.abs(dy) < 10) return;
+        if (!a.m) {
+          a.m = 1;
+          try {
+            a.t.setPointerCapture(a.id);
+          } catch (t) {}
+          a.t.classList.add("drag");
+        }
+        const [k] = D[a.t.id],
+          x = Math.max(4, Math.min(window.innerWidth - a.t.offsetWidth - 4, a.l + dx)),
+          yy = Math.max(60, Math.min(window.innerHeight - a.t.offsetHeight - 60, a.tp + dy));
+        (document.documentElement.style.setProperty("--" + k + "x", x + "px"), document.documentElement.style.setProperty("--" + k + "y", yy + "px"), document.body.classList.add(k + "-mv"), (a.px = x), (a.py = yy));
+        e.preventDefault();
+      },
+      { capture: !0, passive: !1 },
+    );
+    const end = (e) => {
+      if (!a || (e.pointerId !== a.id && "pointercancel" !== e.type)) return;
+      a.m && ((last = Date.now()), a.t.classList.remove("drag"), null != a.px && s.set(D[a.t.id][1], { x: a.px / window.innerWidth, y: a.py / window.innerHeight }));
+      a = null;
+    };
+    (document.addEventListener("pointerup", end, !0), document.addEventListener("pointercancel", end, !0));
+    // אחרי גרירה – הלחיצה לא מפעילה את הכפתור
+    document.addEventListener(
+      "click",
+      (e) => {
+        Date.now() - last < 450 && e.target.closest && e.target.closest("#bmFab,#asFab") && (e.stopPropagation(), e.preventDefault());
+      },
+      !0,
+    );
+    (window.addEventListener("resize", apply), setTimeout(apply, 800), (window.__fabPosApply = apply));
+  })();
   // ⏬ גלילה אוטומטית בכל מקום שיש טקסט: גם במסכים שנגללים בתוך עצמם (מפרש לבדו, תצוגה נקייה, חלון ארוך)
   function asTgt() {
     const m = document.getElementById("msOv");
