@@ -29363,6 +29363,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14g", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "דבר תורה על השולחן – לימים המיוחדים", "ביום עצמו ועד שלושה ימים לפניו מופיעים קטעים מהספרים על: עשרה בטבת והילולת מוהרנ״ת, ט״ו בשבט ויום הולדת מוהרנ״ת, ז׳ באדר, ראש חודש ניסן – יום הולדת רבנו, ה׳ באייר – כניסת רבנו לאומן, פסח שני ורבי מאיר בעל הנס, ל״ג בעומר, וח״י תשרי – הילולת רבנו. הקטעים מופיעים גם בפס הרץ."],
       ["2026-12-14f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לפי המפרשים – ואפשרות להעמיק", "הסבר על פסוק נשען עכשיו על מפרשי הפסוק („לפי רש״י… לפי הרמב״ן…”) ומבאר מילים קשות. מתחת להסבר – „רוצה להעמיק?”: על דרך החסידות (רבנו ותלמידיו), הזוהר על הפסוק, או מה כתבו מפרשי הליקוטים וליקוטי הלכות."],
       ["2026-12-14e", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לטקסט מסומן, ומדרשים לפי בחירה", "מסמנים קטע – ובסרגל שנפתח יש „הסבר AI” על הקטע המסומן בלבד. במקראות גדולות, „מדרשים” מציג רשימת שמות ולוחצים על המדרש שרוצים לקרוא. ובזמן שהבינה כותבת – פס התקדמות באחוזים."],
       ["2026-12-14d", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "המשך דיון עם הבינה", "מתחת לכל תשובה של הבינה – וגם בארכיון – אפשר לשאול שאלת המשך, להקשות ולבקש להרחיב, על סמך אותם מקורות. ובזמן ההמתנה מופיע שעון רץ עם הזמן המשוער."],
@@ -30240,12 +30241,31 @@ function doGet(e){
     } catch (t) {}
     return out;
   }
+  // ✨ יום מיוחד (היום או מחר) – קטע מהספרים בפס הרץ
+  let seaSpLd = 0;
+  function seaSp() {
+    const out = [];
+    try {
+      const SP = mdSpNow();
+      if (!SP || SP.d > 1) return out;
+      const V = mdVols(SP.x);
+      if (LZ.on && LZ.miss(V).length) return (seaSpLd || "reader" === Bt.v || ((seaSpLd = 1), LZ.ensure(V).catch(() => {}).finally(() => setTimeout(() => (seaSpLd = 0), 6e4))), out);
+      SP.x.ids.forEach((id) => {
+        const x = y[id];
+        if (!x || !x.it || !x.it.b) return;
+        const raw = x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
+          cut = raw.length > 400 ? raw.slice(0, raw.lastIndexOf(" ", 395)) + "…" : raw;
+        cut && out.push({ t: "✨ " + (SP.d ? "מחר " : "היום ") + SP.x.n + " – " + cut, id, src: M(x), sea: "לוח ברסלב" });
+      });
+    } catch (t) {}
+    return out;
+  }
   let seaLd = 0;
   function seaList() {
     const S = seaNow(0);
     // הספרים של הדיבורים נטענים ברקע (רק כשיש זמן מיוחד, ורק כשלא באמצע קריאה)
     S && LZ.on && !seaLd && !LZ.readyAll(SEA_V) && "reader" !== Bt.v && ((seaLd = 1), LZ.ensure(SEA_V).then(() => { delete seaCache[S.k]; }).catch(() => {}).finally(() => setTimeout(() => (seaLd = 0), 6e4)));
-    return purTick().concat(seaHil(), seaPool(S));
+    return purTick().concat(seaHil(), seaSp(), seaPool(S));
   }
   window.__sea = (n) => ({ s: seaNow(0), n: seaList().length, ex: seaList().slice(0, n || 3) });
 
@@ -31574,7 +31594,7 @@ function doGet(e){
   // מועד: מפתח, שם, פרק בליקוטי עצות, ערך בספר המידות, הלכות בשולחן ערוך, תחילת המועד (חודש, יום)
   const MD = [
     { k: "chanuka", n: "חנוכה", le: /חנכה/, sa: /הלכות חנוכה/, sax: /פרשיות/, st: ["Kislev", 25] },
-    { k: "asara", n: "צום עשרה בטבת", le: /^תענית$/, sa: /שאר תעניות|הלכות תענית$/, sax: /סימן (תקנ[א-ט]|תקסא?) –/, st: ["Tevet", 10] },
+    { k: "asara", n: "צום עשרה בטבת", le: /^תענית$/, sa: /שאר תעניות|הלכות תענית$/, sax: /סימן (תקנ[א-ט]|תקסא?) –/, st: ["Tevet", 10], np: 1 },
     { k: "purim", n: "פורים", le: /פורים/, sa: /מגילה ופורים/, st: ["P", 14] },
     { k: "pesach", n: "פסח", le: /ניסן ופסח/, sa: /הלכות פסח/, st: ["Nisan", 15] },
     { k: "sefira", n: "ספירת העומר ושבועות", le: /ספירה ושבועות/, sm: /ספירת העמר/, sa: /הלכות יום טוב/, st: ["Sivan", 6], pn: "שבועות" },
@@ -31586,6 +31606,29 @@ function doGet(e){
     { k: "rch", n: "ראש חודש", le: /ראש חדש/, sa: /הלכות ראש חודש/ },
     { k: "shabbat", n: "שבת קודש", le: /שבת/, sm: /^שבת$/, sa: /הלכות שבת/ },
   ];
+  // ✨ ימים מיוחדים בלוח של ברסלב ובלוח השנה – קטעים שנבחרו אחד־אחד מהספרים (לשון המקור), מוצגים ביום עצמו ועד 3 ימים לפניו
+  const MDS = [
+    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "natan", n: "עשרה בטבת · הילולת מוהרנ״ת", pn: "עשרה בטבת – הילולת מוהרנ״ת", ids: ["v110g2.8.12", "v110g5.6.22", "v48g1.40.0"] }),
+    { k: "tu", n: "ט״ו בשבט · יום הולדת מוהרנ״ת", pn: "ט״ו בשבט", st: ["Shevat", 15], ids: ["v9g7.23.5", "v24g3.34.0", "v110g0.11.20", "v110g2.18.22", "v48g1.46.2", "v48g1.46.5", "v4g89.2.12", "v48g1.45.2"] },
+    { k: "moshe", n: "ז׳ באדר · הילולת משה רבנו", pn: "ז׳ באדר – הילולת משה רבנו", st: ["A", 7], ids: ["v24g2.0.4", "v8g0.258.0", "v4g62.3.47", "v4g123.3.8", "v48g1.52.1", "v48g0.16.1"] },
+    { k: "birth", n: "ראש חודש ניסן · יום הולדת רבנו", pn: "ראש חודש ניסן – יום הולדת רבנו", st: ["Nisan", 1], ids: ["v110g1.14.2", "v110g2.3.19", "v110g4.1.17", "v9g7.0.0"] },
+    { k: "uman", n: "ה׳ באייר · היום שבו נכנס רבנו לאומן", pn: "ה׳ באייר – כניסת רבנו לאומן", st: ["Iyar", 5], ids: ["v24g1.49.0", "v9g10.32.0", "v9g10.5.0", "v9g10.7.1", "v24g1.65.5"] },
+    { k: "sheni", n: "פסח שני · הילולת רבי מאיר בעל הנס", pn: "פסח שני – הילולת רבי מאיר בעל הנס", st: ["Iyar", 14], ids: ["v197g0.3.9", "v197g0.5.0", "v197g0.2.7", "v24g3.146.0", "v48g0.110.6", "v48g0.56.5", "v48g0.57.19", "v48g1.98.2"] },
+    { k: "lag", n: "ל״ג בעומר · הילולת רשב״י", pn: "ל״ג בעומר – הילולת רשב״י", st: ["Iyar", 18], ids: ["v110g1.9.23", "v9g10.4.0", "v110g2.3.11", "v24g0.0.3", "v110g5.4.22", "v110g5.6.11", "v110g5.7.7", "v48g1.86.6"] },
+    { k: "rabenu", n: "ח״י תשרי · הילולת רבנו", pn: "ח״י תשרי – הילולת רבנו", st: ["Tishri", 18], ids: ["v9g10.6.0", "v9g7.0.0", "v110g0.10.0", "v9g1.42.14", "v8g0.297.0", "v9g1.33.0", "v110g5.11.9", "v9g20.3.0", "v110g0.4.19"] },
+  ];
+  const mdVols = (x) => [...new Set(((x && x.ids) || []).map((i) => +String(i).slice(1, String(i).indexOf("g"))))];
+  function mdSpNow() {
+    try {
+      for (let d = 0; d <= 3; d++) {
+        const hh = xs(d);
+        if (!hh) continue;
+        const x = MDS.find((x) => x.st && hh.day === x.st[1] && ("A" === x.st[0] ? "Adar" === hh.mon || "Adar II" === hh.mon : hh.mon === x.st[0]));
+        if (x) return { x, d };
+      }
+    } catch (t) {}
+    return null;
+  }
   // הלכות כלליות לשולחן: ברכות, סעודה, תפילה
   const MD_GEN_SA = /ברכות השחר|הלכות תפילה$|נטילת ידים|בציעת הפת|הנוהגים בסעודה|מים אחרונים|ברכת המזון|ברכת הפירות|ברכת הבשמים|ברכות ההודאות|^הלכות ברכות$/;
   const MD_YT = { Nisan: [15, 21], Sivan: [6], Tishri: [1, 2, 10, 15, 22] };
@@ -31621,6 +31664,8 @@ function doGet(e){
       : 5 === Cs(0) ? (t = "shabbat")
       : null);
     r.today = t ? by(t) : null;
+    const SP = mdSpNow();
+    SP && ((r.sp = SP.x), (r.spD = SP.d));
     // המועד הקרוב (1–30 יום)
     for (let d = 1; d <= 30 && !r.soon; d++) {
       const h = xs(d);
@@ -31659,6 +31704,7 @@ function doGet(e){
   function mdSrc(src, x) {
     const nv = mdNq(x.n).replace(/[\[\]()]/g, ""),
       nn = nv ? ", " + (/^[א-ת"׳״']{1,5}$/.test(nv) ? "אות " : "") + nv : "";
+    if ("sp" === src) return x.lbl;
     if ("le" === src) return "ליקוטי עצות · " + x.chq.replace(/^מוֹעֲדֵי ה' – /, "") + nn;
     if ("sm" === src) return "ספר המידות · " + x.chq + nn;
     return "שולחן ערוך אורח חיים · " + x.sec + " · " + x.ch.replace(/ – .*/, "") + (x.n ? ", סעיף " + mdNq(x.n) : "");
@@ -31669,6 +31715,12 @@ function doGet(e){
     if ("rb" === kind) {
       topic && topic.le && L.push(...mdPool("le", topic.le).map((x) => ["le", x]));
       topic && topic.sm && L.push(...mdPool("sm", topic.sm).map((x) => ["sm", x]));
+      topic &&
+        topic.ids &&
+        topic.ids.forEach((id) => {
+          const z = y[id];
+          z && z.it && z.it.b && z.it.b.length && L.push(["sp", { id, it: z.it, lbl: M(z) }], ["sp", { id, it: z.it, lbl: M(z) }]);
+        });
       L.length || (L.push(...mdPool("le", null).map((x) => ["le", x])), L.push(...mdPool("sm", null).map((x) => ["sm", x])));
     } else {
       topic && topic.sa && L.push(...mdPool("sa", topic.sa).map((x) => ["sa", x]));
@@ -31685,7 +31737,11 @@ function doGet(e){
     const need = [MD_VOL.le, MD_VOL.sm, MD_VOL.sa];
     if (LZ.on && LZ.miss(need).length) return void LZ.ensure(need).then(() => mdSheet(auto)).catch(() => auto || st("לא הצלחתי לטעון את הספרים", 2500));
     const now = mdNow(),
-      ctx = now.today || now.soon;
+      ctx = now.sp || now.today || now.soon,
+      ctxT = now.sp ? 0 === now.spD : !!now.today,
+      ctxD = now.sp ? now.spD : now.days,
+      xv = mdVols(ctx);
+    if (xv.length && LZ.on && LZ.miss(xv).length) return void LZ.ensure(xv).then(() => mdSheet(auto)).catch(() => auto || st("לא הצלחתי לטעון את הספרים", 2500));
     let kind = s.get("mdKind", "rb"),
       useCtx = !!ctx;
     const w = Ut(
@@ -31701,7 +31757,7 @@ function doGet(e){
       const cx = l("#mdCtx", w);
       cx &&
         (cx.innerHTML =
-          '<button type="button" class="md-chip' + (useCtx ? " on" : "") + '" data-c="1">' + (now.today ? o(ctx.n) : "לקראת " + o(ctx.pn || ctx.n) + " · בעוד " + now.days + " ימים") + '</button><button type="button" class="md-chip' + (useCtx ? "" : " on") + '" data-c="0">כללי</button>',
+          '<button type="button" class="md-chip' + (useCtx ? " on" : "") + '" data-c="1">' + (ctxT ? "היום: " + o(ctx.n) : "לקראת " + o(ctx.pn || ctx.n) + " · " + (1 === ctxD ? "מחר" : "בעוד " + ctxD + " ימים")) + '</button><button type="button" class="md-chip' + (useCtx ? "" : " on") + '" data-c="0">כללי</button>',
           a("[data-c]", cx).forEach((b) => (b.onclick = () => ((useCtx = "1" === b.dataset.c), next()))));
       const C = l("#mdC", w);
       C.innerHTML = cur ? '<div class="md-t">' + mdHtml(cur.x.it) + '</div><div class="md-s">' + o(mdSrc(cur.src, cur.x)) + "</div>" : '<div class="sh-sub">לא נמצא קטע מתאים</div>';
@@ -31867,7 +31923,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function mdOffer(force) {
     const now = mdNow(),
       x = now.soon;
-    if (!x || !x.sa || (!force && (Gt || s.get("mdPlan", null) || s.get("mdOff_" + x.k + "_" + ((xs(0) || {}).year || 0), 0)))) return;
+    if (!x || !x.sa || x.np || (!force && (Gt || s.get("mdPlan", null) || s.get("mdOff_" + x.k + "_" + ((xs(0) || {}).year || 0), 0)))) return;
     s.set("mdOff_" + x.k + "_" + ((xs(0) || {}).year || 0), 1);
     const need = [MD_VOL.sa];
     if (LZ.on && LZ.miss(need).length) return void LZ.ensure(need).then(() => mdOffer(!0)).catch(() => {});
