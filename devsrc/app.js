@@ -18493,12 +18493,23 @@ function MAIN(t) {
     const msg = (t) => c.dataset.aiTok === tok && c.isConnected && (c.innerHTML = '<div class="bot-say ai-wait"><span class="ai-spin"></span>' + o(t) + "</div>");
     (async () => {
       try {
-        let out = await aiRun(q, S, msg, PR);
+        let PR2 = PR;
+        if (o0.id) {
+          msg("טוען את מפרשי הפסוק…");
+          const MF = await aiMgSrc(L[0]).catch(() => []);
+          MF.length &&
+            (MF.forEach((t) => S.list.push(t)),
+            (PR2 =
+              PR.replace("\n</מקורות>", "\n\n" + MF.map((t, i) => "[" + (i + 2) + "] " + t.lbl + "\n" + t.t).join("\n\n") + "\n</מקורות>") +
+              " במקורות [2] והלאה נמצאים מפרשי הפסוק. באר את הפסוק על דרך הפשט לפי המפרשים האלה, וציין כל פירוש בשם אומרו: כשיש כמה פירושים כתוב במפורש „לפי רש״י [2] … ולפי הרמב״ן [3] …”. אל תביא פירושים שאינם במקורות (חוץ מביאור מילים), ואל תכריע ביניהם."));
+        }
+        let out = await aiRun(q, S, msg, PR2);
         if (!out) throw new Error("לא התקבלה תשובה – נסו שוב");
         hal && (out = "**הסבר לשון הספר בלבד – אינני פוסק. לשאלה למעשה יש לשאול רב מורה הוראה.**\n\n" + out);
         const P = AI_P[aiProv()];
-        const T = aiArchAdd(q, out, S, P);
-        c.isConnected && c.dataset.aiTok === tok ? aiShow(q, out, S, c, P, { t: T, th: [] }) : st("✨ ההסבר מוכן – נשמר בארכיון סיכומי הבינה", 4e3);
+        const mk = o0.id ? { id: o0.id, sel: sel } : null,
+          T = aiArchAdd(q, out, S, P, mk);
+        c.isConnected && c.dataset.aiTok === tok ? aiShow(q, out, S, c, P, { t: T, th: [], mk }) : st("✨ ההסבר מוכן – נשמר בארכיון סיכומי הבינה", 4e3);
       } catch (e) {
         c.isConnected && ((c.innerHTML = '<div class="bot-say">⚠️ ' + o(e.message || "שגיאה") + '</div><div class="bot-srcs"><button class="btn sm" id="aiSet2">⚙️ הגדרות בינה</button></div>'), (l("#aiSet2", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
       }
@@ -18513,11 +18524,11 @@ function MAIN(t) {
       K = L.filter((t) => t && t.t > lim);
     return (K.length !== L.length && s.set("aiArch", K), K);
   }
-  function aiArchAdd(q, out, S, P) {
+  function aiArchAdd(q, out, S, P, mk) {
     try {
       const L = aiArch();
       const T = Date.now();
-      (L.unshift({ t: T, q: String(q).slice(0, 400), out, pn: (P && P.n) || "", w: S.whole ? { lbl: S.whole.lbl } : null, list: S.list.map((x) => ({ k: x.k, lbl: x.lbl, ids: (x.ids || []).slice(0, 400), cap: x.cap || 0 })), th: [] }), s.set("aiArch", L.slice(0, 40)));
+      (L.unshift({ t: T, q: String(q).slice(0, 400), out, pn: (P && P.n) || "", w: S.whole ? { lbl: S.whole.lbl } : null, list: aiArchList(S), th: [], mk: mk || null }), s.set("aiArch", L.slice(0, 40)));
       return T;
     } catch (t) {}
     return 0;
@@ -18539,7 +18550,7 @@ function MAIN(t) {
           (Wt(),
             setTimeout(() => {
               const v = Ut('<h3 class="bot-h">✨ ' + o((it.w && it.w.lbl) || it.q) + '</h3><div class="sh-sub">' + o(dt(it.t)) + ' · <button type="button" class="btn sm" id="aiArBack">🗂️ חזרה לארכיון</button></div><div id="aiArC"></div>');
-              (aiShow(it.q, it.out, { list: it.list || [], whole: it.w }, l("#aiArC", v), { n: it.pn, ic: "✨" }, { t: it.t, th: it.th || [] }), (l("#aiArBack", v).onclick = () => (Wt(), setTimeout(aiArchOpen, 230))));
+              (aiShow(it.q, it.out, { list: it.list || [], whole: it.w }, l("#aiArC", v), { n: it.pn, ic: "✨" }, { t: it.t, th: it.th || [], mk: it.mk || null }), (l("#aiArBack", v).onclick = () => (Wt(), setTimeout(aiArchOpen, 230))));
             }, 230));
         }),
     );
@@ -18575,21 +18586,42 @@ function MAIN(t) {
         ((d.innerHTML = '<div class="bot-me">' + o(m0.q) + '</div><div class="bot-a ai-ans">' + aiMd(m0.a, S) + "</div>"), TH.appendChild(d), refs(d));
       };
     (ctx.th || []).forEach(add);
-    B.onclick = async () => {
-      const x = I.value.trim();
-      if (!x) return;
+    // 🔎 "רוצה להעמיק?" – כפתורים שמביאים מקורות נוספים (חסידות / זוהר / מפרשי הליקוטים) ומסבירים לפיהם
+    const MORE = ctx.mk ? aiMore(ctx.mk) : [];
+    if (MORE.length) {
+      const R = document.createElement("div");
+      ((R.className = "ai-more"), (R.innerHTML = "<b>רוצה להעמיק?</b>" + MORE.map((m0, i) => '<button type="button" class="btn sm" data-mo="' + i + '">' + o(m0.t) + "</button>").join("")), F.insertBefore(R, F.querySelector(".ai-fu-h")));
+      a("[data-mo]", R).forEach((b) => (b.onclick = () => send(MORE[+b.dataset.mo].q, MORE[+b.dataset.mo], b)));
+    }
+    B.onclick = () => send(I.value.trim());
+    const send = async (x, EX, exBtn) => {
+      if (!x || B.disabled) return;
       if (!aiProv()) return void aiNoKey();
       ((B.disabled = !0), (I.disabled = !0));
       const W = document.createElement("div");
       ((W.innerHTML = '<div class="bot-me">' + o(x) + '</div><div class="bot-say ai-wait"><span class="ai-spin"></span><span class="ai-wm">טוען את המקורות…</span></div>'), TH.appendChild(W), W.scrollIntoView({ block: "center", behavior: "smooth" }));
       try {
+        let inst = "";
+        if (EX) {
+          const e0 = W.querySelector(".ai-wm");
+          e0 && (e0.textContent = "מחפש מקורות בספרים…");
+          const NS = (await EX.get()).filter((t) => t && t.t && !S.list.some((x0) => x0.lbl === t.lbl && (x0.ids || [])[0] === (t.ids || [])[0]));
+          if (!NS.length) throw new Error(EX.none || "לא מצאתי בספרים שבאפליקציה מקורות כאלה על הקטע הזה.");
+          const n0 = S.list.length;
+          (NS.forEach((t) => S.list.push(t)), (inst = " המקורות החדשים הם [" + (n0 + 1) + "]–[" + S.list.length + "]. " + EX.inst), exBtn && exBtn.remove());
+          try {
+            const L = aiArch(),
+              it = L.find((t) => t.t === ctx.t);
+            it && ((it.list = aiArchList(S)), s.set("aiArch", L));
+          } catch (t) {}
+        }
         const src = await aiSrcText(S),
           hist = [{ q, a: out }].concat(ctx.th || []).map((m0) => "שאלה: " + m0.q + "\nתשובה: " + m0.a).join("\n\n").slice(-12e3),
-          PR = "<מקורות>\n" + src + "\n</מקורות>\n\n<שיחה קודמת>\n" + hist + "\n</שיחה קודמת>\n\nשאלת המשך: " + x + "\nענה על שאלת ההמשך רק על סמך המקורות שלמעלה, בהמשך לשיחה. אם המקורות לא עונים על זה – אמור זאת בפשטות. אל תכריע ואל תחדש.",
+          PR = "<מקורות>\n" + src + "\n</מקורות>\n\n<שיחה קודמת>\n" + hist + "\n</שיחה קודמת>\n\nשאלת המשך: " + x + "\nענה על שאלת ההמשך רק על סמך המקורות שלמעלה, בהמשך לשיחה. אם המקורות לא עונים על זה – אמור זאת בפשטות. אל תכריע ואל תחדש." + inst,
           ans = await aiRun(x, S, (t) => { const e = W.querySelector(".ai-wm"); e && (e.textContent = t); }, PR);
         if (!ans) throw new Error("לא התקבלה תשובה – נסו שוב");
         const m0 = { q: x, a: ans };
-        ((ctx.th = (ctx.th || []).concat([m0])), W.remove(), add(m0), (I.value = ""));
+        ((ctx.th = (ctx.th || []).concat([m0])), W.remove(), add(m0), EX || (I.value = ""));
         try {
           const L = aiArch(),
             it = L.find((t) => t.t === ctx.t);
@@ -18600,6 +18632,75 @@ function MAIN(t) {
       }
       ((B.disabled = !1), (I.disabled = !1));
     };
+  }
+  const aiArchList = (S) => S.list.map((x) => ({ k: x.k, lbl: x.lbl, ids: (x.ids || []).slice(0, 400), cap: x.cap || 0, st: x.st ? 1 : 0, t: x.st ? String(x.t || "").slice(0, 2600) : void 0 }));
+  const AI_BRES = () => lzBy((b, v) => (LITE ? ["rn"] : ["rn", "rnt", "anash", "tcherin"]).includes(b.cat) && ![1, 26].includes(v));
+  // מזהה הפסוק בכרך "עם מפרשים" (מקראות גדולות / תהלים עם מפרשים)
+  function aiMgId(x) {
+    try {
+      const id = x.id || (x.it && x.it.id),
+        B = $t[+String(x.s.g).slice(1)] || {};
+      return "string" == typeof B.mg ? id : tnMgK(id, x.it.n) || thMgKey(x, x.it.n) || null;
+    } catch (t) {
+      return null;
+    }
+  }
+  // 📚 מפרשי הפסוק (רש"י, רמב"ן…) כמקורות להסבר על דרך הפשט
+  async function aiMgSrc(x) {
+    const id = aiMgId(x);
+    if (!id) return [];
+    const mv = +id.slice(1, id.indexOf("g")),
+      C = await mgLoad(mv),
+      L = C.c[id.slice(id.indexOf("g") + 1)] || [],
+      k = h.indexOf(x);
+    return L.slice(0, 8)
+      .map((t) => ({ k, lbl: C.n[t[0]] + " על הפסוק", t: brT(String(t[1])).replace(/\s+/g, " ").trim().slice(0, 1500), st: 1 }))
+      .filter((t) => t.t.length > 10);
+  }
+  function aiMore(mk) {
+    const id = String(mk.id || ""),
+      v = +id.slice(1, id.indexOf("g")),
+      B = $t[v] || {},
+      verse = "tanach" === B.cat || "teh" === B.cat,
+      bres = ["rn", "rnt", "anash", "tcherin"].includes(B.cat),
+      ens = async (V) => {
+        LZ.on && LZ.miss(V).length && (await LZ.ensure(V));
+      },
+      qtxt = async () => {
+        if (mk.q0) return mk.q0;
+        await ens([v]);
+        const x = y[id];
+        return (mk.sel || (x ? aiTxt(x) : "")).replace(/\s+/g, " ").trim().split(" ").slice(0, 28).join(" ");
+      },
+      chas = async () => {
+        await ens(AI_BRES());
+        const S2 = aiSrc(await qtxt());
+        return (S2.list || []).filter((t) => (t.ids || [])[0] !== id && !(S2.whole && t === S2.list[0])).slice(0, 8);
+      },
+      zoh = async () => {
+        await ens([v]);
+        const x = y[id],
+          mg = x && aiMgId(x);
+        if (!mg) return [];
+        const mv = +mg.slice(1, mg.indexOf("g")),
+          Z = await zhxLoad(mv),
+          L = ((Z || {})[mg.slice(mg.indexOf("g") + 1)] || []).slice(0, 5).map((e) => e.split(":"));
+        await ens([...new Set(L.map((e) => +e[0]))]);
+        return L.map((e) => {
+          const zid = "v" + e[0] + "g" + e[1],
+            z = y[zid];
+          if (!z) return null;
+          const html = (z.it.b || []).filter((b) => "p" === b[0]).map((b) => b[1])[0] || "";
+          return { k: h.indexOf(z), lbl: m(g(($t[+e[0]] || {}).title || "")) + " · " + m(g(String(z.c.t || ""))), t: brT(zhxSnip(html, +e[2] || 0)).replace(/\s+/g, " ").trim().slice(0, 2200), st: 1 };
+        }).filter((t) => t && t.t.length > 20);
+      },
+      I1 = "הבא רק מה שכתוב במקורות החדשים על העניין הזה ממש, וציין בכל דבר את שם הספר ומספר המקור. מקור שאינו עוסק בעניין – התעלם ממנו. אם אף אחד מהם אינו עוסק בו ממש – אמור זאת בפשטות, בלי לדחוק.",
+      out = [];
+    verse && out.push({ t: "גם על דרך החסידות – רבנו ותלמידיו", q: "מה כתוב על הפסוק הזה בספרי רבי נחמן, רבי נתן ותלמידיהם?", get: chas, inst: I1 });
+    verse && out.push({ t: "על דרך הסוד – הזוהר הקדוש על הפסוק", q: "מה כתוב בזוהר הקדוש על הפסוק הזה?", get: zoh, inst: "תרגם לעברית והסבר בפשטות את דברי הזוהר שבמקורות החדשים, כל מקור בנפרד. אל תוסיף פירוש משלך לדברי הסוד.", none: "באפליקציה אין מראה מקום בזוהר לפסוק הזה." });
+    bres && out.push({ t: "מה כתבו על זה מפרשי הליקוטים וליקוטי הלכות", q: "מה כתבו על העניין הזה מפרשי ליקוטי מוהר״ן, ליקוטי הלכות ושאר ספרי רבנו ותלמידיו?", get: chas, inst: I1 });
+    verse || bres || out.push({ t: "מה כתוב על זה בספרי רבנו ותלמידיו", q: "מה כתוב על העניין הזה בספרי רבי נחמן ותלמידיו?", get: chas, inst: I1 });
+    return out;
   }
   function aiShow1(q, out, S, c, P) {
     {
@@ -18636,7 +18737,8 @@ function MAIN(t) {
       const out = await aiRun(q, S, msg);
       if (c.dataset.aiTok !== tok) return;
       const P = AI_P[aiProv()];
-      aiShow(q, out, S, c, P, { t: aiArchAdd(q, out, S, P), th: [] });
+      const mk = S.whole && S.list[0] && (S.list[0].ids || [])[0] ? { id: S.list[0].ids[0], sel: "", q0: q } : null;
+      aiShow(q, out, S, c, P, { t: aiArchAdd(q, out, S, P, mk), th: [], mk });
     } catch (e) {
       c.dataset.aiTok === tok && (c.innerHTML = '<div class="bot-say">⚠️ ' + o(e.message || "שגיאה") + '</div><div class="bot-srcs"><button class="btn sm" id="aiSet">⚙️ הגדרות בינה</button></div>', (l("#aiSet", c).onclick = () => (Wt(), setTimeout(aiSheet, 230))));
     }
@@ -29261,6 +29363,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-14f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לפי המפרשים – ואפשרות להעמיק", "הסבר על פסוק נשען עכשיו על מפרשי הפסוק („לפי רש״י… לפי הרמב״ן…”) ומבאר מילים קשות. מתחת להסבר – „רוצה להעמיק?”: על דרך החסידות (רבנו ותלמידיו), הזוהר על הפסוק, או מה כתבו מפרשי הליקוטים וליקוטי הלכות."],
       ["2026-12-14e", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לטקסט מסומן, ומדרשים לפי בחירה", "מסמנים קטע – ובסרגל שנפתח יש „הסבר AI” על הקטע המסומן בלבד. במקראות גדולות, „מדרשים” מציג רשימת שמות ולוחצים על המדרש שרוצים לקרוא. ובזמן שהבינה כותבת – פס התקדמות באחוזים."],
       ["2026-12-14d", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "המשך דיון עם הבינה", "מתחת לכל תשובה של הבינה – וגם בארכיון – אפשר לשאול שאלת המשך, להקשות ולבקש להרחיב, על סמך אותם מקורות. ובזמן ההמתנה מופיע שעון רץ עם הזמן המשוער."],
       ["2026-12-14c", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר בבינה – לכל קטע", "בתפריט ⋮ של כל קטע, של כל פרק, וגם על טקסט שמסמנים: „הסבר בבינה מלאכותית”. הבינה מסבירה את פשט הדברים בלבד, על סמך הקטע עצמו – בלי לפסוק ובלי לחדש. ההסברים נשמרים שבוע בארכיון."],
