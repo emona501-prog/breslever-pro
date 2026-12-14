@@ -30250,12 +30250,10 @@ function doGet(e){
       if (!SP || SP.d > 1) return out;
       const V = mdVols(SP.x);
       if (LZ.on && LZ.miss(V).length) return (seaSpLd || "reader" === Bt.v || ((seaSpLd = 1), LZ.ensure(V).catch(() => {}).finally(() => setTimeout(() => (seaSpLd = 0), 6e4))), out);
-      SP.x.ids.forEach((id) => {
-        const x = y[id];
-        if (!x || !x.it || !x.it.b) return;
-        const raw = x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
+      mdSpItems(SP.x).forEach((e) => {
+        const raw = e.txt || mdRaw(e.it),
           cut = raw.length > 400 ? raw.slice(0, raw.lastIndexOf(" ", 395)) + "…" : raw;
-        cut && out.push({ t: "✨ " + (SP.d ? "מחר " : "היום ") + SP.x.n + " – " + cut, id, src: M(x), sea: "לוח ברסלב" });
+        cut && out.push({ t: "✨ " + (SP.d ? "מחר " : "היום ") + SP.x.n + " – " + cut, id: e.id, src: e.lbl, sea: "לוח ברסלב" });
       });
     } catch (t) {}
     return out;
@@ -31608,19 +31606,69 @@ function doGet(e){
   ];
   // ✨ ימים מיוחדים בלוח של ברסלב ובלוח השנה – קטעים שנבחרו אחד־אחד מהספרים (לשון המקור), מוצגים ביום עצמו ועד 3 ימים לפניו
   const MDS = [
-    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "natan", n: "עשרה בטבת · הילולת מוהרנ״ת", pn: "עשרה בטבת – הילולת מוהרנ״ת", ids: ["v110g2.8.12", "v110g5.6.22", "v48g1.40.0", "v25g0.0.3", "v25g0.0.4", "v25g0.0.5", "v25g0.0.6", "v110g2.6.1", "v110g2.10.19"] }),
-    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "gedalia", n: "צום גדליה", pn: "צום גדליה", st: null, fast: "צום גדליה", ids: ["v48g1.80.13", "v48g2.128.5", "v110g3.14.16"] }),
-    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "esther", n: "תענית אסתר", pn: "תענית אסתר", st: null, fast: "תענית אסתר", ids: ["v110g0.27.13", "v48g1.54.0", "v48g1.54.1", "v48g1.54.2", "v48g1.54.3", "v4g134.1.7"] }),
-    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "tamuz", n: "שבעה עשר בתמוז", pn: "שבעה עשר בתמוז", st: null, fast: "שבעה עשר בתמוז", ids: ["v110g3.7.13", "v48g0.82.6", "v47g2.19.34", "v4g24.3.8", "v4g4.4.89"] }),
-    { k: "tu", n: "ט״ו בשבט · יום הולדת מוהרנ״ת", pn: "ט״ו בשבט", st: ["Shevat", 15], ids: ["v9g7.23.5", "v24g3.34.0", "v110g0.11.20", "v110g2.18.22", "v48g1.46.2", "v48g1.46.5", "v4g89.2.12", "v48g1.45.2"] },
-    { k: "moshe", n: "ז׳ באדר · הילולת משה רבנו", pn: "ז׳ באדר – הילולת משה רבנו", st: ["A", 7], ids: ["v24g2.0.4", "v8g0.258.0", "v4g62.3.47", "v4g123.3.8", "v48g1.52.1", "v48g0.16.1"] },
-    { k: "birth", n: "ראש חודש ניסן · יום הולדת רבנו", pn: "ראש חודש ניסן – יום הולדת רבנו", st: ["Nisan", 1], ids: ["v110g1.14.2", "v110g2.3.19", "v110g4.1.17", "v9g7.0.0"] },
+    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "natan", w: "תענית|התענית|תעניות|צום", n: "עשרה בטבת · הילולת מוהרנ״ת", pn: "עשרה בטבת – הילולת מוהרנ״ת", ids: ["v110g2.8.12", "v110g5.6.22", "v48g1.40.0", "v25g0.0.3", "v25g0.0.4", "v25g0.0.5", "v25g0.0.6", "v110g2.6.1", "v110g2.10.19"] }),
+    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "gedalia", w: "תענית|התענית|תעניות|צום", n: "צום גדליה", pn: "צום גדליה", st: null, fast: "צום גדליה", ids: ["v48g1.80.13", "v48g2.128.5", "v110g3.14.16"] }),
+    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "esther", w: "תענית|התענית|תעניות|צום|מרדכי ואסתר", n: "תענית אסתר", pn: "תענית אסתר", st: null, fast: "תענית אסתר", ids: ["v110g0.27.13", "v48g1.54.0", "v48g1.54.1", "v48g1.54.2", "v48g1.54.3", "v4g134.1.7"] }),
+    Object.assign({}, MD.find((x) => "asara" === x.k), { k: "tamuz", w: "תענית|התענית|תעניות|צום|חרבן בית המקדש|חורבן בית המקדש|שבירת הלוחות|שבירת הלחות", n: "שבעה עשר בתמוז", pn: "שבעה עשר בתמוז", st: null, fast: "שבעה עשר בתמוז", ids: ["v110g3.7.13", "v48g0.82.6", "v47g2.19.34", "v4g24.3.8", "v4g4.4.89"] }),
+    { k: "tu", w: "אילנות|עץ השדה", n: "ט״ו בשבט · יום הולדת מוהרנ״ת", pn: "ט״ו בשבט", st: ["Shevat", 15], ids: ["v9g7.23.5", "v24g3.34.0", "v110g0.11.20", "v110g2.18.22", "v48g1.46.2", "v48g1.46.5", "v4g89.2.12", "v48g1.45.2"] },
+    { k: "moshe", w: "משה רבנו|משה רבינו", n: "ז׳ באדר · הילולת משה רבנו", pn: "ז׳ באדר – הילולת משה רבנו", st: ["A", 7], ids: ["v24g2.0.4", "v8g0.258.0", "v4g62.3.47", "v4g123.3.8", "v48g1.52.1", "v48g0.16.1"] },
+    { k: "birth", w: "ניסן", n: "ראש חודש ניסן · יום הולדת רבנו", pn: "ראש חודש ניסן – יום הולדת רבנו", st: ["Nisan", 1], ids: ["v110g1.14.2", "v110g2.3.19", "v110g4.1.17", "v9g7.0.0"] },
     { k: "uman", n: "ה׳ באייר · היום שבו נכנס רבנו לאומן", pn: "ה׳ באייר – כניסת רבנו לאומן", st: ["Iyar", 5], ids: ["v24g1.49.0", "v9g10.32.0", "v9g10.5.0", "v9g10.7.1", "v24g1.65.5"] },
-    { k: "sheni", n: "פסח שני · הילולת רבי מאיר בעל הנס", pn: "פסח שני – הילולת רבי מאיר בעל הנס", st: ["Iyar", 14], ids: ["v197g0.3.9", "v197g0.5.0", "v197g0.2.7", "v223g0.30.3", "v228g0.169.2", "v251g0.83.5", "v251g0.83.4", "v226g0.230.2", "v244g0.16.0", "v24g3.146.0", "v48g0.110.6", "v48g0.56.5", "v48g0.57.19", "v48g1.98.2"] },
-    { k: "lag", n: "ל״ג בעומר · הילולת רשב״י", pn: "ל״ג בעומר – הילולת רשב״י", st: ["Iyar", 18], ids: ["v110g1.9.23", "v9g10.4.0", "v110g2.3.11", "v24g0.0.3", "v110g5.4.22", "v110g5.6.11", "v110g5.7.7", "v48g1.86.6"] },
-    { k: "rabenu", n: "ח״י תשרי · הילולת רבנו", pn: "ח״י תשרי – הילולת רבנו", st: ["Tishri", 18], ids: ["v9g10.6.0", "v9g7.0.0", "v110g0.10.0", "v9g1.42.14", "v8g0.297.0", "v9g1.33.0", "v110g5.11.9", "v9g20.3.0", "v110g0.4.19"] },
+    { k: "sheni", n: "פסח שני · הילולת רבי מאיר בעל הנס", pn: "פסח שני – הילולת רבי מאיר בעל הנס", st: ["Iyar", 14], ids: ["v197g0.3.9", "v197g0.5.0", "v197g0.2.7", ["v223g0.30.3", "מרגלא בפומיה דרבי מאיר", "ואני אהיה עמך בכל מקום״"], ["v228g0.169.2", "היה רבי מאיר אומר: גדולה תשובה", "אלא ״ממנו״"], ["v251g0.83.5", "היה רבי מאיר אומר: חייב אדם לברך מאה ברכות", "שאל מעמך״"], ["v251g0.83.4", "היה רבי מאיר אומר: מה נשתנה תכלת", "דמות כסא״"], ["v226g0.230.2", "היה רבי מאיר אומר: כל תושבחות", "אלא ״כל אלו״"], ["v244g0.16.0", "היה רבי מאיר אומר, יש לו לבעל הדין", "מדינה של גיהנם"], "v24g3.146.0", "v48g0.110.6", "v48g0.56.5", "v48g0.57.19", "v48g1.98.2"] },
+    { k: "lag", w: "רבי שמעון בר יוחאי|רבי שמעון בן יוחאי|הזהר הקדוש|ספר הזהר", n: "ל״ג בעומר · הילולת רשב״י", pn: "ל״ג בעומר – הילולת רשב״י", st: ["Iyar", 18], ids: ["v110g1.9.23", "v9g10.4.0", "v110g2.3.11", "v24g0.0.3", "v110g5.4.22", "v110g5.6.11", "v110g5.7.7", "v48g1.86.6"] },
+    { k: "rabenu", w: "הסתלקות הצדיק|הסתלקות הצדיקים|קברי צדיקים|קברי הצדיקים|קבר הצדיק|מיתת הצדיק|מיתת צדיקים", n: "ח״י תשרי · הילולת רבנו", pn: "ח״י תשרי – הילולת רבנו", st: ["Tishri", 18], ids: ["v9g10.6.0", "v9g7.0.0", "v110g0.10.0", "v9g1.42.14", "v8g0.297.0", "v9g1.33.0", "v110g5.11.9", "v9g20.3.0", "v110g0.4.19"] },
   ];
-  const mdVols = (x) => [...new Set(((x && x.ids) || []).map((i) => +String(i).slice(1, String(i).indexOf("g"))))];
+  const MDS_SV = [3, 8, 11, 41, 45];
+  const mdVols = (x) => [...new Set(((x && x.ids) || []).map((i) => +String(Array.isArray(i) ? i[0] : i).slice(1, String(Array.isArray(i) ? i[0] : i).indexOf("g"))).concat(x && x.w ? MDS_SV : []))];
+  // חיתוך מדויק מתוך קטע (למשל רק המימרה מתוך הסוגיה): מחפשים בלי ניקוד, מחזירים את לשון המקור
+  function mdCut(raw, a, b) {
+    const map = [];
+    let pl = "";
+    for (let i = 0; i < raw.length; i++) /[\u0591-\u05C7]/.test(raw[i]) || ((pl += raw[i]), map.push(i));
+    const i0 = pl.indexOf(a),
+      j0 = i0 < 0 ? -1 : pl.indexOf(b, i0);
+    if (i0 < 0 || j0 < 0) return "";
+    let e = map[j0 + b.length - 1] + 1;
+    for (; e < raw.length && /[\u0591-\u05C7]/.test(raw[e]); ) e++;
+    return raw.slice(map[i0], e).trim();
+  }
+  const mdRaw = (it) => (it.b || []).filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  // מימרות קצרות מספרי רבנו שמזכירות את עניין היום (משפט שלם, לשון המקור)
+  const mdSayC = {};
+  function mdSpSay(x) {
+    if (!x || !x.w) return [];
+    if (mdSayC[x.k] && mdSayC[x.k].length) return mdSayC[x.k];
+    const re = SEA_W(x.w),
+      out = [],
+      seen = new Set();
+    try {
+      for (const z of h) {
+        const v = +String(z.s.g || "").slice(1);
+        if (!MDS_SV.includes(v) || z.s.dup || !z.it || !z.it.b || !z.it.b.length) continue;
+        const raw = mdRaw(z.it);
+        if (!re.test(raw.replace(/[\u0591-\u05C7]/g, ""))) continue;
+        // רק מימרה שלמה (אות שלמה וקצרה) – לא קטע מתוך משפט
+        const pp = raw.replace(/[\u0591-\u05C7]/g, "").trim();
+        if (pp.length < 40 || pp.length > 330 || /&[a-z]+;|^[א-ת]{1,2}\.|^\(|סגלה|סגולה|נפלים/.test(pp) || SEA_BAD.test(pp) || PRL_NO.test(pp) || !/[.:!]$/.test(pp)) continue;
+        const kk = pp.slice(0, 40);
+        seen.has(kk) || (seen.add(kk), out.push({ id: z.id, it: z.it, lbl: M(z), txt: raw }));
+        if (out.length > 150) break;
+      }
+    } catch (t) {}
+    return (mdSayC[x.k] = out);
+  }
+  // כל הקטעים של יום מיוחד: הנבחרים (חלקם חתוכים למימרה בלבד) + המימרות הקצרות
+  function mdSpItems(x) {
+    const out = [];
+    ((x && x.ids) || []).forEach((e) => {
+      const id = Array.isArray(e) ? e[0] : e,
+        z = y[id];
+      if (!z || !z.it || !z.it.b || !z.it.b.length) return;
+      const txt = Array.isArray(e) ? mdCut(mdRaw(z.it), e[1], e[2]) : "";
+      (Array.isArray(e) && !txt) || out.push({ id, it: z.it, lbl: M(z), txt });
+    });
+    return out.concat(mdSpSay(x));
+  }
   function mdSpNow() {
     try {
       for (let d = 0; d <= 3; d++) {
@@ -31722,12 +31770,7 @@ function doGet(e){
     if ("rb" === kind) {
       topic && topic.le && L.push(...mdPool("le", topic.le).map((x) => ["le", x]));
       topic && topic.sm && L.push(...mdPool("sm", topic.sm).map((x) => ["sm", x]));
-      topic &&
-        topic.ids &&
-        topic.ids.forEach((id) => {
-          const z = y[id];
-          z && z.it && z.it.b && z.it.b.length && L.push(["sp", { id, it: z.it, lbl: M(z) }], ["sp", { id, it: z.it, lbl: M(z) }]);
-        });
+      topic && topic.ids && mdSpItems(topic).forEach((e) => L.push(["sp", e]));
       L.length || (L.push(...mdPool("le", null).map((x) => ["le", x])), L.push(...mdPool("sm", null).map((x) => ["sm", x])));
     } else {
       topic && topic.sa && L.push(...mdPool("sa", topic.sa).map((x) => ["sa", x]));
@@ -31767,7 +31810,7 @@ function doGet(e){
           '<button type="button" class="md-chip' + (useCtx ? " on" : "") + '" data-c="1">' + (ctxT ? "היום: " + o(ctx.n) : "לקראת " + o(ctx.pn || ctx.n) + " · " + (1 === ctxD ? "מחר" : "בעוד " + ctxD + " ימים")) + '</button><button type="button" class="md-chip' + (useCtx ? "" : " on") + '" data-c="0">כללי</button>',
           a("[data-c]", cx).forEach((b) => (b.onclick = () => ((useCtx = "1" === b.dataset.c), next()))));
       const C = l("#mdC", w);
-      C.innerHTML = cur ? '<div class="md-t">' + mdHtml(cur.x.it) + '</div><div class="md-s">' + o(mdSrc(cur.src, cur.x)) + "</div>" : '<div class="sh-sub">לא נמצא קטע מתאים</div>';
+      C.innerHTML = cur ? '<div class="md-t">' + (cur.x.txt ? o(cur.x.txt) : mdHtml(cur.x.it)) + '</div><div class="md-s">' + o(mdSrc(cur.src, cur.x)) + "</div>" : '<div class="sh-sub">לא נמצא קטע מתאים</div>';
     };
     const next = () => ((cur = mdPick("rb" === kind ? "rb" : "hl", useCtx ? ctx : null)), show());
     (a("#mdK button", w).forEach((b) => (b.onclick = () => ((kind = b.dataset.k), s.set("mdKind", kind), next()))),
