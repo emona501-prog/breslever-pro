@@ -14387,14 +14387,21 @@ function MAIN(t) {
         if (!k) return void st("כתבו את הקוד");
         (Wt(), PRF.login(k));
       };
-    (setTimeout(() => i && i.focus(), 300), (l("#prfAskGo", r).onclick = go), (i.onkeydown = (e) => "Enter" === e.key && go()), (l("#prfAskX", r).onclick = () => Wt()));
+    (setTimeout(() => i && i.focus(), 300), (l("#prfAskGo", r).onclick = go), (i.onkeydown = (e) => { "Enter" === e.key && go(); }), (l("#prfAskX", r).onclick = () => Wt()));
   };
   PRF.url = (u) => {
     try {
       u = String(u || "");
       if (!/prf/.test(u)) return;
       const k = (u.match(/[?&]prf=([^&#]+)/) || [])[1];
-      k && "ask" !== k ? setTimeout(() => PRF.login(decodeURIComponent(k)), 1500) : setTimeout(PRF.ask, 1500);
+      // מחכים שמסך הפתיחה ייעלם – אחרת הוא מכסה את חלון הקוד ואי אפשר להקליד
+      let n = 0;
+      const go = () => {
+        const sp = document.getElementById("splash");
+        if (sp && sp.isConnected && n++ < 75) return void setTimeout(go, 400);
+        k && "ask" !== k ? PRF.login(decodeURIComponent(k)) : PRF.ask();
+      };
+      setTimeout(go, 1200);
     } catch (t) {}
   };
   try {
