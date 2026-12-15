@@ -30317,10 +30317,10 @@ function doGet(e){
       D = h.day,
       adar = "Adar" === M || "Adar II" === M,
       S = (k, lbl, w) => ({ k, lbl, re: SEA_W(w) });
-    if (("Kislev" === M && D >= 10) || ("Tevet" === M && D <= 2)) return S("chanuka", "חנוכה", "חנוכה|חנכה|נר חנוכה|נרות חנוכה");
-    if ("Tevet" === M && D >= 3 && D <= 10) return S("tevet", "עשרה בטבת", "תענית|תעניות|צום|חורבן|בית המקדש");
-    if (("Shevat" === M && D >= 25) || ("Adar I" === M && !1) || (adar && D <= 15)) return S("purim", "פורים", "פורים|מרדכי|אסתר|עמלק|המן");
-    if ((adar && D >= 20) || ("Nisan" === M && D <= 22)) return S("pesach", "פסח", "פסח|מצה|מצות|חמץ|יציאת מצרים|ניסן");
+    if (("Cheshvan" === M && D >= 25) || "Kislev" === M || ("Tevet" === M && D <= 2)) return S("chanuka", "חנוכה", "חנוכה|חנכה|נר חנוכה|נרות חנוכה");
+    if ("Tevet" === M && D >= 3 && D <= 10) return S("tevet", "עשרה בטבת", "עשרה בטבת|תענית|תעניות|צום|חורבן|בית המקדש|ירושלים");
+    if (("Shevat" === M && D >= 16) || (adar && D <= 15)) return S("purim", "פורים", "פורים|מרדכי|אסתר|עמלק|המן");
+    if ((adar && D >= 16) || ("Nisan" === M && D <= 22)) return S("pesach", "פסח", "פסח|מצה|מצות|חמץ|יציאת מצרים|ניסן");
     if (("Nisan" === M && D >= 23) || ("Iyar" === M && D <= 18)) return S("omer", "ספירת העומר", "ספירת העומר|ספירה|שבעה שבועות|רבי שמעון בר יוחאי");
     if (("Iyar" === M && D >= 19) || ("Sivan" === M && D <= 7)) return S("shavuot", "שבועות", "חג השבועות|מתן תורה|קבלת התורה|קבלת תורה|שבועות");
     if (("Tamuz" === M && D >= 10) || ("Av" === M && D <= 9)) return S("churban", "ימי בין המצרים", "חורבן|בית המקדש|גלות|תשעה באב|ירושלים|גאולה");
@@ -30328,6 +30328,34 @@ function doGet(e){
     if ("Tishri" === M && D <= 10) return S("yamim", "הימים הנוראים", "ראש השנה|שופר|יום כפור|יום הכפורים|תשובה");
     if ("Tishri" === M && D <= 23) return S("sukkot", "סוכות", "סכה|סוכה|סכות|סוכות|לולב|אתרוג|ארבעה מינים|שמחת תורה|הושענא|שמיני עצרת");
     return null;
+  }
+  // 🚫 דיבור שמדבר על חג אחר (שכבר עבר או רחוק) – לא מופיע בפס ובווידג'ט. חג מופיע רק בזמן שלו (עד חודש לפני)
+  const SEA_OFF = [
+    ["chanuka", SEA_W("חנוכה|חנכה|חנוכת|חנכת")],
+    ["purim", SEA_W("פורים|מגילת אסתר|מגלת אסתר|משלוח מנות")],
+    ["pesach", SEA_W("פסח|מצה|מצות|חמץ|ליל הסדר|הגדה של פסח")],
+    ["omer", SEA_W("ספירת העומר|ספירת העמר|ל\"ג בעומר|לג בעומר")],
+    ["shavuot", SEA_W("חג השבועות|מתן תורה|שבועות")],
+    ["churban", SEA_W("תשעה באב|תשעה באב|בין המצרים|שבעה עשר בתמוז|י\"ז בתמוז")],
+    ["elul", SEA_W("אלול|סליחות")],
+    ["yamim", SEA_W("ראש השנה|יום כפור|יום הכפורים|יום כפורים|שופר|תקיעת שופר")],
+    ["sukkot", SEA_W("סכה|סוכה|סכות|סוכות|לולב|אתרוג|הושענא|הושענות|שמחת תורה|שמיני עצרת|ארבעה מינים")],
+  ];
+  let seaOffK = null,
+    seaOffC = {};
+  function seaOff(t) {
+    try {
+      const S = seaNow(0),
+        k = S ? S.k : "";
+      k !== seaOffK && ((seaOffK = k), (seaOffC = {}));
+      const raw = String((t && t.t) || t || ""),
+        key = raw.slice(0, 80);
+      if (key in seaOffC) return seaOffC[key];
+      const p = raw.replace(/<[^>]+>/g, "").replace(/[\u0591-\u05C7]/g, "");
+      return (seaOffC[key] = SEA_OFF.some(([kk, re]) => kk !== k && !("churban" === k && "tevet" === kk) && re.test(p)));
+    } catch (e) {
+      return !1;
+    }
   }
   const seaCache = {};
   function seaPool(S) {
@@ -30345,7 +30373,7 @@ function doGet(e){
         // משפט קצר שמזכיר את הזמן (בין נקודה / נקודתיים)
         raw.split(/(?<=[:.])\s+/).forEach((seg) => {
           const p = seg.replace(/[֑-ׇ]/g, "").trim();
-          if (p.length < 40 || p.length > 440 || !S.re.test(p) || SEA_BAD.test(p)) return;
+          if (p.length < 40 || p.length > 440 || !S.re.test(p) || SEA_BAD.test(p) || /סגלה|סגולה|מינקת|חלבה/.test(p) || PRL_NO.test(p)) return;
           const kk = p.slice(0, 40);
           seen.has(kk) || (seen.add(kk), out.push({ t: seg.replace(/\s*\(([^)]*)\)/g, (m0, q) => (/^ו?עיי?[ןנ]/.test(q.replace(/[\u0591-\u05C7]/g, "").trim()) ? "" : m0)).trim(), id: x.id, src: "", sea: S.lbl }));
         });
@@ -30578,11 +30606,11 @@ function doGet(e){
         return hil.length && Math.random() < 0.35 ? hil[Math.floor(Math.random() * hil.length)] : Z[Math.floor(Math.random() * Z.length)];
       }
     }
-    const L = PRL.list();
+    const L = PRL.list().filter((t) => !seaOff(t));
     if (!L.length) return null;
     // מדי פעם (בערך אחד מחמישה) – קטע ארוך יותר
     if ("mine" !== PRL.cfg().src && Math.random() < 0.2) {
-      const G = prlLong();
+      const G = prlLong().filter((t) => !seaOff(t));
       if (G.length) return G[Math.floor(Math.random() * G.length)];
     }
     // הדיבורים שלי מופיעים יותר
@@ -40249,7 +40277,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         Q = [];
       for (; L.length && Q.length < 30; ) {
         const p = L.splice(Math.floor(Math.random() * L.length), 1)[0];
-        String(p.t).replace(/[\u0591-\u05c7]/g, "").length <= 190 && Q.push({ t: p.t, s: PRL.srcOf(p), id: p.id || "" });
+        String(p.t).replace(/[\u0591-\u05c7]/g, "").length <= 190 && !seaOff(p) && Q.push({ t: p.t, s: PRL.srcOf(p), id: p.id || "" });
       }
       if (Q.length) return (s.set("wdgQ", Q), Q);
     }
@@ -40264,7 +40292,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     for (let t = 0; t < 60 && e.length && i.length < 30; t++) {
       const t = e.splice(Math.floor(Math.random() * e.length), 1)[0],
         c = x(t.it, { noNiqud: !1 }).replace(/\s+/g, " ").trim();
-      c.replace(/[\u0591-\u05c7]/g, "").length <= 190 && i.push({ t: c, s: m(VOLS[+String(t.s.g).slice(1)] || "") + " · " + m(g(t.c.t)), id: t.it.id });
+      c.replace(/[\u0591-\u05c7]/g, "").length <= 190 && !seaOff(c) && i.push({ t: c, s: m(VOLS[+String(t.s.g).slice(1)] || "") + " · " + m(g(t.c.t)), id: t.it.id });
     }
     return (s.set("wdgQ", i), i);
   }
