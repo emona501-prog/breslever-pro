@@ -14376,9 +14376,31 @@ function MAIN(t) {
       };
     },
   };
+  // 🔗 קישור הזדהות למגיה: פותח את האפליקציה המותקנת (breslevpro://prf) או את האתר (?prf=ask) ומבקש קוד קצר
+  PRF.ask = () => {
+    const m = PRF.me();
+    if (m) return void st("✏️ כבר מחובר כמגיה – " + m.n + ". לחיצה ארוכה על מילה ← \"תקן\"", 4500);
+    const r = Ut('<h3>✏️ כניסת מגיה</h3><div class="sh-sub">הקלידו את הקוד שקיבלתם</div><input id="prfAskIn" inputmode="numeric" autocomplete="off" style="width:100%;font-size:24px;text-align:center;padding:10px;margin:10px 0;border:1.5px solid var(--gold);border-radius:12px"><div class="row2"><button class="btn pri" id="prfAskGo">כניסה</button><button class="btn" id="prfAskX">ביטול</button></div>');
+    const i = l("#prfAskIn", r),
+      go = () => {
+        const k = (i.value || "").trim();
+        if (!k) return void st("כתבו את הקוד");
+        (Wt(), PRF.login(k));
+      };
+    (setTimeout(() => i && i.focus(), 300), (l("#prfAskGo", r).onclick = go), (i.onkeydown = (e) => "Enter" === e.key && go()), (l("#prfAskX", r).onclick = () => Wt()));
+  };
+  PRF.url = (u) => {
+    try {
+      u = String(u || "");
+      if (!/prf/.test(u)) return;
+      const k = (u.match(/[?&]prf=([^&#]+)/) || [])[1];
+      k && "ask" !== k ? setTimeout(() => PRF.login(decodeURIComponent(k)), 1500) : setTimeout(PRF.ask, 1500);
+    } catch (t) {}
+  };
   try {
-    const q = new URLSearchParams(location.search).get("prf");
-    q && setTimeout(() => PRF.login(q), 2500);
+    PRF.url(location.search);
+    const A = NAT.P("App");
+    A && (A.addListener("appUrlOpen", (e) => PRF.url(e && e.url)), A.getLaunchUrl && A.getLaunchUrl().then((e) => e && PRF.url(e.url)).catch(() => {}));
   } catch (t) {}
 
   // 💬 שיחה: ברכות, נימוסים, יחסי אנוש ומילים טובות – בלי בינה מלאכותית, לפי מילון ביטויים
@@ -37116,7 +37138,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const t = l("#setBody"),
         n = (t, e) =>
           '<div class="pcard"><div class="set-h" style="font:700 16px var(--text-font);margin-bottom:4px">' + emIC(t) + "</div>" + (yi[t] ? hi(yi[t]) : "") + e + "</div>";
-      let r = n("🅰 תצוגת הטקסט", Di());
+      let r = (Tf.on ? "" : '<div class="prf-top">' + (PRF.me() ? '<span>✏️ מצב מגיה פעיל – שלום ' + o(PRF.me().n) + '</span><a href="#" id="prfOutB">יציאה</a>' : '<b>✏️ כניסת מגיה</b><input id="prfCode" inputmode="numeric" autocomplete="off" placeholder="קוד"><button class="btn sm pri" id="prfInB">כניסה</button>') + "</div>") + n("🅰 תצוגת הטקסט", Di());
       ((r += n(
         "🔊 הקראה",
         '<div class="field"><label>מהירות: <span id="trv">' +
@@ -37458,7 +37480,6 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         )),
         Tf.on && s.get("ghTok", "") && (r += '<div id="ibCard">' + n("📥 תיבת הרעיונות (רק אצלך)", inboxHtml()) + "</div>"),
         Tf.on && s.get("ghTok", "") && (r += '<div id="prfCard">' + n("✏️ מגיהים – חברים שמתקנים טעויות", PRF.adminHtml()) + "</div>"),
-        Tf.on || (r += '<div class="prf-login">' + (PRF.me() ? "✏️ מצב מגיה פעיל (" + o(PRF.me().n) + ") · <a href=\"#\" id=\"prfOutB\">יציאה</a>" : '<a href="#" id="prfInB">כניסת מגיה</a>') + "</div>"),
         (r += '<div id="tourCard">' + n("👆 הדרכת הכפתורים", '<div class="sh-sub">חץ מכל כפתור בדף הקריאה עם הסבר קצר.</div><button class="btn sm" id="tourAgain" style="margin-top:6px">▶️ להציג שוב</button>') + "</div>"),
         NAT.on && (r += '<div id="qtCard">' + n("🤫 שקט בזמן תפילה", '<div class="sh-sub">בסידור, בברכת המזון ובתיקון הכללי: רטט, השתקה מלאה או מצב טיסה – והצליל חוזר לקדמותו לבד כשיוצאים.</div><button class="btn sm" id="qtOpen" style="margin-top:6px">⚙️ הגדרות השקט</button>') + "</div>"),
         Tf.on && s.get("ghTok", "") && (r += '<div id="hkCard">' + n("🕯️ הקדשות (ניהול – רק אצלך)", hkAdmHtml()) + "</div>"),
@@ -37689,7 +37710,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                 });
               const pi = l("#prfInB"),
                 po = l("#prfOutB");
-              pi && (pi.onclick = (e) => { e.preventDefault(); const k = prompt("קוד המגיה שקיבלתם:"); k && (PRF.login(k), Ft.settings()); });
+              pi && (pi.onclick = (e) => { e.preventDefault(); const k = (l("#prfCode").value || "").trim(); if (!k) return void st("כתבו את הקוד"); (PRF.login(k), Ft.settings()); }); (function () { const c = l("#prfCode"); c && (c.onkeydown = (e) => { "Enter" === e.key && pi.click(); }); })();
               po && (po.onclick = (e) => { e.preventDefault(); confirm("לצאת ממצב מגיה?") && (s.set("prfKey", ""), Ft.settings()); });
             } catch (t) {}
             try {
