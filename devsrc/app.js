@@ -6853,7 +6853,17 @@ function MAIN(t) {
       if (t.target.closest(".iy-l")) return; // מצב עיון מטפל בעצמו
       if ((t.preventDefault(), t.stopPropagation(), e.dataset.lh)) {
         const [t, i, c] = e.dataset.lh.split(":");
-        return void (c && y[c] ? Ye(c) : We(+t, +i));
+        if (c && y[c]) return void Ye(c);
+        // 🎯 פרק בלי מספר פסוק: אם לפני ההפניה יש ציטוט – מוצאים את הפסוק המצוטט וגוללים אליו
+        let q = null;
+        try {
+          const tx = e.closest(".txt") || e.parentElement,
+            r = document.createRange();
+          (r.setStart(tx, 0), r.setEndBefore(e), (q = { b: r.toString().slice(-220) }));
+          const r2 = document.createRange();
+          (r2.setStartAfter(e), r2.setEnd(tx, tx.childNodes.length), (q.a = r2.toString().slice(0, 200)));
+        } catch (x) {}
+        return void lhQuote(+t, +i, q);
       }
       const i = na[e.dataset.tk] || {},
         c = (i.lm && i.lm[0]) || (i.kz && i.kz[0]),
@@ -6862,6 +6872,65 @@ function MAIN(t) {
     },
     !0,
   );
+  // ציטוט → פסוק: משווים את המילים שלפני ההפניה לכל פסוקי הפרק (בלי ניקוד, כתיב חסר/מלא, אותיות סופיות)
+  function lhNorm(t) {
+    return m(String(t || ""))
+      .replace(/[\u0591-\u05BD\u05BF-\u05C7'"׳״`]/g, "")
+      .replace(/[ךםןףץ]/g, (c) => ({ ך: "כ", ם: "מ", ן: "נ", ף: "פ", ץ: "צ" })[c])
+      .replace(/[^א-ת]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => (w.length > 2 ? w[0] + w.slice(1).replace(/[וי]/g, "") : w));
+  }
+  function lhBest(si, ci, q) {
+    const ch = n[si] && n[si].c[ci];
+    if (!ch) return null;
+    if (!ch.i || !ch.i.length) return "wait";
+    // הציטוט יכול להיות לפני ההפניה או אחריה – לוקחים מילים משני הצדדים
+    let W = lhNorm(q.b);
+    for (; W.length && /^(וכו|וגו|כו|וגומר|וכולי|וגמר)$/.test(W[W.length - 1]); ) W.pop();
+    W = W.slice(-18);
+    const A = lhNorm(q.a).slice(0, 18),
+      bg = new Set();
+    for (const L of [W, A]) for (let k = 1; k < L.length; k++) bg.add(L[k - 1] + " " + L[k]);
+    if (!bg.size) return null;
+    let best = null,
+      bs = 0;
+    for (const it of ch.i) {
+      const e = y[it.id];
+      if (!e || !e.it || !e.it.b || !e.it.b.length) return "wait";
+      const V = lhNorm(x(e.it));
+      let sc = 0;
+      for (let k = 1; k < V.length; k++) bg.has(V[k - 1] + " " + V[k]) && sc++;
+      sc > bs && ((bs = sc), (best = it.id));
+    }
+    return bs >= 1 ? best : null;
+  }
+  function lhQuote(si, ci, q) {
+    // אחרי הפתיחה: מחכים שהפסוק יוצג וגוללים אליו בעצמנו (גם אם הספר נטען באיחור)
+    const show = (r) => {
+      let k = 0;
+      const tm = setInterval(() => {
+        const el = document.querySelector('#reader .item[data-id="' + r + '"]');
+        if (!el && ++k < 25) return;
+        clearInterval(tm);
+        el && (el.scrollIntoView({ block: "center" }), el.classList.add("flash"), setTimeout(() => el.classList.remove("flash"), 2500));
+      }, 250);
+    };
+    let r = q && (q.b || q.a) ? lhBest(si, ci, q) : null;
+    if (r && "wait" !== r) return void (We(si, ci, r), setTimeout(() => show(r), 600));
+    We(si, ci);
+    if ("wait" !== r) return;
+    let k = 0;
+    const tm = setInterval(() => {
+      r = lhBest(si, ci, q);
+      if ("wait" === r && ++k < 30) return;
+      clearInterval(tm);
+      r && "wait" !== r && (We(si, ci, r), setTimeout(() => show(r), 900));
+    }, 300);
+  }
+
   const oi = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי"],
     si = ["יום א׳", "יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת קודש"];
   function ni(t) {
@@ -29412,6 +29481,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-15b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ישר לפסוק המצוטט", "כשבספר מובא פסוק עם הפניה לפרק בלבד (למשל: דניאל ז), לחיצה על ההפניה מביאה ישר לפסוק עצמו בתוך הפרק."],
       ["2026-12-15a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "חיפוש בדיבור", "בחיפוש, בחיפוש בתוך הדף ובהמשך דיון עם הבינה יש מיקרופון: אומרים מה מחפשים, והחיפוש מתחיל לבד אחרי 3 שניות שקט – או בלחיצה נוספת על המיקרופון."],
       ["2026-12-14h", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "כפתורים שזזים איתך", "כפתור הסימנייה ועיגול הקריאה נגררים: מחזיקים, גוררים לכל מקום במסך – והמיקום נשמר."],
       ["2026-12-14g", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "דבר תורה על השולחן – לימים המיוחדים", "ביום עצמו ועד שלושה ימים לפניו מופיעים קטעים מהספרים על: עשרה בטבת והילולת מוהרנ״ת, ט״ו בשבט ויום הולדת מוהרנ״ת, ז׳ באדר, ראש חודש ניסן – יום הולדת רבנו, ה׳ באייר – כניסת רבנו לאומן, פסח שני ורבי מאיר בעל הנס, ל״ג בעומר, וח״י תשרי – הילולת רבנו. הקטעים מופיעים גם בפס הרץ."],
