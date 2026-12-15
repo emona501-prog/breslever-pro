@@ -8655,7 +8655,8 @@ function MAIN(t) {
       }),
       (l("#fbDn").onclick = () => Ai(Mi.i + 1)),
       (l("#fbUp").onclick = () => Ai(Mi.i - 1)),
-      (l("#fbX").onclick = Zi));
+      (l("#fbX").onclick = Zi),
+      setTimeout(() => micAttach(l("#fbQ"), (t) => (Ti(t, null), Ai(0))), 0));
   }
   function Di() {
     return (
@@ -10807,7 +10808,8 @@ function MAIN(t) {
         }),
         (l("#sClear").onclick = () => {
           ((l("#sq").value = ""), (Nc.q = ""), qc(), l("#sq").focus());
-        }));
+        }),
+        micAttach(l("#sq"), (t) => ((Nc.q = t), qc(), l("#sq").blur()), l("#sClear")));
     }
     ((l("#sq").value = Nc.q), qc(!1, !0), Nc.q || setTimeout(() => l("#sq").focus(), 200));
   };
@@ -18594,6 +18596,7 @@ function MAIN(t) {
       a("[data-mo]", R).forEach((b) => (b.onclick = () => send(MORE[+b.dataset.mo].q, MORE[+b.dataset.mo], b)));
     }
     B.onclick = () => send(I.value.trim());
+    micAttach(I, (t) => send(t), B);
     const send = async (x, EX, exBtn) => {
       if (!x || B.disabled) return;
       if (!aiProv()) return void aiNoKey();
@@ -18972,6 +18975,23 @@ function MAIN(t) {
       }
     });
   }
+  // 🎙️ מיקרופון כללי לכל שדה: מדברים – המילים נכתבות תוך כדי, ואחרי 3 שניות שקט (או לחיצה נוספת) מבצע
+  function micAttach(inp, done, after) {
+    if (!inp || !botMicOk() || inp._mic) return null;
+    const b = document.createElement("button");
+    ((b.type = "button"), (b.className = "mic-b"), b.setAttribute("aria-label", "חיפוש בדיבור"), (b.innerHTML = '<img src="ic/mic.webp" alt="">'), (inp._mic = b));
+    b.onclick = (e) => {
+      if ((e.preventDefault(), e.stopPropagation(), b.classList.contains("on"))) return void botListen();
+      const ph = inp.placeholder;
+      (b.classList.add("on"), (inp.placeholder = "🎙️ מקשיב… (מתחיל לבד אחרי 3 שניות שקט)"));
+      botListen((t) => (inp.value = t)).then((t) => {
+        if (null === t) return;
+        ((inp.placeholder = ph), b.classList.remove("on"), (t = (t || "").trim()), t ? ((inp.value = t), done(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
+      });
+    };
+    return (after ? after.parentNode.insertBefore(b, after) : inp.insertAdjacentElement("afterend", b), b);
+  }
+  window.__micAttach = micAttach;
   function botOpen(t, pre) {
     const TH = Tf.on ? botTeachHere() : null;
     const e = Ut(
@@ -29363,6 +29383,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-15a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "חיפוש בדיבור", "בחיפוש, בחיפוש בתוך הדף ובהמשך דיון עם הבינה יש מיקרופון: אומרים מה מחפשים, והחיפוש מתחיל לבד אחרי 3 שניות שקט – או בלחיצה נוספת על המיקרופון."],
       ["2026-12-14h", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "כפתורים שזזים איתך", "כפתור הסימנייה ועיגול הקריאה נגררים: מחזיקים, גוררים לכל מקום במסך – והמיקום נשמר."],
       ["2026-12-14g", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "דבר תורה על השולחן – לימים המיוחדים", "ביום עצמו ועד שלושה ימים לפניו מופיעים קטעים מהספרים על: עשרה בטבת והילולת מוהרנ״ת, ט״ו בשבט ויום הולדת מוהרנ״ת, ז׳ באדר, ראש חודש ניסן – יום הולדת רבנו, ה׳ באייר – כניסת רבנו לאומן, פסח שני ורבי מאיר בעל הנס, ל״ג בעומר, וח״י תשרי – הילולת רבנו. הקטעים מופיעים גם בפס הרץ."],
       ["2026-12-14f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "הסבר AI לפי המפרשים – ואפשרות להעמיק", "הסבר על פסוק נשען עכשיו על מפרשי הפסוק („לפי רש״י… לפי הרמב״ן…”) ומבאר מילים קשות. מתחת להסבר – „רוצה להעמיק?”: על דרך החסידות (רבנו ותלמידיו), הזוהר על הפסוק, או מה כתבו מפרשי הליקוטים וליקוטי הלכות."],
