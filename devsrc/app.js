@@ -19013,6 +19013,18 @@ function MAIN(t) {
   }
   // מקשיב בתוך האפליקציה: מציג את מה שנאמר תוך כדי, ושולח לבד אחרי 3 שניות שקט (או בלחיצה נוספת על המיקרופון)
   let botMicBusy = null;
+  // ⏱️ כמה שניות שקט עד שהמיקרופון מסיים לבד – נבחר בהגדרות (ברירת מחדל 2)
+  function micSil() {
+    const v = +s.get("micSil", 2);
+    return v >= 0.5 && v <= 8 ? v : 2;
+  }
+  function micPh(w) {
+    return "🎙️ מקשיב… (" + w + " אחרי " + (1 === micSil() ? "שנייה" : micSil() + " שניות") + " שקט, או לחיצה על המיקרופון)";
+  }
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    t && "micSil" === t.id && (s.set("micSil", +t.value), st("🎙️ המיקרופון יסיים אחרי " + t.value + " שניות שקט", 2200));
+  });
   function botListen(onPart) {
     if (botMicBusy) return (botMicBusy(), Promise.resolve(null));
     return new Promise((res) => {
@@ -19034,7 +19046,7 @@ function MAIN(t) {
               P.stop();
             } catch (t) {}
           };
-          return void P.hear({ lang: "he-IL", silence: 3e3 })
+          return void P.hear({ lang: "he-IL", silence: Math.round(1e3 * micSil()) })
             .then((r) => (hd && hd.remove && hd.remove(), end((r && r.text) || "")))
             .catch((e) => {
               (hd && hd.remove && hd.remove(), (botMicBusy = null));
@@ -19064,7 +19076,7 @@ function MAIN(t) {
         const t0 = Date.now(),
           tk = setInterval(() => {
             const nw = Date.now();
-            ((heard && nw - last >= 3e3) || (!heard && nw - t0 >= 7e3) || nw - t0 >= 4e4) && (clearInterval(tk), r.stop());
+            ((heard && nw - last >= 1e3 * micSil()) || (!heard && nw - t0 >= 7e3) || nw - t0 >= 4e4) && (clearInterval(tk), r.stop());
           }, 250);
         botMicBusy = () => (clearInterval(tk), r.stop());
         (st("🎙️ דברו – העוזר מקשיב…", 2500), r.start());
@@ -19081,7 +19093,7 @@ function MAIN(t) {
     b.onclick = (e) => {
       if ((e.preventDefault(), e.stopPropagation(), b.classList.contains("on"))) return void botListen();
       const ph = inp.placeholder;
-      (b.classList.add("on"), (inp.placeholder = "🎙️ מקשיב… (מתחיל לבד אחרי 3 שניות שקט)"));
+      (b.classList.add("on"), (inp.placeholder = micPh("מתחיל לבד")));
       botListen((t) => (inp.value = t)).then((t) => {
         if (null === t) return;
         ((inp.placeholder = ph), b.classList.remove("on"), (t = (t || "").trim()), t ? ((inp.value = t), done(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
@@ -19517,7 +19529,7 @@ function MAIN(t) {
       (l("#botMic", e).onclick = () => {
         const M = l("#botMic", e);
         if (M.classList.contains("on")) return void botListen();
-        (M.classList.add("on"), (M._ph = M._ph || i.placeholder), (i.placeholder = "🎙️ מקשיב… (נשלח לבד אחרי 3 שניות שקט)"));
+        (M.classList.add("on"), (M._ph = M._ph || i.placeholder), (i.placeholder = micPh("נשלח לבד")));
         botListen((p) => ((i.value = p), (XB.hidden = !p))).then((t) => {
           if (null === t) return;
           ((i.placeholder = M._ph || ""), M.classList.remove("on"), (t = (t || "").trim()), t ? ((i.value = t), (XB.hidden = !1), n(t)) : st("לא נקלט דיבור – נסו שוב", 2500));
@@ -29481,6 +29493,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-16a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "המיקרופון – בקצב שלכם", "בהגדרות ← 🎙️ מיקרופון בוחרים אחרי כמה שניות של שקט המיקרופון מסיים לבד (משנייה אחת ועד 5). לחיצה נוספת על המיקרופון עוצרת ושולחת מיד – בחיפוש, בעוזר ובדיון עם הבינה."],
       ["2026-12-15b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ישר לפסוק המצוטט", "כשבספר מובא פסוק עם הפניה לפרק בלבד (למשל: דניאל ז), לחיצה על ההפניה מביאה ישר לפסוק עצמו בתוך הפרק."],
       ["2026-12-15a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "חיפוש בדיבור", "בחיפוש, בחיפוש בתוך הדף ובהמשך דיון עם הבינה יש מיקרופון: אומרים מה מחפשים, והחיפוש מתחיל לבד אחרי 3 שניות שקט – או בלחיצה נוספת על המיקרופון."],
       ["2026-12-14h", '<img class="ch-ic" src="ic/bookmark.webp" alt="">', "כפתורים שזזים איתך", "כפתור הסימנייה ועיגול הקריאה נגררים: מחזיקים, גוררים לכל מקום במסך – והמיקום נשמר."],
@@ -37215,7 +37228,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const t = l("#setBody"),
         n = (t, e) =>
           '<div class="pcard"><div class="set-h" style="font:700 16px var(--text-font);margin-bottom:4px">' + emIC(t) + "</div>" + (yi[t] ? hi(yi[t]) : "") + e + "</div>";
-      let r = (Tf.on ? "" : '<div class="prf-top">' + (PRF.me() ? '<span>✏️ מצב מגיה פעיל – שלום ' + o(PRF.me().n) + '</span><a href="#" id="prfOutB">יציאה</a>' : '<b>✏️ כניסת מגיה</b><input id="prfCode" inputmode="numeric" autocomplete="off" placeholder="קוד"><button class="btn sm pri" id="prfInB">כניסה</button>') + "</div>") + n("🅰 תצוגת הטקסט", Di());
+      let r = (Tf.on ? "" : '<div class="prf-top">' + (PRF.me() ? '<span>✏️ מצב מגיה פעיל – שלום ' + o(PRF.me().n) + '</span><a href="#" id="prfOutB">יציאה</a>' : '<b>✏️ כניסת מגיה</b><input id="prfCode" inputmode="numeric" autocomplete="off" placeholder="קוד"><button class="btn sm pri" id="prfInB">כניסה</button>') + "</div>") + n("🅰 תצוגת הטקסט", Di()) + (botMicOk() ? n("🎙️ מיקרופון", '<div class="field"><label>אחרי כמה שניות של שקט לסיים ולהתחיל לחפש</label><select id="micSil" style="width:100%">' + [1, 1.5, 2, 2.5, 3, 4, 5].map((v) => '<option value="' + v + '"' + (v === micSil() ? " selected" : "") + ">" + (1 === v ? "שנייה אחת" : v + " שניות") + "</option>").join("") + '</select></div><div class="sh-sub">לחיצה על המיקרופון מתחילה להקשיב · לחיצה נוספת עוצרת ומחפשת מיד. כך בחיפוש, בחיפוש בתוך הדף, בעוזר ובדיון עם הבינה.</div>') : "");
       ((r += n(
         "🔊 הקראה",
         '<div class="field"><label>מהירות: <span id="trv">' +

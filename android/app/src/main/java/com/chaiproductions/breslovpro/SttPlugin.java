@@ -67,7 +67,7 @@ public class SttPlugin extends Plugin {
             try {
                 stopAll();
                 cur = call; best = ""; acc = ""; heard = false; done = false; stopping = false;
-                silenceMs = call.getInt("silence", 3000);
+                silenceMs = Math.max(500, call.getInt("silence", 2000));
                 startAt = System.currentTimeMillis(); lastSound = startAt;
                 sr = SpeechRecognizer.createSpeechRecognizer(getContext());
                 sr.setRecognitionListener(new RecognitionListener() {
@@ -143,7 +143,8 @@ public class SttPlugin extends Plugin {
     @PluginMethod
     public void stop(PluginCall call) {
         h.post(() -> {
-            if (sr != null && !done) endNow();
+            // לחיצה שנייה על המיקרופון: עוצרים ושולחים מיד (לא מחכים לשקט)
+            if (sr != null && !done) { stopping = true; try { sr.stopListening(); } catch (Exception e) { } h.postDelayed(() -> { commit(""); finish(acc, 0); }, 450); }
             call.resolve();
         });
     }
