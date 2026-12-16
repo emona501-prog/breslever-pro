@@ -1902,23 +1902,17 @@ function MAIN(t) {
     return s.get("capU", i) || i;
   }
   const yt = "https://github.com/emona501-prog/breslever-pro/releases/latest/download/";
+  // ✍️ הטקסט שמצטרף לשיתוף: קודם קישור ההורדה של ברסלב PRO (רואים אותו מיד בסטטוס), אחריו ערוץ יוטיוב, ובסוף פתיחת הקטע באפליקציה
   function ut(t) {
+    const yl = String(pt() || "").replace(/\s*👇\s*$/, "").trim();
     return (
-      pt() +
-      "\n" +
-      ht() +
-      "\n\n" +
-      (function (t) {
-        return (
-          "📲 מתוך אפליקציית ספרי רבנו – ברסלב PRO" +
-          (t ? "\n\n🔗 לפתיחה באפליקציה:\n" + t : "") +
-          // קישור אחד לכל המכשירים – הדף מזהה לבד אנדרואיד / אייפון / מחשב
-          "\n\n📥 להורדת האפליקציה – לכל מכשיר:\n" +
-          APP_LINK
-        );
-      })(t)
+      "📲 *ברסלב PRO* – כל ספרי רבנו בחינם, לכל מכשיר:\n" +
+      APP_LINK +
+      (yl || ht() ? "\n\n" + (yl ? yl + ":" : "▶️") + "\n" + ht() : "") +
+      (t ? "\n\n🔗 לפתיחת הקטע באפליקציה:\n" + t : "")
     );
   }
+
   function bt(t) {
     try {
       navigator.clipboard && navigator.clipboard.writeText && navigator.clipboard.writeText(t).catch(() => {});
@@ -1936,38 +1930,53 @@ function MAIN(t) {
   function Ct(t) {
     return (t = String(t || "")).includes(i) ? t : t.replace(/\s+$/, "") + xt();
   }
+  // 🖼️ תחתית התמונה המשותפת: בגדול ברסלב PRO, בקטן ערוץ יוטיוב, ותווית שהקישורים בגוף ההודעה
+  const KT_IC = (() => {
+    try {
+      const m = new Image();
+      return ((m.src = "icon-192.png"), m);
+    } catch (e) {
+      return null;
+    }
+  })();
+  function ktRR(t, x, y, w, h, r) {
+    t.beginPath();
+    t.roundRect ? t.roundRect(x, y, w, h, r) : t.rect(x, y, w, h);
+  }
   function kt(t, e, i, c, l) {
-    (t.save(), (t.direction = "rtl"));
-    const a = "800 34px 'Heebo',system-ui,sans-serif",
-      o = "500 26px 'Heebo',system-ui,sans-serif";
-    t.font = a;
-    const s = t.measureText(Et).width;
-    t.font = o;
-    const n = t.measureText(vt).width,
-      r = 86,
-      f = 60,
-      d = e / 2 + (108 + Math.max(s, n)) / 2,
-      p = d - r,
-      h = i - 30;
-    ((t.fillStyle = "#ff0000"),
-      t.beginPath(),
-      t.roundRect ? t.roundRect(p, h, r, f, 16) : t.rect(p, h, r, f),
-      t.fill(),
-      (t.fillStyle = "#fff"),
-      t.beginPath(),
-      t.moveTo(p + 34.4, h + 0.27 * f),
-      t.lineTo(p + 34.4, h + 43.8),
-      t.lineTo(p + 0.69 * r, h + 30),
-      t.closePath(),
-      t.fill(),
-      (t.textAlign = "right"),
-      (t.fillStyle = c),
-      (t.font = a),
-      t.fillText(Et, d - r - 22, i - 4),
-      (t.fillStyle = l),
-      (t.font = o),
-      t.fillText(vt, d - r - 22, i + 30),
-      t.restore());
+    (t.save(), (t.direction = "rtl"), (t.textBaseline = "alphabetic"));
+    const A = "800 40px 'Heebo',system-ui,sans-serif",
+      B = "500 24px 'Heebo',system-ui,sans-serif",
+      P = "700 24px 'Heebo',system-ui,sans-serif",
+      T1 = "ברסלב PRO – כל ספרי רבנו בחינם",
+      T2 = 'ערוץ "גאולה וישועה" ביוטיוב',
+      T3 = "👇 הקישורים בגוף ההודעה",
+      ic = KT_IC && KT_IC.complete && KT_IC.naturalWidth ? KT_IC : null,
+      IS = 50;
+    // שורה 1 – אייקון האפליקציה + השם
+    t.font = A;
+    const w1 = t.measureText(T1).width + (ic ? IS + 14 : 0),
+      x1 = e / 2 + w1 / 2,
+      y1 = i - 10;
+    ic && (t.save(), ktRR(t, x1 - IS, y1 - 40, IS, IS, 12), t.clip(), t.drawImage(ic, x1 - IS, y1 - 40, IS, IS), t.restore());
+    ((t.textAlign = "right"), (t.fillStyle = c), t.fillText(T1, x1 - (ic ? IS + 14 : 0), y1));
+    // שורה 2 – יוטיוב בקטן · תווית הקישורים
+    t.font = B;
+    const w2 = t.measureText(T2).width;
+    t.font = P;
+    const w3 = t.measureText(T3).width,
+      yr = 30,
+      gap = 26,
+      pw = w3 + 32,
+      x2 = e / 2 + (yr + 10 + w2 + gap + pw) / 2,
+      y2 = i + 34;
+    ((t.fillStyle = "#ff0000"), ktRR(t, x2 - yr, y2 - 20, yr, 21, 5), t.fill());
+    ((t.fillStyle = "#fff"), t.beginPath(), t.moveTo(x2 - yr + 11.5, y2 - 15), t.lineTo(x2 - yr + 11.5, y2 - 4), t.lineTo(x2 - yr + 21, y2 - 9.5), t.closePath(), t.fill());
+    ((t.font = B), (t.fillStyle = l), t.fillText(T2, x2 - yr - 10, y2));
+    const px = x2 - yr - 10 - w2 - gap;
+    (t.save(), (t.globalAlpha = 0.16), (t.fillStyle = c), ktRR(t, px - pw, y2 - 27, pw, 36, 18), t.fill(), (t.globalAlpha = 0.55), (t.strokeStyle = c), (t.lineWidth = 1.5), ktRR(t, px - pw, y2 - 27, pw, 36, 18), t.stroke(), t.restore());
+    ((t.font = P), (t.fillStyle = c), t.fillText(T3, px - 16, y2));
+    t.restore();
   }
   // גודל לחלק מהטקסט: {{0.7|טקסט}} ; pz – גודל אוטומטי לטקסט שבסוגריים (למשל 0.75)
   const fz = (f, z) => (1 === z || !z ? f : String(f).replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(8, Math.round(n * z)) + "px"));
@@ -29493,6 +29502,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-16b", '<img class="ch-ic" src="icon-192.png" alt="">', "שיתוף לסטטוס – מזמינים עוד לומדים", "בתמונות ששולחים מהאפליקציה מופיע בגדול \"ברסלב PRO – כל ספרי רבנו בחינם\", ובטקסט שמתחת לתמונה הקישור הראשון הוא להורדת האפליקציה – כך כל מי שרואה את הסטטוס יכול להוריד בלחיצה."],
       ["2026-12-16a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "המיקרופון – בקצב שלכם", "בהגדרות ← 🎙️ מיקרופון בוחרים אחרי כמה שניות של שקט המיקרופון מסיים לבד (משנייה אחת ועד 5). לחיצה נוספת על המיקרופון עוצרת ושולחת מיד – בחיפוש, בעוזר ובדיון עם הבינה."],
       ["2026-12-15b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ישר לפסוק המצוטט", "כשבספר מובא פסוק עם הפניה לפרק בלבד (למשל: דניאל ז), לחיצה על ההפניה מביאה ישר לפסוק עצמו בתוך הפרק."],
       ["2026-12-15a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "חיפוש בדיבור", "בחיפוש, בחיפוש בתוך הדף ובהמשך דיון עם הבינה יש מיקרופון: אומרים מה מחפשים, והחיפוש מתחיל לבד אחרי 3 שניות שקט – או בלחיצה נוספת על המיקרופון."],
