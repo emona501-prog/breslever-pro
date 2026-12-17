@@ -404,6 +404,35 @@ try {
 } catch (t) {}
 // 📦 טעינה לפי דרישה: בפתיחה נטען רק "שלד" (המבנה של כל הספרים, בלי טקסט). הטקסט של ספר נטען כשפותחים אותו.
 // 🪶 ברסלב PRO לייט – לנגנים ומכשירים עם זיכרון קטן (אותו קוד; window.LITE נקבע בבניית הלייט)
+// 📚 "הספרייה הפשוטה" – רק ספרים, חיפוש, סידור, ברכת המזון, מצפן וסימניות, בלי שאר הכלים.
+// 1 = כל הספרים ("ברסלב PRO בסיסי") · 2 = ספרי ברסלב בלבד ("ספריית ברסלב").
+// נקבע בבנייה (window.SIMPLE – אפליקציה נפרדת) או בהגדרות של האפליקציה המלאה (נשמר במכשיר).
+const SIMPLE = (() => {
+  try {
+    const w = +window.SIMPLE || 0;
+    if (1 === w || 2 === w) return w;
+    const v = JSON.parse(localStorage.getItem(SPFX + "simple") || "0");
+    return 1 === v || 2 === v ? v : 0;
+  } catch (t) {
+    return 0;
+  }
+})();
+const SM_NAME = 2 === SIMPLE ? "ספריית ברסלב" : "ברסלב PRO בסיסי";
+// הגדרות ש"משתיקות" את כל מה שקופץ ומתווסף באפליקציה המלאה – בלי לשנות את מה ששמור במכשיר
+const SM_Q = SIMPLE
+  ? { uiNew: !1, uiOffer: 1, homeLay: { k: "cur" }, instNever: 1, tipsOn: !1, seaOn: !1, botFab: !1, botTips: !1, nudgeOn: !1, hkCta: !1, mdAsk: !1, edAsked: !0, edMsg: !1, wPromoSeen: 1, moedFx: !1, tcOn: !1, tfOn: !1, trvOn: !1, wxSay: !1, asPinAsked: !0, iyunOn: !1, pins: [], hlIntro: 1, pvBarTip: 1, zmAlert: !1, zmFlash: !1, readBox: !1, aiMode: !1, updModeAsked: 1, tourRd: 1, libJump: !1 }
+  : null;
+try {
+  if (SIMPLE) {
+    document.documentElement.classList.add("simple");
+    2 === SIMPLE && document.documentElement.classList.add("simple-br");
+    if (2 === SIMPLE) {
+      const H = ["tanach", "mishna", "gemara", "midrash", "zohar", "sa"];
+      (BOOK.books || []).forEach((b) => b && H.includes(b.cat) && (b.hidden = !0));
+      BOOK.libTabs = (BOOK.libTabs || []).filter((t) => !H.includes(t.id));
+    }
+  }
+} catch (t) {}
 const LITE = (() => {
   try {
     return !!window.LITE;
@@ -1059,6 +1088,13 @@ function MAIN(t) {
     s = {
       get(t, e) {
         try {
+          if (SM_Q) {
+            if (Object.prototype.hasOwnProperty.call(SM_Q, t)) return SM_Q[t];
+            if ("wnSeen" === t)
+              try {
+                return rr.v;
+              } catch (x) {}
+          }
           const i = localStorage.getItem(SPFX + "" + t);
           return null == i ? e : JSON.parse(i);
         } catch (t) {
@@ -9081,6 +9117,10 @@ function MAIN(t) {
         d.push(["room", "🏠", e ? "בחדר שלי" : "לחדר שלי", e]);
       }
     } catch (t) {}
+    if (SIMPLE) {
+      const K = ["copyo", "copy", "copyn", "share", "tease", "bm", "tts", "open"];
+      for (let x = d.length - 1; x >= 0; x--) K.includes(d[x][0]) || d.splice(x, 1);
+    }
     (Tf.on && "tikkun" !== i.s.id
       ? d.push(
           ["edit", "✏️", "עריכה (מפתח)"],
@@ -29505,6 +29545,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-17a", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספרייה פשוטה – רק ללמוד", "למי שרוצה רק ספרים: בהגדרות ← „ספרייה פשוטה” בוחרים „כל הספרים” או „ספרי ברסלב בלבד”, ונשארים עם ספרים, חיפוש, סידור, ברכת המזון, תיקון הכללי, מצפן וסימניות – בלי שאר הכלים. חוזרים לאפליקציה המלאה בכל רגע מההגדרות."],
       ["2026-12-16b", '<img class="ch-ic" src="icon-192.png" alt="">', "שיתוף לסטטוס – מזמינים עוד לומדים", "בתמונות ששולחים מהאפליקציה מופיע בגדול \"ברסלב PRO – כל ספרי רבנו בחינם\", ובטקסט שמתחת לתמונה הקישור הראשון הוא להורדת האפליקציה – כך כל מי שרואה את הסטטוס יכול להוריד בלחיצה."],
       ["2026-12-16a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "המיקרופון – בקצב שלכם", "בהגדרות ← 🎙️ מיקרופון בוחרים אחרי כמה שניות של שקט המיקרופון מסיים לבד (משנייה אחת ועד 5). לחיצה נוספת על המיקרופון עוצרת ושולחת מיד – בחיפוש, בעוזר ובדיון עם הבינה."],
       ["2026-12-15b", '<img class="ch-ic" src="ic/books.webp" alt="">', "ישר לפסוק המצוטט", "כשבספר מובא פסוק עם הפניה לפרק בלבד (למשל: דניאל ז), לחיצה על ההפניה מביאה ישר לפסוק עצמו בתוך הפרק."],
@@ -29826,7 +29867,9 @@ function doGet(e){
     if ((NAT.on && !kr) || t)
       try {
         const e = await (async function () {
-          const t = "https://api.github.com/repos/emona501-prog/breslever-pro/releases/latest",
+          // 📚 הספרייה הפשוטה (אפליקציה נפרדת) מתעדכנת מהפרסום הנפרד שלה ("simple") – כדי שלא תתערבב עם הקבצים של האפליקציה המלאה
+          const SMB = +window.SIMPLE || 0,
+            t = "https://api.github.com/repos/emona501-prog/breslever-pro/releases/" + (SMB ? "tags/simple" : "latest"),
             e = NAT.P("CapacitorHttp");
           let i;
           if (e) {
@@ -29839,9 +29882,9 @@ function doGet(e){
             i = await e.json();
           }
           // לייט מתעדכן מקובץ הלייט, והרגילה – מהקובץ הרגיל
-          const c = (i.assets || []).find((t) => (LITE ? /lite\.apk$/i : /^(?!.*lite\.apk$).*\.apk$/i).test(t.name));
+          const c = (i.assets || []).find((t) => (2 === SMB ? /library\.apk$/i : 1 === SMB ? /basic\.apk$/i : LITE ? /lite\.apk$/i : /^(?!.*lite\.apk$).*\.apk$/i).test(t.name));
           return {
-            v: String(i.tag_name || "").replace(/^v/, ""),
+            v: SMB ? (String(i.name || "").match(/\d+\.\d+\.\d+/) || [""])[0] : String(i.tag_name || "").replace(/^v/, ""),
             notes: i.body || "",
             url: c ? c.browser_download_url : i.html_url || "",
             size: c ? c.size : 0,
@@ -32870,11 +32913,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   // מוצג רק במסך הראשי של הספרייה, רק במכשיר המנהל, ורק כשנבחרה תצוגה שאינה "הקיימת"
   function hlSync() {
     try {
-      const want = hlAdmin() && "home" === Bt.v && null == ee && "cur" !== hlCfg().k && !HL.lib;
+      const want = !SIMPLE && hlAdmin() && "home" === Bt.v && null == ee && "cur" !== hlCfg().k && !HL.lib;
       document.body.classList.toggle("hl2-on", !!want);
       want ? document.getElementById("hl2") || hlShow() : hlHide();
       // "כל הספרייה" מתוך התצוגה החדשה – רק רשימת הספרים
-      const q = hlAdmin() && "home" === Bt.v && "cur" !== hlCfg().k;
+      const q = !SIMPLE && hlAdmin() && "home" === Bt.v && "cur" !== hlCfg().k;
       null != HL.vol && ((null != ee && ee !== HL.vol) || (null == ee && "home" === Bt.v)) && (HL.vol = null);
       document.body.classList.toggle("hl-libonly", !!(q && HL.lib && null == ee));
       document.body.classList.toggle("hl-volonly", !!(q && null != ee && ee === HL.vol));
@@ -32892,6 +32935,157 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     } catch (t) {}
   }
   setInterval(() => ("home" !== Bt.v && (HL.lib = 0), hlSync()), 700);
+  // ═══════════ 📚 הספרייה הפשוטה (SIMPLE) ═══════════
+  // מסך בית משלה: חיפוש, קיצורים (סידור, ברכת המזון, תיקון הכללי, תהלים, מצפן, סימניות) ורשימת הספרים לפי מדורים.
+  const SM = { open: null };
+  function smBooks(cat, sub) {
+    return Fe().filter((v) => {
+      const b = $t[v];
+      return b && VOLS[v] && !b.hidden && "hidden" !== b.cat && !ce(v) && !(Af.bdel || {})[VOLS[v]] && Re(v) === cat && (void 0 === sub || (b.sub || "_") === sub);
+    });
+  }
+  function smBookBtn(v) {
+    const b = $t[v] || {};
+    return '<button type="button" class="sm-bk" data-smv="' + v + '"><b>' + (b.titleNiqud || o(VOLS[v])) + "</b>" + (b.author ? "<small>" + o(b.author) + "</small>" : "") + "</button>";
+  }
+  function smBuild() {
+    const T = [
+        ["sid", "book", "סידור"],
+        ["bk", "challah", "ברכת המזון"],
+        ["tik", "scroll", "תיקון הכללי"],
+        ["th", "harp", "תהלים"],
+        ["dir", "compass", "מצפן"],
+        ["bm", "bookmark", "סימניות"],
+      ],
+      cats = (BOOK.libTabs || []).filter((t) => !["birkat", "sidur", "teh"].includes(t.id) && smBooks(t.id).length);
+    null == SM.open && (SM.open = s.get("smOpen", cats[0] ? cats[0].id : ""));
+    let h =
+      '<div class="sm-top"><div class="sm-ttl">' + o(SM_NAME) + '</div><button type="button" class="sm-gear" data-smg="set" aria-label="הגדרות"><img src="ic/gear.webp" alt=""></button></div>' +
+      '<button type="button" class="sm-search" data-smg="search"><img src="ic/search.webp" alt=""><span>חיפוש בכל הספרים</span></button>';
+    tt.last && y[tt.last.id] && (h += '<button type="button" class="sm-cont" data-smg="cont"><img src="ic/bookmark.webp" alt=""><span><b>המשך מהמקום שהפסקת</b><small>' + o(M(y[tt.last.id])) + "</small></span></button>");
+    h += '<div class="sm-tiles">' + T.map((t) => '<button type="button" class="sm-tile" data-smg="' + t[0] + '"><img src="ic/' + t[1] + '.webp" alt=""><span>' + t[2] + "</span></button>").join("") + "</div>";
+    h += '<div class="sm-h">הספרייה</div>';
+    cats.forEach((c) => {
+      const subs = ((BOOK.libSubs || {})[c.id] || []).filter((x) => smBooks(c.id, x.id).length),
+        on = SM.open === c.id;
+      h += '<div class="sm-cat' + (on ? " on" : "") + '"><button type="button" class="sm-ch" data-smc="' + c.id + '"><span>' + o(c.t) + "</span><small>" + smBooks(c.id).length + '</small><i class="chv chl"></i></button>';
+      if (on) {
+        h += '<div class="sm-list">';
+        if (subs.length) {
+          subs.forEach((x) => (h += '<div class="sm-sub">' + o(x.t) + "</div>" + smBooks(c.id, x.id).map(smBookBtn).join("")));
+          h += smBooks(c.id, "_").map(smBookBtn).join("");
+        } else h += smBooks(c.id).map(smBookBtn).join("");
+        h += "</div>";
+      }
+      h += "</div>";
+    });
+    window.SIMPLE || (h += '<button type="button" class="sm-full" data-smg="full">חזרה לאפליקציה המלאה</button>');
+    return h;
+  }
+  function smGo(g) {
+    if ("search" === g) return void It("search");
+    if ("set" === g) return void It("settings");
+    if ("cont" === g) return void (tt.last && Ye(tt.last.id));
+    if ("bk" === g) return void (It("birkat", {}), window.scrollTo(0, 0));
+    if ("tik" === g) return void It("tikkun");
+    if ("dir" === g) return void It("dir");
+    if ("bm" === g) return void It("mine");
+    if ("full" === g) return void smSet(0);
+    const v = "sid" === g ? hlVol(/^סידור/) : "th" === g ? hlVol(/^(ספר )?תה[י]?לים/) : -1;
+    v >= 0 && bkOpen(v);
+  }
+  function smSet(m) {
+    (s.set("simple", m), st(m ? "עוברים לספרייה הפשוטה…" : "חוזרים לאפליקציה המלאה…", 1500), setTimeout(() => location.reload(), 700));
+  }
+  function smRender() {
+    const hv = document.getElementById("homeView");
+    if (!hv) return;
+    let w = document.getElementById("smHome");
+    w || (hv.insertAdjacentHTML("afterbegin", '<div id="smHome"></div>'), (w = document.getElementById("smHome")));
+    w.innerHTML = smBuild();
+    a("[data-smg]", w).forEach((b) => (b.onclick = () => smGo(b.dataset.smg)));
+    a("[data-smv]", w).forEach((b) => (b.onclick = () => bkOpen(+b.dataset.smv)));
+    a("[data-smc]", w).forEach(
+      (b) =>
+        (b.onclick = () => {
+          ((SM.open = SM.open === b.dataset.smc ? "" : b.dataset.smc), s.set("smOpen", SM.open), smRender());
+          const e = SM.open && l('[data-smc="' + SM.open + '"]', w);
+          e && window.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + window.scrollY - 70), behavior: "smooth" });
+        }),
+    );
+  }
+  function smSync() {
+    try {
+      const root = "home" === Bt.v && null == ee;
+      (document.body.classList.toggle("sm-root", root), document.body.classList.toggle("sm-vol", "home" === Bt.v && null != ee));
+      root && smRender();
+    } catch (t) {}
+  }
+  if (SIMPLE) {
+    try {
+      document.title = SM_NAME;
+      const _fh = Ft.home;
+      Ft.home = function () {
+        const r = _fh.apply(this, arguments);
+        smSync();
+        return r;
+      };
+      const _fs = Ft.settings;
+      Ft.settings = function () {
+        const r = _fs.apply(this, arguments);
+        try {
+          smSetFilter();
+        } catch (t) {}
+        return r;
+      };
+      setInterval(() => {
+        const root = "home" === Bt.v && null == ee;
+        (root !== document.body.classList.contains("sm-root") || !document.getElementById("smHome")) && smSync();
+        document.body.classList.toggle("sm-vol", "home" === Bt.v && null != ee);
+      }, 500);
+      setTimeout(smSync, 0);
+      // סרגל תחתון: ספרייה · חיפוש · תיקון הכללי · סימניות
+      const tb = (k, t) => {
+        const e = l('#tabbar [data-tab="' + k + '"] span');
+        e && (e.textContent = t);
+      };
+      (tb("home", "ספרייה"), tb("mine", "סימניות"));
+      const mh = l("#mineView .topbar h1");
+      mh && (mh.textContent = "סימניות");
+    } catch (t) {
+      console.error(t);
+    }
+  }
+  // בהגדרות של הספרייה הפשוטה נשארים רק הדברים שנוגעים לקריאה
+  function smSetFilter() {
+    const b = document.getElementById("setBody");
+    if (!b) return;
+    const OK = /תצוגת הטקסט|מיקרופון|הקראה|מעבר אוטומטי|גרסה ועדכונים|גיבוי ושחזור|רקע —|ספרייה פשוטה|אודות/;
+    a(".pcard", b).forEach((c) => {
+      const h = l(".set-h", c);
+      (h && OK.test(h.textContent)) || "smSetCard" === c.id || (c.style.display = "none");
+    });
+    a(".prf-top", b).forEach((c) => (c.style.display = "none"));
+  }
+  // כרטיס בהגדרות של האפליקציה המלאה: מעבר לספרייה הפשוטה (ובספרייה הפשוטה – חזרה)
+  function smSetCard() {
+    const b = document.getElementById("setBody");
+    if (!b || window.SIMPLE || document.getElementById("smSetCard")) return;
+    const c = document.createElement("div");
+    ((c.id = "smSetCard"), (c.className = "pcard"));
+    c.innerHTML =
+      '<div class="set-h" style="font:700 16px var(--text-font);margin-bottom:4px"><img src="ic/books.webp" alt="" style="height:20px;vertical-align:-4px"> ספרייה פשוטה</div>' +
+      (SIMPLE
+        ? '<div class="sh-sub">עכשיו: <b>' + o(SM_NAME) + '</b> – רק ספרים, חיפוש, סידור, ברכת המזון, מצפן וסימניות.</div><button class="btn pri" data-sms="0">חזרה לאפליקציה המלאה</button>'
+        : '<div class="sh-sub">למי שרוצה רק ללמוד: ספרים, חיפוש, סידור, ברכת המזון, מצפן וסימניות – בלי שאר הכלים. אפשר לחזור בכל רגע מההגדרות.</div><div class="row2"><button class="btn pri" data-sms="1">כל הספרים</button><button class="btn" data-sms="2">ספרי ברסלב בלבד</button></div>');
+    b.insertBefore(c, b.firstChild);
+    a("[data-sms]", c).forEach((x) => (x.onclick = () => smSet(+x.dataset.sms)));
+  }
+  setInterval(() => {
+    try {
+      "settings" === Bt.v && (smSetCard(), SIMPLE && smSetFilter());
+    } catch (t) {}
+  }, 600);
   // לחיצה על "הספר" בסרגל התחתון מחזירה מהספרייה לתצוגה שנבחרה
   try {
     const hb = document.querySelector('#tabbar [data-tab="home"]');
@@ -39474,7 +39668,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     }),
     wr() && ((l("#toolDonate").style.display = ""), (l("#toolDonate").onclick = () => Mr())),
     (function () {
-      if (!wr()) return;
+      if (!wr() || SIMPLE) return;
       const t = Date.now();
       if (t - (+s.get("donLast", 0) || 0) < 6048e5 || t - (+s.get("donDone", 0) || 0) < 2592e6) return;
       let e = 0;

@@ -70,6 +70,31 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon 2>&1 | tail -20
           cp app/build/outputs/apk/release/app-release.apk ../breslever-pro_lite.apk
+      # 📚 הספרייה הפשוטה – אותו קוד בדיוק, שתי אפליקציות נפרדות בלי הכלים שמסביב:
+      #    ברסלב PRO בסיסי (כל הספרים) · ספריית ברסלב (ספרי ברסלב בלבד)
+      - name: בניית הספרייה הפשוטה
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASS: ${{ env.KS_PASS }}
+          VERSION_NAME: ${{ steps.ver.outputs.v }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -e -o pipefail
+          R=android/app/src/main/res
+          mk() { # $1=מצב  $2=מזהה  $3=שם בעברית  $4=שם באנגלית  $5=קובץ
+            git checkout -- www/index.html android/app/build.gradle $R/xml/shortcuts.xml $R/values/strings.xml $R/values-iw/strings.xml $R/values-he/strings.xml
+            python3 devsrc/patches/mksimple.py www/index.html "$1"
+            sed -i "s/applicationId \"com.chaiproductions.breslovpro\"/applicationId \"com.chaiproductions.breslovpro.$2\"/" android/app/build.gradle
+            grep -q "breslovpro.$2" android/app/build.gradle
+            sed -i "s/android:targetPackage=\"com.chaiproductions.breslovpro\"/android:targetPackage=\"com.chaiproductions.breslovpro.$2\"/g" $R/xml/shortcuts.xml
+            for f in $R/values-iw/strings.xml $R/values-he/strings.xml; do sed -i "s|>ברסלב פרו<|>$3<|g" "$f"; done
+            sed -i "s|>Breslov Pro<|>$4<|g" $R/values/strings.xml
+            npx cap copy android
+            (cd android && ./gradlew assembleRelease --no-daemon 2>&1 | tail -20)
+            cp android/app/build/outputs/apk/release/app-release.apk "$5"
+          }
+          mk 1 basic "ברסלב פרו בסיסי" "Breslov Pro Basic" breslever-pro_basic.apk
+          mk 2 library "ספריית ברסלב" "Breslov Library" breslov-library.apk
       - name: קובץ לבדיקה (ענף שאינו main – בלי פרסום)
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
@@ -78,6 +103,8 @@ jobs:
           path: |
             breslever-pro.apk
             breslever-pro_lite.apk
+            breslever-pro_basic.apk
+            breslov-library.apk
       - name: פרסום בעמוד ההורדות
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -89,3 +116,15 @@ jobs:
             breslever-pro.apk
             breslever-pro_lite.apk
           make_latest: true
+      # 📚 הספרייה הפשוטה מתפרסמת בפרסום נפרד וקבוע ("simple") – כך העדכון האוטומטי של האפליקציה המלאה לא רואה את הקבצים האלה
+      - name: פרסום הספרייה הפשוטה
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: simple
+          name: הספרייה הפשוטה ${{ steps.ver.outputs.v }}
+          body: "ברסלב PRO בסיסי (כל הספרים) · ספריית ברסלב (ספרי ברסלב בלבד) – רק ספרים, חיפוש, סידור, ברכת המזון, מצפן וסימניות."
+          files: |
+            breslever-pro_basic.apk
+            breslov-library.apk
+          make_latest: false
