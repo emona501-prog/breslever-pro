@@ -30435,7 +30435,8 @@ function doGet(e){
     const S = seaNow(0);
     // הספרים של הדיבורים נטענים ברקע (רק כשיש זמן מיוחד, ורק כשלא באמצע קריאה)
     S && LZ.on && !seaLd && !LZ.readyAll(SEA_V) && "reader" !== Bt.v && ((seaLd = 1), LZ.ensure(SEA_V).then(() => { delete seaCache[S.k]; }).catch(() => {}).finally(() => setTimeout(() => (seaLd = 0), 6e4)));
-    return purTick().concat(seaHil(), seaSp(), seaPool(S));
+    // בלי דיבור שמדבר על חג אחר (חנוכה שמוזכר בו "בית המקדש" וכו') – בפס, בווידג'ט ובכל מקום
+    return purTick().concat(seaHil(), seaSp(), seaPool(S)).filter((t) => !seaOff(t));
   }
   window.__sea = (n) => ({ s: seaNow(0), n: seaList().length, ex: seaList().slice(0, n || 3) });
 
@@ -30610,6 +30611,7 @@ function doGet(e){
       // 🌧️ גשם / חצות / ברכת הלבנה וכו' – בערך פעם בשלוש
       const WS = wxSea();
       if (WS.length && Math.random() < 0.33) return WS[Math.floor(Math.random() * WS.length)];
+      // גם בדיבורי העונה – בלי דיבור שמדבר על חג אחר (למשל חנוכה שמוזכר בו "בית המקדש" בימי עשרה בטבת)
       const Z = seaList();
       if (Z.length && Math.random() < 0.55) {
         const hil = Z.filter((t) => "הילולה" === t.sea || "לוח ברסלב" === t.sea);
