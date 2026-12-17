@@ -27268,24 +27268,27 @@ function doGet(e){
     );
   }
   const Xs = new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "numeric" });
-  function _s(t) {
-    const e = Ks(t);
-    if (+us.format(new Date(t)).split(":")[0] < 6) {
-      const i = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
-        c = e.wd,
-        l = (c + 6) % 7;
-      return (
-        (0 === c ? "מוצאי שבת" : 6 === c ? "ליל שבת קודש" : "ליל " + i[c] + " (בין " + i[l] + " ל" + i[c] + ")") +
-        " " +
-        e.d +
-        "." +
-        e.m +
-        " · " +
-        us.format(new Date(t)) +
-        " לפנות בוקר"
-      );
+  // 🗓️ תאריך לזמני ברכת הלבנה: קודם התאריך העברי, והלועזי בסוגריים – "ליל חמישי (בין רביעי לחמישי) י״ד טבת (24.12) · 05:04 לפנות בוקר"
+  function _sHeb(e) {
+    try {
+      const P = Po(new Date(e.y, e.m - 1, e.d, 12));
+      return P ? k(P.day, !0) + " " + (Dt[P.mon] || P.mon) : "";
+    } catch (x) {
+      return "";
     }
-    return Xs.format(new Date(t)) + " · " + us.format(new Date(t));
+  }
+  function _s(t) {
+    const e = Ks(t),
+      i = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
+      c = e.wd,
+      hb = _sHeb(e),
+      dt0 = (hb ? hb + " (" : "") + e.d + "." + e.m + (hb ? ")" : ""),
+      tm = us.format(new Date(t));
+    if (+tm.split(":")[0] < 6) {
+      const l = (c + 6) % 7;
+      return (0 === c ? "מוצאי שבת" : 6 === c ? "ליל שבת קודש" : "ליל " + i[c] + " (בין " + i[l] + " ל" + i[c] + ")") + " " + dt0 + " · " + tm + " לפנות בוקר";
+    }
+    return "יום " + i[c] + ", " + dt0 + " · " + tm;
   }
   function Js(t) {
     const e = (function (t) {
