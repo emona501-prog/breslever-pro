@@ -16903,7 +16903,7 @@ function MAIN(t) {
     let str = "",
       nd;
     for (; (nd = tw.nextNode()); ) {
-      if (nd.parentNode.closest(".iy-pn,.iy-m,.iy-l,#iyBar")) continue;
+      if (nd.parentNode.closest(".iy-pn,.iy-m,.iy-l,#iyBar,.ipr-x,.ipr-m")) continue;
       const t = nd.nodeValue;
       for (let i = 0; i < t.length; i++) {
         const c = t[i];
@@ -17351,6 +17351,162 @@ function MAIN(t) {
       st("לא הצלחתי להכין את ההדפסה", 3e3);
     }
   }
+  // 🖨 הדפסת תורה בעיון: התורה עם המבארים שעל כל מקום מסומן – "ביאור בצד" (הערות בטור צדדי) או "ביאור משולב" (ברצף, בסוגריים ובכתב קטן)
+  function iyPrGroups(X) {
+    const G = new Map();
+    (X.marks || []).forEach((m) => (m.s || []).forEach((x) => { const g = String(x[0]).split(" · ")[0]; G.set(g, (G.get(g) || 0) + 1); }));
+    return [...G];
+  }
+  function iyPrLet(n) {
+    const A = "אבגדהוזחטיכלמנסעפצקרשת";
+    return n <= 22 ? A[n - 1] : A[Math.floor((n - 1) / 22) - 1] + A[(n - 1) % 22];
+  }
+  function iyPrintSheet(e, key, X) {
+    const G = iyPrGroups(X),
+      cfg = s.get("iyPr", {}) || {};
+    if (!G.length) return void st("אין בתורה הזו מקומות מסומנים עם מבארים", 3e3);
+    let def = G.filter((g) => (cfg.g ? cfg.g.includes(g[0]) : /פרפראות|ביאור הליקוטים/.test(g[0]))).map((g) => g[0]);
+    def.length || (def = G.filter((g) => !/ליקוטי הלכות/.test(g[0])).map((g) => g[0]));
+    def.length || (def = G.map((g) => g[0]));
+    const ch = (nm, v, t, sm) => '<label class="kp-o"><input type="radio" name="' + nm + '" value="' + v + '"' + ((cfg[nm] || ("ipL" === nm ? "side" : "n")) === v ? " checked" : "") + "><span><b>" + t + "</b>" + (sm ? "<small>" + sm + "</small>" : "") + "</span></label>";
+    Ut(
+      '<h3 style="margin:0 0 8px">הדפסת התורה עם המבארים</h3>' +
+        '<div class="kp-h">צורת העימוד</div>' +
+        ch("ipL", "side", "ביאור בצד", "התורה בטור רחב, וכל מקום שיש עליו ביאור מסומן באות וקו – והביאור כתוב לידו בטור צדדי") +
+        ch("ipL", "in", "ביאור משולב ברצף", "התורה בכתב גדול, והביאור נכנס בסוף המשפט בסוגריים ובכתב קטן – ואז התורה ממשיכה") +
+        '<div class="kp-h">אילו מבארים להדפיס</div>' +
+        G.map((g, i) => '<label class="kp-c" style="display:block;padding:5px 2px"><input type="checkbox" class="ipG" value="' + i + '"' + (def.includes(g[0]) ? " checked" : "") + "> " + o(g[0]) + " <small>(" + g[1] + " מקומות" + (/ליקוטי הלכות/.test(g[0]) ? " · ארוך מאוד, מוסיף הרבה דפים" : "") + ")</small></label>").join("") +
+        '<div class="kp-h">גודל הכתב</div>' +
+        ch("ipZ", "n", "רגיל") +
+        ch("ipZ", "b", "גדול") +
+        '<div class="kp-note">דף A4 רגיל. בחלון ההדפסה אפשר גם לשמור כקובץ PDF.</div>' +
+        '<button class="btn" id="ipGo" style="width:100%;margin-top:10px">הדפסה</button>',
+    );
+    l("#ipGo").onclick = () => {
+      const gs = a(".ipG").filter((t) => t.checked).map((t) => G[+t.value][0]);
+      if (!gs.length) return void st("צריך לבחור לפחות מבאר אחד", 2500);
+      const O = { ipL: (l('input[name="ipL"]:checked') || {}).value || "side", ipZ: (l('input[name="ipZ"]:checked') || {}).value || "n", g: gs };
+      (s.set("iyPr", O), Wt(), iyPrint(e, X, O));
+    };
+  }
+  // נקודת סוף המשפט שאחרי הסימון (נקודה / נקודתיים שמחוץ לסוגריים), בתוך אותה פסקה
+  function iyPrSentEnd(sp, blk) {
+    const tw = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT);
+    let last = sp;
+    for (; last.lastChild; ) last = last.lastChild;
+    tw.currentNode = last;
+    let nd,
+      dep = 0;
+    for (; (nd = tw.nextNode()); ) {
+      if (nd.parentNode.closest(".ipr-x")) continue;
+      const t = nd.nodeValue;
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if ("(" === c || "[" === c) dep++;
+        else if (")" === c || "]" === c) dep = Math.max(0, dep - 1);
+        else if (!dep && (":" === c || "׃" === c || ("." === c && !/[0-9]/.test(t[i + 1] || "")))) return [nd, i + 1];
+      }
+    }
+    return null;
+  }
+  async function iyPrint(e, X, O) {
+    const S = n[e.si],
+      CH = S && S.c[e.ci];
+    if (!CH) return;
+    st("⏳ מכין את ההדפסה…", 3e4);
+    try {
+      const side = "in" !== O.ipL,
+        marks = (X.marks || []).map((m) => ({ w: m.w, L: (m.s || []).filter((x) => O.g.includes(String(x[0]).split(" · ")[0])).map((x) => ({ lab: x[0], T: iyTgt([x[1], x[2]]), ii: x[3] })).filter((x) => x.T) })).filter((m) => m.L.length);
+      await __LZ.ensure([...new Set(marks.flatMap((m) => m.L.map((x) => x.T.vol)))]);
+      const ttl = String(CH.t || "").replace(/<[^>]+>/g, "").replace(/[\u0591-\u05C7]/g, "").replace(" - ", " – "),
+        book = String((($t[+String(S.g).slice(1)] || {}).title || 'ליקוטי מוהר"ן') + (S.short && n.filter((t) => t.g === S.g).length > 1 ? " · " + S.short : "")).replace(/[\u0591-\u05C7]/g, "");
+      let P = l("#iyPrint");
+      (P && P.remove(), (P = document.createElement("div")), (P.id = "iyPrint"), (P.className = (side ? "ipr-side" : "ipr-in") + ("b" === O.ipZ ? " ipr-big" : "")));
+      P.innerHTML =
+        '<div class="ipr-top">' + o(book) + " · עם " + o(O.g.join(", ")) + "</div><h1>" + o(ttl) + '</h1><div class="ipr-body">' +
+        (CH.i || []).filter((t) => Array.isArray(t.b)).map((it) => '<div class="ipr-it">' + it.b.map((b, bi) => ("p" === b[0] ? "<p>" + (!bi && it.n ? '<b class="ipr-n ipr-x">' + o(it.n) + "</b> " : "") + b[1] + "</p>" : "h" === b[0] || "ins" === b[0] ? '<div class="ipr-h">' + b[1] + "</div>" : "")).join("") + "</div>").join("") +
+        "</div>";
+      const items = a(".ipr-it", P),
+        txt = (x, sep) => {
+          const it = (x.T.ch.i || [])[x.ii];
+          return it && Array.isArray(it.b) ? it.b.filter((b) => "p" === b[0]).map((b) => b[1]).join(sep) : "";
+        };
+      let num = 0;
+      marks.forEach((m) => {
+        let sp = null;
+        for (const I of items) if ((sp = iyWrap(I, m.w, "ipr-m"))) break;
+        if (!sp) return;
+        const L = m.L.map((x) => ({ lab: x.lab, h: txt(x, side ? "<br>" : " ") })).filter((x) => x.h);
+        if (!L.length) return void sp.replaceWith(...sp.childNodes);
+        if (side) {
+          const k = iyPrLet(++num),
+            N = document.createElement("span");
+          ((N.className = "ipr-note ipr-x"), (N.innerHTML = L.map((x, i) => '<span class="ipr-ne">' + (i ? "" : '<b class="ipr-k">' + k + "</b> ") + '<b class="ipr-lb">' + o(x.lab) + ":</b> " + x.h + "</span>").join("")));
+          sp.parentNode.insertBefore(N, sp);
+          sp.insertAdjacentHTML("afterend", '<sup class="ipr-s ipr-x">' + k + "</sup>");
+        } else {
+          const blk = sp.closest("p,.ipr-h") || sp.parentNode,
+            C = document.createElement("span");
+          ((C.className = "ipr-c ipr-x"), (C.innerHTML = " " + L.map((x) => '(<b class="ipr-lb">' + o(x.lab) + ":</b> " + x.h.trim() + ")").join(" ") + " "));
+          const at = iyPrSentEnd(sp, blk);
+          sp.replaceWith(...sp.childNodes);
+          if (at) {
+            let r = at[1] < at[0].nodeValue.length ? at[0].splitText(at[1]) : at[0].nextSibling;
+            for (; r && 1 === r.nodeType && r.classList.contains("ipr-x"); ) r = r.nextSibling;
+            at[0].parentNode.insertBefore(C, r);
+          } else blk.appendChild(C);
+        }
+      });
+      a("[id]", P).forEach((t) => t.removeAttribute("id"));
+      document.body.appendChild(P);
+      let css = l("#iyPrintCss");
+      (css && css.remove(), (css = document.createElement("style")), (css.id = "iyPrintCss"));
+      css.textContent =
+        "@media screen{#iyPrint{position:fixed!important;top:0;left:0;width:184mm;visibility:hidden;pointer-events:none;z-index:-1}}@media print{@page{size:A4 portrait;margin:15mm 13mm 16mm}html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}body>*:not(#iyPrint){display:none!important}body>#iyPrint{display:block!important;position:static!important;margin:0!important;padding:0!important}}" +
+        "#iyPrint{font-family:'Frank Ruhl Libre','David Libre',serif;direction:rtl;text-align:justify;font-size:13pt;line-height:1.5;color:#000}#iyPrint.ipr-big{font-size:15pt}#iyPrint *{color:#000!important;background:none!important;text-decoration:none!important;box-shadow:none!important}" +
+        "#iyPrint .ipr-top{font-size:9pt;text-align:center;border-bottom:.6pt solid #000;padding-bottom:2pt;margin-bottom:9pt}#iyPrint h1{font-size:1.35em;text-align:center;margin:0 0 10pt;line-height:1.25}" +
+        "#iyPrint .ipr-body::after{content:'';display:block;clear:both}#iyPrint .ipr-it p{margin:0 0 6pt;orphans:2;widows:2}#iyPrint .ipr-h{font-weight:700;margin:8pt 0 3pt;break-after:avoid}#iyPrint .ipr-n{font-size:1.1em}" +
+        "#iyPrint.ipr-side{--f:.36}#iyPrint.ipr-side .ipr-body{padding-left:calc((var(--f) + .03)*100%)}#iyPrint .ipr-m{border-bottom:.9pt dotted #000}#iyPrint .ipr-s{font-size:.6em;font-weight:700;line-height:0;margin-right:1pt}" +
+        "#iyPrint .ipr-note{display:block;float:left;clear:left;width:calc(var(--f)/(.97 - var(--f))*100%);margin:2pt 0 7pt calc((var(--f) + .03)/(var(--f) - .97)*100%);font-size:.69em;line-height:1.36;text-align:justify;font-weight:400;border-right:.6pt solid #000;padding-right:5pt;box-sizing:border-box}#iyPrint .ipr-ne{display:block;margin-bottom:3pt}#iyPrint .ipr-k{font-size:1.25em}#iyPrint .ipr-note b,#iyPrint .ipr-c b{font-weight:700}" +
+        "#iyPrint .ipr-c{font-size:.72em;line-height:1.3;font-weight:400}#iyPrint .ipr-rest{columns:2;column-gap:7mm;margin-top:10pt;border-top:.6pt solid #000;padding-top:6pt}#iyPrint .ipr-rest .ipr-note{float:none;width:auto;margin:0 0 6pt;border-right:0;padding-right:0}#iyPrint .ipr-rh{font-weight:700;font-size:.8em;column-span:all;text-align:center;margin-bottom:5pt}";
+      document.head.appendChild(css);
+      try {
+        document.fonts && (await document.fonts.ready);
+      } catch (t) {}
+      if (side) {
+        // רוחב טור הביאורים נקבע לפי כמות הטקסט – כדי שהתורה והביאורים יסתיימו בערך יחד, והביאור יישאר ליד המקום שלו
+        const BD = l(".ipr-body", P),
+          NS = a(".ipr-note", P),
+          meas = () => {
+            const b0 = BD.getBoundingClientRect().top,
+              li = items[items.length - 1];
+            return [li ? li.getBoundingClientRect().bottom - b0 : 0, Math.max(0, ...NS.map((t) => t.getBoundingClientRect().bottom - b0))];
+          };
+        let lo = 0.26,
+          hi = 0.5;
+        for (let i = 0; i < 6; i++) {
+          const f = (lo + hi) / 2;
+          P.style.setProperty("--f", f.toFixed(3));
+          const [mh, nh] = meas();
+          nh > mh ? (lo = f) : (hi = f);
+        }
+        P.style.setProperty("--f", hi.toFixed(3));
+        // ביאורים שמתחילים אחרי סוף התורה (כשיש הרבה יותר ביאור מטקסט) – עוברים לסוף, בשני טורים על כל רוחב הדף
+        const [mh] = meas(),
+          b0 = BD.getBoundingClientRect().top,
+          late = NS.filter((t) => t.getBoundingClientRect().top - b0 > mh - 4);
+        if (late.length) {
+          const R = document.createElement("div");
+          ((R.className = "ipr-rest"), (R.innerHTML = '<div class="ipr-rh">המשך הביאורים</div>'), late.forEach((t) => R.appendChild(t)), P.appendChild(R));
+        }
+      }
+      st("", 1);
+      const done = () => setTimeout(() => (P.remove(), css.remove()), 1500);
+      (window.addEventListener("afterprint", done, { once: !0 }), NAT.print(), setTimeout(done, 12e4));
+    } catch (t) {
+      (console.error(t), st("לא הצלחתי להכין את ההדפסה", 3e3));
+    }
+  }
   function iyApply(e) {
     const R = l("#reader");
     if (!R || !e || null == e.si || !n[e.si] || "V0" !== n[e.si].g || Bt.p !== e || !IYX) return;
@@ -17358,6 +17514,7 @@ function MAIN(t) {
       key = S.id + ":" + (S._rc || S.c).indexOf(S.c[e.ci]),
       X = IYX[key];
     if (!X) return;
+    window.__iy.last = [e, key, X];
     const on = !!s.get("iyunOn", !1);
     let B = l("#iyBar", R);
     if (!B) {
@@ -17367,8 +17524,9 @@ function MAIN(t) {
     B.dataset.k = key + on;
     B.innerHTML =
       '<button type="button" class="iy-tg' + (on ? " on" : "") + '" id="iyTg">' + IC("book") + (on ? "בעיון ✓" : "לימוד בעיון") + "</button>" +
-      (KUN[key] ? '<button type="button" class="iy-tg iy-kun" id="iyKun">📖 חוברת העיון</button>' : "") + (on ? X.tabs.map((t, i) => '<button type="button" class="iy-tb" data-i="' + i + '">' + o(t.t) + (t.list ? "<i>" + t.list.length + "</i>" : "") + "</button>").join("") : "");
+      (KUN[key] ? '<button type="button" class="iy-tg iy-kun" id="iyKun">📖 חוברת העיון</button>' : "") + (on && X.marks && X.marks.length ? '<button type="button" class="iy-tg iy-kun" id="iyPr">' + IC("printer") + "הדפסה עם המבארים</button>" : "") + (on ? X.tabs.map((t, i) => '<button type="button" class="iy-tb" data-i="' + i + '">' + o(t.t) + (t.list ? "<i>" + t.list.length + "</i>" : "") + "</button>").join("") : "");
     l("#iyKun", B) && (l("#iyKun", B).onclick = () => kunOpen(key));
+    l("#iyPr", B) && (l("#iyPr", B).onclick = () => iyPrintSheet(e, key, X));
     l("#iyTg", B).onclick = () => {
       (s.set("iyunOn", !on), on && (a(".iy-pn", R).forEach((t) => t.remove()), a(".iy-m,.iy-l", R).forEach((t) => t.replaceWith(...t.childNodes))), iyApply(e));
     };
@@ -17449,7 +17607,7 @@ function MAIN(t) {
       (iyBack(e), iyLoad().then(() => [350, 1200, 2600].forEach((t) => setTimeout(() => iyApply(e), t))));
     } catch (t) {}
   }
-  window.__iy = { apply: iyApply, hook: iyHook };
+  window.__iy = { apply: iyApply, hook: iyHook, print: iyPrint, sheet: iyPrintSheet };
   // 📖 קונטרס חנוכה (ספר V36): ci – מספר הפרק; בלי ci – רשימת הפרקים
   function chanKun(ci) {
     const si = n.findIndex((t) => "V36" === t.g);
@@ -29545,6 +29703,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-18a", '<img class="ch-ic" src="ic/printer.webp" alt="">', "הדפסת תורה עם המבארים", "בליקוטי מוהר\"ן, במצב \"לימוד בעיון\": כפתור חדש \"הדפסה עם המבארים\". בוחרים אילו מבארים להדפיס, ובאיזו צורה – ביאור בצד (כל מקום מסומן באות, והביאור בטור לידו) או ביאור משולב ברצף (בסוגריים ובכתב קטן, בתוך התורה)."],
       ["2026-12-17b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מדור חדש: ספרי חסידות", "11 ספרים חדשים בספרייה: בעל שם טוב על התורה, כתר שם טוב, קדושת לוי, נועם אלימלך, מאור עינים, דגל מחנה אפרים, בני יששכר, שפת אמת, מי השילוח (מנוקד), תניא ובת עין – עם חיפוש בכולם."],
       ["2026-12-17a", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספרייה פשוטה – רק ללמוד", "למי שרוצה רק ספרים: בהגדרות ← „ספרייה פשוטה” בוחרים „כל הספרים” או „ספרי ברסלב בלבד”, ונשארים עם ספרים, חיפוש, סידור, ברכת המזון, תיקון הכללי, מצפן וסימניות – בלי שאר הכלים. חוזרים לאפליקציה המלאה בכל רגע מההגדרות."],
       ["2026-12-16b", '<img class="ch-ic" src="icon-192.png" alt="">', "שיתוף לסטטוס – מזמינים עוד לומדים", "בתמונות ששולחים מהאפליקציה מופיע בגדול \"ברסלב PRO – כל ספרי רבנו בחינם\", ובטקסט שמתחת לתמונה הקישור הראשון הוא להורדת האפליקציה – כך כל מי שרואה את הסטטוס יכול להוריד בלחיצה."],
