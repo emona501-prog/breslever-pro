@@ -39942,6 +39942,151 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         (e || i || c || LT || BK || SC || HKQ || HLQ) && (history.replaceState(history.state, "", location.pathname), setTimeout(fastReveal, 550));
       } catch (t) {}
     })());
+  // 📢 מודעות מרחוק: קובץ ann.json באתר (בגיטהאב). כל מודעה בתוקף שעוד לא הוצגה – קופצת על כל המסך, בלי צורך בעדכון האפליקציה.
+  // רק טקסטים וקישורים מהקובץ של בעל האפליקציה; כל הטקסט עובר הימלטות (אין HTML מבחוץ), וקישורים רק https.
+  const ANN = {
+    url: rt.replace(/\/?$/, "/") + "ann.json",
+    list: [],
+    safe(u) {
+      return /^https:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? String(u) : "";
+    },
+    img(u) {
+      u = String(u || "");
+      return /^ic\/[a-z0-9_]+\.(webp|png)$/i.test(u) ? u : this.safe(u);
+    },
+    live(A, now) {
+      const f = Date.parse(A.from || ""),
+        t = Date.parse(A.to || "");
+      return A && A.id && !(f && now < f) && !(t && now > t);
+    },
+    async get(u) {
+      const H = NAT.P("CapacitorHttp");
+      if (H && /^https:/.test(u)) {
+        const r = await H.get({ url: u, headers: { "Cache-Control": "no-cache" } });
+        if (r.status >= 400) throw new Error("http" + r.status);
+        return "string" == typeof r.data ? JSON.parse(r.data) : r.data;
+      }
+      const r = await fetch(u, { cache: "no-store" });
+      if (!r.ok) throw new Error("http" + r.status);
+      return r.json();
+    },
+    async load() {
+      let d = null;
+      try {
+        d = await this.get(this.url + "?t=" + Math.floor(Date.now() / 6e4));
+      } catch (t) {}
+      if (!d)
+        try {
+          d = await this.get("ann.json");
+        } catch (t) {}
+      this.list = d && Array.isArray(d.list) ? d.list.filter((A) => A && "string" == typeof A.id) : [];
+      return this.list;
+    },
+    cur() {
+      const now = Date.now();
+      return this.list.find((A) => this.live(A, now));
+    },
+    open(A) {
+      if (!A) return;
+      let R = document.getElementById("annOv");
+      R && R.remove();
+      R = document.createElement("div");
+      R.id = "annOv";
+      R.className = "ann-ov";
+      const B = (A.btns || [])
+        .map((b, i) => {
+          const u = this.safe(b.url);
+          if (!u && !b.page) return "";
+          const im = this.img(b.ic ? "ic/" + b.ic + ".webp" : "");
+          return '<button type="button" class="ann-b' + (i ? " ann-b2" : "") + '" data-i="' + i + '">' + (im ? '<img src="' + o(im) + '" alt="">' : "") + "<span>" + o(b.t || "") + (b.s ? "<small>" + o(b.s) + "</small>" : "") + "</span></button>";
+        })
+        .join("");
+      const ner = Array.isArray(A.ner) && A.ner.length ? '<div class="ann-ner">' + A.ner.map((t, i) => (1 === i ? "<b>" + o(t) + "</b>" : o(t))).join("<br>") + "</div>" : "";
+      R.innerHTML =
+        '<div class="ann-in"><button type="button" class="ann-x" aria-label="סגירה">×</button><div class="ann-glow"></div>' +
+        (this.img(A.img) ? '<img class="ann-img" src="' + o(this.img(A.img)) + '" alt="">' : "") +
+        (A.kick ? '<div class="ann-k">' + o(A.kick) + "</div>" : "") +
+        (A.title ? "<h2>" + o(A.title) + "</h2>" : "") +
+        (A.sub ? '<div class="ann-s">' + o(A.sub) + "</div>" : "") +
+        (A.line ? '<div class="ann-l">' + o(A.line) + "</div>" : "") +
+        (A.quote ? '<div class="ann-ln"></div><div class="ann-q">' + o(A.quote) + (A.qsrc ? "<small>" + o(A.qsrc) + "</small>" : "") + "</div>" : "") +
+        ner +
+        B +
+        '<button type="button" class="ann-skip">המשך לאפליקציה</button></div>';
+      document.body.appendChild(R);
+      const close = () => (R.classList.add("out"), setTimeout(() => R.remove(), 220));
+      R.querySelector(".ann-x").onclick = R.querySelector(".ann-skip").onclick = close;
+      R.querySelectorAll(".ann-b").forEach((t) => {
+        t.onclick = () => {
+          const b = (A.btns || [])[+t.dataset.i] || {};
+          b.page && A.page ? this.page(A) : this.safe(b.url) && NAT.openUrl(this.safe(b.url));
+        };
+      });
+    },
+    page(A) {
+      const P = A.page || {};
+      let R = document.getElementById("annPg");
+      R && R.remove();
+      R = document.createElement("div");
+      R.id = "annPg";
+      R.className = "ann-pg";
+      const songs = (A.btns || [])
+        .filter((b) => this.safe(b.url))
+        .map((b, i) => '<button type="button" class="ann-song" data-u="' + o(this.safe(b.url)) + '"><img src="ic/' + o(/^[a-z0-9_]+$/.test(b.ic || "") ? b.ic : "note") + '.webp" alt=""><span>' + o(b.t || "") + (b.s ? "<small>" + o(b.s) + "</small>" : "") + "</span></button>")
+        .join("");
+      const secs = (P.secs || [])
+        .map(
+          (S) =>
+            '<div class="ann-sec">' + o(S.h || "") + "</div>" +
+            (S.cards || [])
+              .map((c) => '<div class="ann-card"><div class="ann-ct">' + o(c.t || "") + '</div><div class="ann-cb">' + o(c.b || "") + '</div><div class="ann-cs"><span>' + o(c.s || "") + "</span>" + (c.id && /^v\d+g\d+\.\d+\.\d+$/.test(c.id) ? '<button type="button" class="ann-go" data-id="' + o(c.id) + '">פתח במקור</button>' : "") + "</div></div>")
+              .join(""),
+        )
+        .join("");
+      const ner = Array.isArray(A.ner) && A.ner.length ? '<div class="ann-pner">' + A.ner.map((t, i) => (1 === i ? "<b>" + o(t) + "</b>" : o(t))).join("<br>") + "</div>" : "";
+      R.innerHTML =
+        '<div class="ann-ph"><button type="button" class="ann-bk" aria-label="חזרה">›</button>' + (this.img(A.img) ? '<img src="' + o(this.img(A.img)) + '" alt="">' : "") + (A.kick ? '<div class="ann-k">' + o(A.kick) + "</div>" : "") + "<h2>" + o(P.title || A.title || "") + "</h2>" + (P.sub ? "<p>" + o(P.sub) + "</p>" : "") + "</div>" +
+        '<div class="ann-pw">' + (P.intro ? '<div class="ann-pi">' + o(P.intro) + "</div>" : "") + songs + secs + ner + "</div>";
+      document.body.appendChild(R);
+      const ov = document.getElementById("annOv");
+      ov && ov.remove();
+      R.querySelector(".ann-bk").onclick = () => R.remove();
+      R.querySelectorAll(".ann-song").forEach((t) => (t.onclick = () => NAT.openUrl(t.dataset.u)));
+      R.querySelectorAll(".ann-go").forEach((t) => (t.onclick = () => (R.remove(), srcGo(t.dataset.id))));
+    },
+    chip() {
+      const A = this.cur(),
+        H = document.getElementById("homeView");
+      let c = document.getElementById("annChip");
+      if (!A || !A.chip) return void (c && c.remove());
+      if (!H || (c && c.parentNode === H)) return;
+      c && c.remove();
+      c = document.createElement("button");
+      c.type = "button";
+      c.id = "annChip";
+      c.className = "ann-chip";
+      c.innerHTML = (this.img(A.img) ? '<img src="' + o(this.img(A.img)) + '" alt="">' : "") + "<span>" + o(A.chip) + "</span>";
+      c.onclick = () => (A.page ? this.page(A) : this.open(A));
+      H.insertBefore(c, H.firstChild);
+    },
+    async start() {
+      await this.load();
+      setInterval(() => this.chip(), 1500);
+      const go = () => {
+        if (document.getElementById("splash")) return void setTimeout(go, 700);
+        const A = this.cur();
+        if (!A) return;
+        const seen = s.get("annSeen", {}) || {};
+        if (seen[A.id]) return;
+        ((seen[A.id] = Date.now()), s.set("annSeen", seen), this.open(A));
+      };
+      setTimeout(go, 1800);
+    },
+  };
+  window.__ann = ANN;
+  try {
+    ANN.start();
+  } catch (t) {}
   try {
     window.__toast = st;
   } catch (t) {}
