@@ -39922,7 +39922,17 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               } catch (t) {}
             }, 700));
         }
-        if (e && y[e]) (setTimeout(() => Ye(e), 300), t.get("hl") && hlMark(e, t.get("hl")));
+        if (e && y[e]) {
+          (setTimeout(() => Ye(e), 300), t.get("hl") && hlMark(e, t.get("hl")));
+          // 🔗 נכנסו מקישור ששותף: קטע מקופל ("לחצו לפתיחה ולסגירה") נפתח לבד – לא צריך לנחש שיש חץ
+          let n0 = 0;
+          const fo = setInterval(() => {
+            const el = document.getElementById(Ke(e)),
+              ds = el ? a("details.fold", el) : [];
+            if (ds.length) (ds.forEach((d) => (d.open = !0)), clearInterval(fo));
+            else if (++n0 > 40) clearInterval(fo);
+          }, 250);
+        }
         else if (i && /^\d{4}-\d{2}-\d{2}$/.test(i)) {
           const t = new Date(i + "T12:00:00");
           vn.anchor = t;
