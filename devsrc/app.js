@@ -29744,6 +29744,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-20b", '<img class="ch-ic" src="ic/target.webp" alt="">', "מונה חזרות בסידור", "בכל מקום בסידור ובנוסחי התפילה שכתוב לומר משהו כמה פעמים (למשל \"שלוש פעמים\", \"שבע פעמים\" בברכת הלבנה) מופיע כפתור מספר. כל לחיצה מוסיפה אחד, וכשמגיעים למספר הוא נצבע בירוק – כך יודעים בדיוק כמה פעמים אמרתם. לחיצה ארוכה מאפסת."],
       ["2026-12-20a", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עלים לתרופה – מפתח לפי מכתב", "במפתחות של עלים לתרופה נוספה לשונית \"לפי מכתב\": רשימה של כל המכתבים ברצף, ממכתב א עד הסוף, ולחיצה פותחת את המכתב. התצוגה לפי שנים נשארה כרגיל."],
       ["2026-12-18a", '<img class="ch-ic" src="ic/printer.webp" alt="">', "הדפסת תורה עם המבארים", "בליקוטי מוהר\"ן, במצב \"לימוד בעיון\": כפתור חדש \"הדפסה עם המבארים\". בוחרים אילו מבארים להדפיס, ובאיזו צורה – ביאור בצד (כל מקום מסומן באות, והביאור בטור לידו) או ביאור משולב ברצף (בסוגריים ובכתב קטן, בתוך התורה)."],
       ["2026-12-17b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מדור חדש: ספרי חסידות", "11 ספרים חדשים בספרייה: בעל שם טוב על התורה, כתר שם טוב, קדושת לוי, נועם אלימלך, מאור עינים, דגל מחנה אפרים, בני יששכר, שפת אמת, מי השילוח (מנוקד), תניא ובת עין – עם חיפוש בכולם."],
@@ -40126,6 +40127,117 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     },
   };
   window.__ann = ANN;
+  // 🔢 מונה חזרות: בכל מקום שכתוב לומר משהו כמה פעמים – "(שלוש פעמים)", "(ואומרים ג' פעמים:)" – כפתור מספר שעולה בכל לחיצה
+  const RPC = {
+    NUM: { שתי: 2, שני: 2, "ב'": 2, שלוש: 3, שלש: 3, שלשה: 3, שלושה: 3, "ג'": 3, ארבע: 4, "ד'": 4, חמש: 5, "ה'": 5, שש: 6, "ו'": 6, שבע: 7, "ז'": 7, שמונה: 8, "ח'": 8, תשע: 9, "ט'": 9, עשר: 10, "י'": 10, "י\"ב": 12, "י\"ג": 13 },
+    RX: /\((?:[^()]{0,80}?\s)?(שתי|שני|ב['׳]|שלושה|שלשה|שלוש|שלש|ג['׳]|ארבע|ד['׳]|חמש|ה['׳]|שש|ו['׳]|שבע|ז['׳]|שמונה|ח['׳]|תשע|ט['׳]|עשר|י['׳]|י["״][בג])\s+פעמים[^()]{0,60}\)|\(\s*ג["״]פ\s*\)/,
+    st: null,
+    load() {
+      if (this.st) return this.st;
+      let v = null;
+      try {
+        v = JSON.parse(localStorage.getItem("lmhrn_repc") || "null");
+      } catch (e) {}
+      // הספירה נשמרת עד 12 שעות (כדי שלא תישאר ממחר)
+      this.st = v && v.t && Date.now() - v.t < 432e5 ? v : { t: Date.now(), c: {} };
+      return this.st;
+    },
+    save() {
+      try {
+        this.st.t = Date.now();
+        localStorage.setItem("lmhrn_repc", JSON.stringify(this.st));
+      } catch (e) {}
+    },
+    num(m) {
+      if (!m[1]) return 3;
+      const k = m[1].replace("׳", "'").replace("״", '"');
+      return this.NUM[k] || 0;
+    },
+    paint(b) {
+      const n = +b.dataset.n,
+        c = this.load().c[b.dataset.k] || 0;
+      b.classList.toggle("done", c >= n);
+      b.innerHTML = c >= n ? "✓ " + n + "/" + n : c + "/" + n;
+      b.setAttribute("aria-label", "מונה: " + c + " מתוך " + n + ". לחיצה מוסיפה, לחיצה ארוכה מאפסת");
+    },
+    scan(item) {
+      item.dataset.rc = "1";
+      if ((item.textContent || "").indexOf("פעמים") < 0 && (item.textContent || "").indexOf('ג"פ') < 0) return;
+      const id = item.dataset.id || item.id || "";
+      // רק בסידור ובנוסחי התפילה (לא בספרי לימוד, שם "שלוש פעמים" הוא חלק מהדברים)
+      try {
+        const e = y[id], cat = e && ($t[+String(e.s.g).slice(1)] || {}).cat;
+        if ("sidur" !== cat && "misc" !== cat) return;
+      } catch (x) {
+        return;
+      }
+      const tw = document.createTreeWalker(item, NodeFilter.SHOW_TEXT),
+        nodes = [];
+      for (let n; (n = tw.nextNode()); ) !n.parentNode.closest("button,.rpc,.item-h,.marks") && this.RX.test(n.nodeValue) && nodes.push(n);
+      let k = 0;
+      nodes.forEach((n) => {
+        let t = n;
+        for (let m; t && (m = this.RX.exec(t.nodeValue)); ) {
+          const cnt = this.num(m);
+          if (!cnt) break;
+          const rest = t.splitText(m.index + m[0].length),
+            b = document.createElement("button");
+          b.type = "button";
+          b.className = "rpc";
+          b.dataset.n = cnt;
+          b.dataset.k = id + "#" + k++;
+          this.paint(b);
+          rest.parentNode.insertBefore(b, rest);
+          t = rest;
+        }
+      });
+    },
+    tick() {
+      this.tm = 0;
+      document.querySelectorAll(".item:not([data-rc])").forEach((it) => {
+        try {
+          this.scan(it);
+        } catch (e) {}
+      });
+    },
+    soon() {
+      this.tm || (this.tm = setTimeout(() => this.tick(), 120));
+    },
+    init() {
+      new MutationObserver(() => this.soon()).observe(document.body, { childList: !0, subtree: !0 });
+      let lp = 0, lpT = 0;
+      const B = (e) => e.target.closest && e.target.closest(".rpc");
+      document.addEventListener("pointerdown", (e) => {
+        const b = B(e);
+        b && ((lp = 0), clearTimeout(lpT), (lpT = setTimeout(() => {
+          lp = 1;
+          delete this.load().c[b.dataset.k];
+          this.save();
+          this.paint(b);
+          try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch (x) {}
+          st("המונה אופס");
+        }, 650)));
+      }, !0);
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => document.addEventListener(ev, () => clearTimeout(lpT), !0));
+      document.addEventListener("click", (e) => {
+        const b = B(e);
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (lp) return void (lp = 0);
+        const S = this.load(), n = +b.dataset.n, c = Math.min(n, (S.c[b.dataset.k] || 0) + 1);
+        S.c[b.dataset.k] = c;
+        this.save();
+        this.paint(b);
+        try { navigator.vibrate && navigator.vibrate(c >= n ? [30, 60, 30] : 15); } catch (x) {}
+      }, !0);
+      this.soon();
+    },
+  };
+  try {
+    RPC.init();
+  } catch (e) {}
+  window.__rpc = RPC;
   try {
     ANN.start();
   } catch (t) {}
