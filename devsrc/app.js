@@ -19385,6 +19385,104 @@ function MAIN(t) {
       }
     });
   }
+  // ===== ❓ העוזר: שלושה מצבים – שאלה / חיפוש בספרים / באפליקציה (ו"אוטומטי" שמזהה לבד) =====
+  const BOT_MODES = [
+    ["auto", "אוטומטי"],
+    ["q", "שאלה"],
+    ["books", "חיפוש בספרים"],
+    ["app", "באפליקציה"],
+  ];
+  const BOT_MODE_PH = {
+    auto: "למשל: איך מגדילים אותיות? · כמה תורות על שמחה?",
+    q: "למשל: באיזה יום נפטר רבי נתן?",
+    books: "למשל: שמחה · ההתבודדות · אזמרה",
+    app: "למשל: איך מגדילים אותיות? · איפה הלוח?",
+  };
+  function botModeGet() {
+    const m_ = s.get("botMode", "auto");
+    return BOT_MODES.some((x) => x[0] === m_) ? m_ : "auto";
+  }
+  // שאלה של עובדה: מתי / באיזה יום / באיזו שנה / איפה – על פטירה, הילולא, לידה
+  const BOT_QQ = /( מתי | באיזה (יומ|תאריכ|חודש) | איזה (יומ|תאריכ) | באיזו שנה | איזו שנה | מה התאריכ | איפה | היכנ | באיזו עיר | איפה נקבר | מקומ קבורת | יומ הפטירה | יומ ההילולא | יומ ההילולה )/;
+  const BOT_QDIE = /(נפטר|נפטרה|הסתלק|נסתלק|הסתלקות|פטירת|פטירה|הילולא|הילולה|יארצייט|יאהרצייט|יומ השנה|נקבר|קבור|ציונ)/,
+    BOT_QBORN = /(נולד|נולדה|לידת|הולדת|יומ הולדת)/;
+  // עובדות מהמקורות על צדיקי ברסלב והבעל שם טוב (מה שאין בלוח ההילולות: שנה ומקום)
+  const BOT_FACTS = [
+    { n: "רבי נחמן מברסלב", al: ["רבנו", "רבינו", "רבי נחמנ", "מוהרנ", "רבנו הקדוש", "נחמנ מברסלב"], born: ["Nisan", 1, 5532, "במז׳יבוז׳"], died: ["Tishri", 18, 5571, "באומן"], bur: "באומן", src: "v9g10.6.0", srcL: 'חיי מוהר"ן' },
+    { n: "רבי נתן מברסלב", al: ["רבי נתנ", "מוהרנת", "רנת", "נתנ מברסלב", "הרב נתנ"], born: ["Shevat", 15, 5540, "בנמירוב"], died: ["Tevet", 10, 5605, "בברסלב"], bur: "בברסלב", src: "v47g6.0.0", srcL: 'עלים לתרופה · ספור הסתלקות מוהרנ"ת' },
+    { n: "רבי ישראל בעל שם טוב", al: ["הבעל שמ טוב", "בעל שמ טוב", "הבעשט", "בעשט", "הבעש\"ט"], born: ["Elul", 18, 5458, ""], died: ["Sivan", 6, 5520, "במז׳יבוז׳"], bur: "במז׳יבוז׳" },
+  ];
+  // תאריך עברי (חודש באנגלית כמו בלוח, יום, שנה) → יום בשבוע ותאריך לועזי
+  function botHebDay(mon, day, yr) {
+    try {
+      const st0 = new Date(yr - 3761, 7, 1);
+      for (let i = -40; i < 420; i++) {
+        const d_ = new Date(st0);
+        d_.setDate(d_.getDate() + i);
+        const h_ = Po(d_);
+        if (h_ && h_.year === yr && h_.mon === mon && h_.day === day) return d_;
+      }
+    } catch (x) {}
+    return null;
+  }
+  function botFactLine(F, kind) {
+    const D = F[kind];
+    if (!D) return "";
+    const d_ = botHebDay(D[0], D[1], D[2]),
+      ds = k(D[1], !0) + " ב" + (Dt[D[0]] || D[0]) + " " + k(D[2] % 1e3, !0);
+    return (d_ ? "ביום " + zt[d_.getDay()] + ", " : "") + ds + (d_ ? " (" + d_.getDate() + "." + (d_.getMonth() + 1) + "." + d_.getFullYear() + ")" : "") + (D[3] ? " " + D[3] : "");
+  }
+  const botNmN = (x) => " " + botNorm(String(x).replace(/["'״׳]/g, "")).replace(/(^| )(הרב|רבי|ר|הרה|הצדיק|הקדוש|זיע|זצל|זיעא|זצוקל|מרנ|רבנ)(?= |$)/g, " ").replace(/\s+/g, " ").trim() + " ";
+  function botFact(t) {
+    const q = " " + botNorm(t) + " ",
+      born = BOT_QBORN.test(q),
+      die = BOT_QDIE.test(q) || / מתי | באיזה יומ | באיזה תאריכ /.test(q);
+    if (!born && !die && !/ איפה | היכנ | נקבר /.test(q)) return null;
+    const rest = botNmN(q.replace(/ (מתי|באיזה|איזה|איזו|באיזו|יומ|תאריכ|חודש|שנה|מה|התאריכ|של|את|היה|הוא|היא|נפטר|נפטרה|הסתלק|נסתלק|הסתלקות|פטירת|פטירה|הילולא|הילולה|ההילולא|ההילולה|יארצייט|נולד|נולדה|לידת|הולדת|איפה|היכנ|עיר|נקבר|קבור|מקומ|קבורת|ציונ|תגיד|לי|בבקשה|אתה|יודע|יודעת|ה)(?= )/g, " "));
+    if (rest.trim().length < 2) return null;
+    const toks = rest.trim().split(" ").filter((w) => w.length > 1);
+    // 1) עובדות מלאות (שנה, יום בשבוע, מקום)
+    const F = BOT_FACTS.find((f) => {
+      const AL = [f.n].concat(f.al).map(botNmN),
+        OK = new Set((AL.join(" ") + " מברסלב הקדוש").split(" ").filter(Boolean));
+      // כל המילים בשאלה שייכות לשם הזה (כדי ש"רבי נחמן מטשערין" לא יתחלף ברבנו)
+      return toks.every((w) => OK.has(w)) && AL.some((A) => A.trim() && A.trim().split(" ").every((w) => rest.includes(" " + w + " ")));
+    });
+    const src = (id, lb) => (id && y[id] ? '<button class="btn sm" data-fs="' + o(id) + '">📖 ' + o(lb || Msrc(y[id])) + "</button>" : "");
+    if (F) {
+      const W = / איפה | היכנ | נקבר | קבור | ציונ /.test(q) && !/ מתי | באיזה /.test(q);
+      const ans = W ? F.n + " נקבר " + F.bur + "." : born ? F.n + " נולד " + botFactLine(F, "born") + "." : F.n + " נפטר " + botFactLine(F, "died") + ".";
+      const extra = born || W ? [] : (uo.hsrc[F.n.replace(/^רבי /, "הרב ").replace("הרב נחמן", "רבי נחמן")] || []).slice(0, 3);
+      return '<div class="bot-a bot-fact"><div class="bot-fa">' + o(ans) + '</div><div class="bot-more">' + (F.src && !born && !W ? src(F.src, F.srcL) : "") + extra.filter((x) => x.id !== F.src).map((x) => src(x.id, x.l)).join("") + '</div><div class="bot-note">רוצים את כל המקורות? בחרו למעלה "חיפוש בספרים".</div></div>';
+    }
+    if (born) return null;
+    // 2) לוח ההילולות: יום ההילולא של כל צדיק שבלוח
+    const H = [];
+    const scan = (DB, main) =>
+      Object.keys(DB).forEach((key) =>
+        (DB[key] || []).forEach((nm) => {
+          const N = botNmN(nm),
+            hit = toks.filter((w) => N.includes(" " + w + " ")).length;
+          hit && hit === toks.length && H.push({ key, nm, main, len: N.length, ex: N.trim().split(" ").length === toks.length });
+        }),
+      );
+    scan(yo, 1);
+    scan(yo2, 0);
+    if (!H.length) return null;
+    H.sort((x, z) => z.ex - x.ex || z.main - x.main || x.len - z.len);
+    // שם מדויק – רק הוא; אחרת עד 3, בלי כפילויות של אותו יום
+    const seenK = new Set(),
+      HH = (H[0].ex ? H.filter((h_) => h_.ex) : H).filter((h_) => !seenK.has(h_.key) && seenK.add(h_.key)).slice(0, 3);
+    const gk = (d_) => (d_.length > 1 ? d_.slice(0, -1) + "״" + d_.slice(-1) : d_ + "׳");
+    const L = HH.map((h_) => {
+      const [mo_, dd] = h_.key.split("|"),
+        sr = (uo.hsrc[h_.nm] || []).slice(0, 2).map((x) => src(x.id, x.l)).join("");
+      return '<div class="bot-fa">' + o(m(g(String(h_.nm)))) + " – יום ההילולא: " + o(gk(dd)) + " ב" + o(mo_) + "</div>" + (sr ? '<div class="bot-more">' + sr + "</div>" : "");
+    });
+    return '<div class="bot-a bot-fact">' + (HH.length > 1 ? '<div class="bot-note">מצאתי בלוח ההילולות:</div>' : "") + L.join("") + '<div class="bot-note">התאריך מלוח ההילולות שבאפליקציה. שנה ומקום – בספרים ("חיפוש בספרים").</div></div>';
+  }
+  window.__botFact = (t) => botFact(t);
+  window.__botOpen = (t) => botOpen(t);
   // 🎙️ מיקרופון כללי לכל שדה: מדברים – המילים נכתבות תוך כדי, ואחרי 3 שניות שקט (או לחיצה נוספת) מבצע
   function micAttach(inp, done, after) {
     if (!inp || !botMicOk() || inp._mic) return null;
@@ -19415,7 +19513,7 @@ function MAIN(t) {
         [["🛠️ פעולות", ["פתח לי תהלים פרק צ ותריץ את המסך", "תקריא לי את התיקון הכללי עם סימון", "פתח לי שמות הצדיקים ותקריא", "צור לי סטטוס על מעלת ההתבודדות", "צור לי חוברת על שמחה", "תזכיר לי תיקון חצות"]], ["✨ בינה מלאכותית (מפתח אישי)", ["תעשה לי סיכום מעשי של תורה רפב", "תסביר לי בפשטות את תורה א", "✨ מה רבנו אומר על שמחה כשקשה?"]], ["📚 על הספרים", ["איפה רבנו מדבר על התבודדות", "כמה תורות יש בחלק ב׳", "כמה פעמים מופיע רצון", "שם אמו של רבנו", "עצה להינצל מכעס"]], ["🧭 לימוד", ["מה כדאי ללמוד עכשיו?", "דיבורים על תפילה", "דיבורים על שמחה"]], ["📖 סיפורים", ["ספר לי סיפור על הבעל שם טוב", "ספר לי משל על שמחה", "תקריא לי את המעשה מהחכם והתם", "ספר לי סיפור", "עוד סיפור"]], ["💪 חיזוק", ["תחזק אותי באמונה", "אני מיואש, קשה לי", "תן לי חיזוק"]], ["🕯️ זמנים", ["מתי נכנסת שבת", "מתי השקיעה היום", "עד מתי קריאת שמע"]], ["⚙️ האפליקציה", ["איך מגדילים אותיות?", "איך משתפים כתמונה?", "מה חדש באפליקציה"]]]
           .map((t) => '<div class="bx-g"><b>' + t[0] + '</b><div class="bx-l">' + t[1].map((t) => '<button type="button" class="bx-i" data-ch="' + o(t) + '">' + o(t) + "</button>").join("") + "</div></div>")
           .join("") +
-        '</details><div id="botLog"></div><div class="bot-me" id="botMe" hidden></div><div id="botR" class="bot-res"></div><div class="bot-row"><div class="bot-in"><input type="text" id="botQ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="למשל: איך מגדילים אותיות? · כמה תורות על שמחה?" enterkeyhint="send"><button id="botX" aria-label="ניקוי" hidden>✕</button></div>' + (botMicOk() ? '<button type="button" class="bot-mic" id="botMic" aria-label="לדבר עם העוזר"><img src="ic/mic.webp" alt=""></button>' : "") + '<button class="btn pri" id="botGo">שאל</button></div></div>',
+        '</details><div id="botLog"></div><div class="bot-me" id="botMe" hidden></div><div id="botR" class="bot-res"></div><div class="bot-row"><div class="bot-modes" id="botModes" role="radiogroup" aria-label="מה אני מחפש">' + BOT_MODES.map((m_) => '<button type="button" data-bm="' + m_[0] + '" class="' + (botModeGet() === m_[0] ? "on" : "") + '">' + m_[1] + "</button>").join("") + '</div><div class="bot-in"><input type="text" id="botQ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="למשל: איך מגדילים אותיות? · כמה תורות על שמחה?" enterkeyhint="send"><button id="botX" aria-label="ניקוי" hidden>✕</button></div>' + (botMicOk() ? '<button type="button" class="bot-mic" id="botMic" aria-label="לדבר עם העוזר"><img src="ic/mic.webp" alt=""></button>' : "") + '<button class="btn pri" id="botGo">שאל</button></div></div>',
     );
     l("#aiBar", e) && (l("#aiBar", e).onclick = () => (Wt(), setTimeout(aiSheet, 230)));
     if (TH && l("#botTeach", e)) {
@@ -19425,6 +19523,15 @@ function MAIN(t) {
       };
       l("#botTeach", e).onclick = show;
     }
+    a("[data-bm]", e).forEach(
+      (b_) =>
+        (b_.onclick = () => {
+          s.set("botMode", b_.dataset.bm);
+          a("[data-bm]", e).forEach((x) => x.classList.toggle("on", x === b_));
+          const q_ = l("#botQ", e);
+          q_ && ((q_.placeholder = BOT_MODE_PH[b_.dataset.bm] || q_.placeholder), q_.focus());
+        }),
+    );
     const i = l("#botQ", e),
       c = l("#botR", e),
       LG = l("#botLog", e),
@@ -19468,6 +19575,16 @@ function MAIN(t) {
           return ((botPend = null), (c.innerHTML = t.full), a("[data-qa]", c).forEach((e) => (e.onclick = () => (Wt(), setTimeout(t.acts[+e.dataset.qa], 230)))));
         }
         botPend = null;
+        // ❓ מצב "שאלה" (או שאלה שזוהתה לבד): קודם תשובה ישירה – תאריך, שנה, מקום – ורק אחר כך המקורות
+        const MD = botModeGet();
+        if ("q" === MD || ("auto" === MD && BOT_QQ.test(" " + botNorm(t) + " "))) {
+          const fa = botFact(t);
+          if (fa) {
+            c.innerHTML = fa;
+            a("[data-fs]", c).forEach((b_) => (b_.onclick = () => (Wt(), setTimeout(() => Ye(b_.dataset.fs), 230))));
+            return;
+          }
+        }
         // 🧭 לימוד מודרך
         {
           const PK = (t, e) => {
@@ -19678,13 +19795,15 @@ function MAIN(t) {
           G = W.flatMap((t) => t.go || []),
           R = W.some((t) => ["distress", "sad", "date", "parsha", "time", "rude", "who", "help"].includes(t.k)) ? 0 : T.rest && T.rest.split(" ").filter((t) => t && !botStopN.has(t) && !["היומ", "עכשיו", "השבוע", "לכמ", "לכולמ"].includes(t)).length,
           e = W.length && !R ? { r: [] } : botFind(W.length ? T.rest : t);
+        // 📚 מצב "חיפוש בספרים" – בלי פונקציות של האפליקציה
+        "books" === botModeGet() && (e.r = []);
         // שיחת חולין ("איך אתה מרגיש") – רק תשובה, בלי מקורות ותוצאות לא קשורות
         W.length && e.r.length && !BOT_SRC_STRONG.test(" " + botNorm(T.rest || "") + " ") && (e.r = e.r.filter((t) => t.sc >= 2.5));
         // 📚 שאלה על תוכן הספרים
         let QV = null;
         const QT = W.length ? T.rest : t,
-          FB = botBooksOnce === t,
-          AQ = !FB && botIsAppQ(QT) && !BOT_SRC_STRONG.test(" " + botNorm(QT) + " "),
+          FB = botBooksOnce === t || "books" === botModeGet(),
+          AQ = "app" === botModeGet() || (!FB && botIsAppQ(QT)) && !BOT_SRC_STRONG.test(" " + botNorm(QT) + " "),
           LRH = AQ || e.r.some((t) => t.sc >= 1e3);
         botBooksOnce = null;
         // 🧭 שאלה על האפליקציה ולא נמצאה פונקציה – לא מחפשים בספרים מעצמנו; מציעים לשלוח לעורך או לחפש בספרים
@@ -29796,6 +29915,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-20f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר: שאלה, חיפוש בספרים או באפליקציה", "מעל תיבת העוזר בוחרים מה מחפשים: \"שאלה\" – תשובה ישירה (למשל \"באיזה יום נפטר רבי נתן?\" – יום, תאריך עברי ולועזי ומקום, עם המקור), \"חיפוש בספרים\" – מקורות בספרים, \"באפליקציה\" – פונקציות והגדרות. \"אוטומטי\" מזהה לבד."],
       ["2026-12-20e", '<img class="ch-ic" src="ic/calendar.webp" alt="">', "הלוח – אחורה עד ימי הבעל שם טוב", "במעבר המהיר לתאריך אפשר לבחור עכשיו שנים עד ת\"נ (1690) – לראות תאריכים, ימים וזמנים מימי הבעל שם טוב, רבנו ותלמידיו."],
       ["2026-12-20d", '<img class="ch-ic" src="ic/search.webp" alt="">', "כפתור חיפוש", "בחיפוש, ליד המיקרופון, נוסף כפתור זכוכית מגדלת: כותבים מילה או ביטוי ולוחצים עליו – בלי לחפש את כפתור החיפוש במקלדת."],
       ["2026-12-20c", '<img class="ch-ic" src="ic/search.webp" alt="">', "חיפוש: מציאת ספר לבחירה", "בחיפוש, מעל שורת הספרים, נוספה תיבה קטנה לחיפוש ספר. כותבים למשל \"זוהר\", ונשארים רק הספרים המתאימים. לוחצים על ספר כדי לחפש רק בו (או Enter לבחירת הראשון), ואפשר לבחור כמה ספרים."],
