@@ -9745,6 +9745,8 @@ function MAIN(t) {
     if (!a) return null;
     const o = "phrase" === e ? [a] : a.split(" ").filter(Boolean),
       s = o.map((t) => {
+        // עם "אותיות שימוש": ו' החיבור בתחילת מילה שחיפשו לא מחייבת ("והוא" ימצא גם "הוא", "ובשמחה" גם "בשמחה")
+        l.pfx && /^ו[א-ת]{3,}$/.test(t) && (t = t.slice(1));
         const e = t
           .split(" ")
           .map((t) => rc(t, !!l.loose))
