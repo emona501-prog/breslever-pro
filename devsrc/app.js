@@ -30671,6 +30671,7 @@ function doGet(e){
     }
   }
   const seaCache = {};
+  const SEA_MID = /^(?:ו?(?:כי|לכן|ולכן|על כן|ועל כן|וזה|זהו|וזהו|זה|נמצא|ונמצא|והנה|הנה|ואז|אז|היינו|דהיינו|שהוא|והוא|והם|וכן|כמו|וכמו|ובזה|בזה|ע"י|ועל ידי|על ידי|אבל|אך|רק|גם|וגם|ואף|אף|ואם|אם|כנ"ל|שזהו|שזה|ובפרט|ועוד|עוד|היום)(?=\s|,))/;
   function seaPool(S) {
     if (!S) return [];
     if (seaCache[S.k] && seaCache[S.k].length) return seaCache[S.k];
@@ -30680,13 +30681,19 @@ function doGet(e){
       for (const x of h) {
         const v = +String(x.s.g || "").slice(1);
         if (!SEA_V.includes(v) || x.s.dup || !x.it || !x.it.b || !x.it.b.length) continue;
+        // 👮 "שוטר" הדיבורים: לא מתוך נוסחי תפילה (קונטרס האמירות – שם יש פתיחות כמו "היום יום ששי בשבת…" שאינן דיבור)
+        if (/^v14g/.test(String(x.s.id || ""))) continue;
         const raw = x.it.b.filter((t) => "p" === t[0]).map((t) => String(t[1])).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
         const plain = raw.replace(/[֑-ׇ]/g, "");
         if (!S.re.test(plain)) continue;
+        // ההקשר של כל הקטע צריך להתאים לפס שגלוי לכולם, לא רק המשפט
+        if (PRL_NO.test(plain)) continue;
         // משפט קצר שמזכיר את הזמן (בין נקודה / נקודתיים)
         raw.split(/(?<=[:.])\s+/).forEach((seg) => {
           const p = seg.replace(/[֑-ׇ]/g, "").trim();
           if (p.length < 40 || p.length > 440 || !S.re.test(p) || SEA_BAD.test(p) || /סגלה|סגולה|מינקת|חלבה/.test(p) || PRL_NO.test(p)) return;
+          // משפט שאי אפשר להבין לבד: אמצע מהלך ("כי…", "ולכן…", "וזהו…"), או פתיחה לנוסח שבא אחריו ("…אומרים:")
+          if (SEA_MID.test(p) || (/(אומרים|אומר|יאמר|יאמרו|לומר|שאומרים|ויאמר)\s*:\s*$/.test(p))) return;
           const kk = p.slice(0, 40);
           seen.has(kk) || (seen.add(kk), out.push({ t: seg.replace(/\s*\(([^)]*)\)/g, (m0, q) => (/^ו?עיי?[ןנ]/.test(q.replace(/[\u0591-\u05C7]/g, "").trim()) ? "" : m0)).trim(), id: x.id, src: "", sea: S.lbl }));
         });
@@ -41226,7 +41233,27 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           }
         } else if ("qh:" === String(t).slice(0, 3)) {
           const e = scUnhex(String(t).slice(3));
-          y[e] ? Ye(e) : It("random");
+          if (!y[e]) It("random");
+          else {
+            Ye(e);
+            // 📍 קופצים בדיוק למשפט שהופיע בווידג'ט ומסמנים אותו (קטע ארוך – לא רק לתחילתו)
+            try {
+              const W = s.get("wdgQ", []) || [],
+                q = W.find((x) => x && x.id === e);
+              if (q && q.t) {
+                const T0 = m(g(String(q.t))).replace(/^[^\u05d0-\u05ea]+/, ""),
+                  C0 = T0.split(/[,.:;!?()]/)[0].replace(/["'״׳\[\]–-]/g, " ").replace(/\s+/g, " ").trim().split(" "),
+                  ph = (C0.length >= 3 ? C0 : T0.replace(/["'״׳.,:;!?()\[\]–-]/g, " ").replace(/\s+/g, " ").trim().split(" ")).slice(0, 5).join(" ");
+                let n = 0;
+                const go = () => {
+                  const el = document.getElementById(Ke(e));
+                  if (!el) return void (++n < 20 && setTimeout(go, 250));
+                  ph.split(" ").length >= 3 && Oi(ph, el, { q: ph, mode: "phrase", whole: !1 });
+                };
+                setTimeout(go, 500);
+              }
+            } catch (x) {}
+          }
         } else if ("nv:" === String(t).slice(0, 3)) {
           const e = JSON.parse(scUnhex(String(t).slice(3)));
           e && e.v && It(e.v, e.p || {});
