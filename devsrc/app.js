@@ -9399,7 +9399,7 @@ function MAIN(t) {
       n = 0;
     ((t.style.touchAction = "none"),
       t.addEventListener("pointerdown", (r) => {
-        ((l = 0), (a = r.clientX), (o = r.clientY));
+        ((t._pd = 1), (l = 0), (a = r.clientX), (o = r.clientY));
         const f = t.getBoundingClientRect();
         ((s = a - f.left), (n = o - f.top));
         try {
@@ -9420,6 +9420,13 @@ function MAIN(t) {
           }, 2e3)));
       }),
       t.addEventListener("pointermove", (r) => {
+        // 🖱️ במחשב: מעבר עכבר מעל הכפתור (בלי לחיצה) לא מזיז אותו – רק אחרי לחיצה
+        if ("mouse" === r.pointerType && !r.buttons) {
+          // נשאר "מוכן לגרירה" בלי שהעכבר לחוץ (השחרור הלך לאיבוד) – מבטלים
+          (t._pd || 2 === l) && (clearTimeout(i), clearTimeout(c), t.classList.remove("moving"), 2 === l && e.snap && e.snap(), (l = 0), (t._pd = 0));
+          return;
+        }
+        if (!t._pd) return;
         if (2 === l) {
           const i = t.getBoundingClientRect(),
             c = Math.max(0, Math.min(innerWidth - i.width, r.clientX - s)),
@@ -9433,7 +9440,7 @@ function MAIN(t) {
         }
       }),
       t.addEventListener("pointerup", () => {
-        if ((clearTimeout(i), clearTimeout(c), 2 === l)) {
+        if (((t._pd = 0), clearTimeout(i), clearTimeout(c), 2 === l)) {
           (t.classList.remove("moving"), e.snap && e.snap());
           const i = t.getBoundingClientRect();
           (e.save(i.left / innerWidth, i.top / innerHeight), (t._skip = !0));
@@ -9441,7 +9448,7 @@ function MAIN(t) {
         l = 0;
       }),
       t.addEventListener("pointercancel", () => {
-        (clearTimeout(i), clearTimeout(c), t.classList.remove("moving"), (l = 0));
+        ((t._pd = 0), clearTimeout(i), clearTimeout(c), t.classList.remove("moving"), (l = 0));
       }),
       t.addEventListener(
         "click",
