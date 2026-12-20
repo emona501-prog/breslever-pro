@@ -11194,6 +11194,40 @@ function MAIN(t) {
       let r = null;
       const p = i && n.some((t) => t.g === i && t.dup) ? [...new Set(n.filter((t) => t.g === i && t.sub).map((t) => t.sub))] : [];
       let h = null;
+      // ✉️ עלים לתרופה: לשונית נוספת במפתחות – "לפי מכתב" (רשימת כל המכתבים ברצף). ברירת המחדל נשארת "לפי שנים".
+      const LT = null != ee && /עלים לתרופה/.test(m(($t[ee] || {}).title || "")),
+        lm = LT ? s.get("tocLet_" + ee, "y") : "y";
+      if (LT) {
+        t = t.replace('<div class="toc">', '<div class="lib-subs toc-subs"><button data-tl="y" class="' + ("l" === lm ? "" : "on") + '">לפי שנים</button><button data-tl="l" class="' + ("l" === lm ? "on" : "") + '">לפי מכתב</button></div><div class="toc">');
+        const bind = () => a("#iBody [data-tl]").forEach((b) => (b.onclick = () => (s.set("tocLet_" + ee, b.dataset.tl), Ft.index())));
+        if ("l" === lm) {
+          n.forEach((S) => {
+            if ("tikkun" === S.id || !f(S)) return;
+            const L = [];
+            S.c.forEach((C) => {
+              const yr = (/[א-ת]{2,4}"[א-ת]\s*$/.exec(m(C.t || "")) || [""])[0].trim();
+              C.i.forEach((I) => {
+                if (!I.n || !I.id) return;
+                const fp = Array.isArray(I.b) ? I.b.find((b) => "p" === b[0] && "string" == typeof b[1]) : null,
+                  sn = fp ? m(g(fp[1])).replace(/^בעזרת השם יתברך,?\s*|^ברוך השם,?\s*|^בע"ה,?\s*/, "").trim() : "";
+                L.push(l('<span class="kk"></span>מִכְתָּב ' + o(I.n) + (sn ? ' <small style="opacity:.7;font-weight:400">· ' + o(sn.length > 46 ? sn.slice(0, 44).replace(/\s+\S*$/, "") + "…" : sn) + "</small>" : ""), yr, "l2", 'data-mk="' + o(I.id) + '"'));
+              });
+            });
+            L.length > 1 && (t += '<div class="grp">' + S.short + " · " + L.length + " מכתבים</div>" + L.join(""));
+          });
+          t += "</div>";
+          e.innerHTML = t;
+          bind();
+          a("#iBody [data-mk]").forEach((b) => (b.onclick = () => Ye(b.dataset.mk, !0)));
+          // תחילת כל מכתב (תאריך ומקום) מופיעה אחרי שהספר נטען
+          try {
+            const bk = ee;
+            LZ.on && LZ.miss([bk]).length && LZ.ensure([bk]).then(() => "index" === Bt.v && ee === bk && "toc" === Pc && Ft.index()).catch(() => {});
+          } catch (t) {}
+          return;
+        }
+        setTimeout(bind, 0);
+      }
       (p.length > 1 &&
         ((h = s.get("tocSub_" + ee, p[0])),
         p.includes(h) || (h = p[0]),
@@ -29703,6 +29737,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-20a", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עלים לתרופה – מפתח לפי מכתב", "במפתחות של עלים לתרופה נוספה לשונית \"לפי מכתב\": רשימה של כל המכתבים ברצף, ממכתב א עד הסוף, ולחיצה פותחת את המכתב. התצוגה לפי שנים נשארה כרגיל."],
       ["2026-12-18a", '<img class="ch-ic" src="ic/printer.webp" alt="">', "הדפסת תורה עם המבארים", "בליקוטי מוהר\"ן, במצב \"לימוד בעיון\": כפתור חדש \"הדפסה עם המבארים\". בוחרים אילו מבארים להדפיס, ובאיזו צורה – ביאור בצד (כל מקום מסומן באות, והביאור בטור לידו) או ביאור משולב ברצף (בסוגריים ובכתב קטן, בתוך התורה)."],
       ["2026-12-17b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מדור חדש: ספרי חסידות", "11 ספרים חדשים בספרייה: בעל שם טוב על התורה, כתר שם טוב, קדושת לוי, נועם אלימלך, מאור עינים, דגל מחנה אפרים, בני יששכר, שפת אמת, מי השילוח (מנוקד), תניא ובת עין – עם חיפוש בכולם."],
       ["2026-12-17a", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספרייה פשוטה – רק ללמוד", "למי שרוצה רק ספרים: בהגדרות ← „ספרייה פשוטה” בוחרים „כל הספרים” או „ספרי ברסלב בלבד”, ונשארים עם ספרים, חיפוש, סידור, ברכת המזון, תיקון הכללי, מצפן וסימניות – בלי שאר הכלים. חוזרים לאפליקציה המלאה בכל רגע מההגדרות."],
