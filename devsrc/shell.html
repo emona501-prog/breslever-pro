@@ -348,6 +348,8 @@ textarea{width:100%;min-height:120px;resize:vertical;line-height:1.6}
 .sinput input{flex:1;border:0;background:transparent;font-size:18px;padding:10px 4px;outline:none;font-family:var(--text-font)}
 .sopts{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 2px;scrollbar-width:none}
 .sopts::-webkit-scrollbar{display:none}
+.sbf{padding:8px 14px 0}.sbf input{width:100%;box-sizing:border-box;border:1px solid var(--line,#d8c9a8);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;background:var(--card,#fffaf0);color:inherit}
+#sScope.flt{flex-wrap:wrap}#sScope .pill.fh{display:none}
 .pill{flex-shrink:0;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 12px;font-size:13.5px;white-space:nowrap}
 .pill.on{background:var(--navy);color:#f6efdc;border-color:var(--navy)}
 :root[data-theme="night"] .pill.on{background:var(--gold);color:#111;border-color:var(--gold)}
@@ -1622,6 +1624,7 @@ body.styv-open{overflow:hidden}
     <button class="pill" data-sx="part">חלק ממילה</button>
     <button class="pill" data-sx="nob">התעלם מסוגריים</button>
   </div>
+  <div class="sbf" id="sBookFw"><input id="sBookF" type="search" enterkeyhint="done" autocomplete="off" placeholder="חיפוש ספר לבחירה (למשל: זוהר)" aria-label="חיפוש ספר לבחירה"></div>
   <div class="sopts" id="sScope"></div>
   <div class="sstat" id="sStat"></div>
   <div id="sRes"></div>

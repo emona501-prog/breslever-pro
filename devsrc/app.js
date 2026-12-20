@@ -10449,6 +10449,9 @@ function MAIN(t) {
       a("#sScope .pill").forEach((e) => {
         e.dataset.tor || e.classList.toggle("on", t ? t.includes(e.dataset.sc) : e.dataset.sc === Nc.scope);
       });
+      try {
+        window.__sbfRun && l("#sBookF") && l("#sBookF").value && window.__sbfRun();
+      } catch (x) {}
     }
     try {
       !(function () {
@@ -10796,6 +10799,39 @@ function MAIN(t) {
               ((Nc.nw = +t.dataset.nw), s.set("nearW", Nc.nw), qc());
             }),
         ),
+        (function () {
+          // 🔎 חיפוש ספר בתוך שורת הספרים – כותבים "זוהר" ורואים רק אותו, לוחצים ובוחרים
+          const F = l("#sBookF");
+          if (!F || F._on) return;
+          F._on = 1;
+          const N = (x) => m(String(x || "")).replace(/["'״׳\-–־.,:]/g, "").replace(/\s+/g, " ").trim(),
+            L = (x) => N(x).replace(/[וי]/g, ""),
+            run = () => {
+              const q = N(F.value),
+                ql = L(F.value),
+                box = l("#sScope");
+              box.classList.toggle("flt", !!q);
+              a("#sScope .pill").forEach((p) => {
+                const fixed = "all" === p.dataset.sc || p.dataset.tor || p.classList.contains("on");
+                const t = N(p.textContent),
+                  hit = t.includes(q) && (q.includes(" ") || t.split(" ").some((w) => w.startsWith(q.split(" ")[0]))) || (ql.length > 1 && t.split(" ").some((w) => L(w).startsWith(ql) || (/^[והבלמשכ]/.test(w) && L(w.slice(1)).startsWith(ql))));
+                p.classList.toggle("fh", !!q && !fixed && !hit);
+              });
+              a("#sScope .sopt-l").forEach((e) => (e.style.display = q ? "none" : ""));
+              box.scrollLeft = 0;
+            };
+          F.addEventListener("input", run);
+          F.addEventListener("keydown", (e) => {
+            if ("Enter" !== e.key) return;
+            e.preventDefault();
+            const c = a("#sScope .pill:not(.fh)").filter((p) => "all" !== p.dataset.sc && !p.dataset.tor && !p.classList.contains("on")),
+              q = N(F.value),
+              p = c.find((p) => N(p.textContent).startsWith(q) || L(p.textContent).startsWith(L(F.value))) || c[0];
+            p && p.click();
+            F.blur();
+          });
+          window.__sbfRun = run;
+        })(),
         (l("#sScope [data-tor]").onclick = () =>
           (function () {
             const t = (t) =>
@@ -29746,6 +29782,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-20c", '<img class="ch-ic" src="ic/search.webp" alt="">', "חיפוש: מציאת ספר לבחירה", "בחיפוש, מעל שורת הספרים, נוספה תיבה קטנה לחיפוש ספר. כותבים למשל \"זוהר\", ונשארים רק הספרים המתאימים. לוחצים על ספר כדי לחפש רק בו (או Enter לבחירת הראשון), ואפשר לבחור כמה ספרים."],
       ["2026-12-20b", '<img class="ch-ic" src="ic/target.webp" alt="">', "מונה חזרות בסידור", "בכל מקום בסידור ובנוסחי התפילה שכתוב לומר משהו כמה פעמים (למשל \"שלוש פעמים\", \"שבע פעמים\" בברכת הלבנה) מופיע כפתור מספר. כל לחיצה מוסיפה אחד, וכשמגיעים למספר הוא נצבע בירוק – כך יודעים בדיוק כמה פעמים אמרתם. לחיצה ארוכה מאפסת."],
       ["2026-12-20a", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עלים לתרופה – מפתח לפי מכתב", "במפתחות של עלים לתרופה נוספה לשונית \"לפי מכתב\": רשימה של כל המכתבים ברצף, ממכתב א עד הסוף, ולחיצה פותחת את המכתב. התצוגה לפי שנים נשארה כרגיל."],
       ["2026-12-18a", '<img class="ch-ic" src="ic/printer.webp" alt="">', "הדפסת תורה עם המבארים", "בליקוטי מוהר\"ן, במצב \"לימוד בעיון\": כפתור חדש \"הדפסה עם המבארים\". בוחרים אילו מבארים להדפיס, ובאיזו צורה – ביאור בצד (כל מקום מסומן באות, והביאור בטור לידו) או ביאור משולב ברצף (בסוגריים ובכתב קטן, בתוך התורה)."],
