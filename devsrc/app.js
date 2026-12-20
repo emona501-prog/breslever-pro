@@ -10972,7 +10972,21 @@ function MAIN(t) {
         (l("#sClear").onclick = () => {
           ((l("#sq").value = ""), (Nc.q = ""), qc(), l("#sq").focus());
         }),
-        micAttach(l("#sq"), (t) => ((Nc.q = t), qc(), l("#sq").blur()), l("#sClear")));
+        micAttach(l("#sq"), (t) => ((Nc.q = t), qc(), l("#sq").blur()), l("#sClear")),
+        (function () {
+          // 🔍 כפתור "חפש" ליד המיקרופון – למי שלא מוצא את כפתור החיפוש במקלדת
+          if (l("#sGo")) return;
+          const g = document.createElement("button");
+          ((g.type = "button"), (g.id = "sGo"), (g.className = "mic-b sgo"), g.setAttribute("aria-label", "חפש"), (g.innerHTML = '<img src="ic/search.webp" alt="">'));
+          g.onclick = (e) => {
+            e.preventDefault();
+            const q = l("#sq");
+            if (!q.value.trim()) return void (q.focus(), st("כתבו מילה או ביטוי לחיפוש", 2e3));
+            ((Nc.q = q.value), qc(), q.blur());
+          };
+          const sc = l("#sClear");
+          sc.parentNode.insertBefore(g, sc);
+        })());
     }
     ((l("#sq").value = Nc.q), qc(!1, !0), Nc.q || setTimeout(() => l("#sq").focus(), 200));
   };
@@ -29782,6 +29796,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-20d", '<img class="ch-ic" src="ic/search.webp" alt="">', "כפתור חיפוש", "בחיפוש, ליד המיקרופון, נוסף כפתור זכוכית מגדלת: כותבים מילה או ביטוי ולוחצים עליו – בלי לחפש את כפתור החיפוש במקלדת."],
       ["2026-12-20c", '<img class="ch-ic" src="ic/search.webp" alt="">', "חיפוש: מציאת ספר לבחירה", "בחיפוש, מעל שורת הספרים, נוספה תיבה קטנה לחיפוש ספר. כותבים למשל \"זוהר\", ונשארים רק הספרים המתאימים. לוחצים על ספר כדי לחפש רק בו (או Enter לבחירת הראשון), ואפשר לבחור כמה ספרים."],
       ["2026-12-20b", '<img class="ch-ic" src="ic/target.webp" alt="">', "מונה חזרות בסידור", "בכל מקום בסידור ובנוסחי התפילה שכתוב לומר משהו כמה פעמים (למשל \"שלוש פעמים\", \"שבע פעמים\" בברכת הלבנה) מופיע כפתור מספר. כל לחיצה מוסיפה אחד, וכשמגיעים למספר הוא נצבע בירוק – כך יודעים בדיוק כמה פעמים אמרתם. לחיצה ארוכה מאפסת."],
       ["2026-12-20a", '<img class="ch-ic" src="ic/quill.webp" alt="">', "עלים לתרופה – מפתח לפי מכתב", "במפתחות של עלים לתרופה נוספה לשונית \"לפי מכתב\": רשימה של כל המכתבים ברצף, ממכתב א עד הסוף, ולחיצה פותחת את המכתב. התצוגה לפי שנים נשארה כרגיל."],
