@@ -39408,6 +39408,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     nat: !1,
     spk: 0,
     S: [],
+    P: [],
     v: 0,
     corr: 0,
     acc: 0,
@@ -39441,28 +39442,39 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     onText(t, n) {
       if (!this.on || !t) return;
       const now = performance.now();
-      ((this.heard = t), this.nat || (this.vadT = now));
-      // קצב: מילים שנשמעו מול זמן דיבור, בחלון של ~10 שניות דיבור
+      ((this.heard = t), (this.txtT = now), this.nat || (this.vadT = now));
+      // גיבוי לקצב (לפני שיש מיקום בטקסט): מילים שנשמעו מול זמן דיבור
       if (n > 0) {
         const S = this.S;
         (S.length && n < S[S.length - 1].n) || S.push({ n, s: this.spk });
-        while (S.length > 2 && this.spk - S[1].s > 10) S.shift();
+        while (S.length > 2 && this.spk - S[1].s > 8) S.shift();
         const a = S[0],
           z = S[S.length - 1];
-        if (z.s - a.s > 2.5 && z.n > a.n) {
-          const est = Math.max(0.7, Math.min(5, (z.n - a.n) / (z.s - a.s)));
-          this.rate = 0.65 * this.rate + 0.35 * est;
-        }
+        this.P.length < 2 && z.s - a.s > 1.5 && z.n > a.n && (this.rate = 0.5 * this.rate + 0.5 * Math.max(0.6, Math.min(10, (z.n - a.n) / (z.s - a.s))));
       }
       const H = t.split(/\s+/).map((w) => this.nk(w)).filter((k) => k.length > 1).slice(-8);
       if (H.length < 2) return;
       this.build();
       if (!this.W.length) return;
       this.pos < 0 && (this.pos = Math.max(0, this.atY(this.view().top + 0.3 * this.view().h) - 1));
-      let r = this.align(H, this.pos - 40, this.pos + 220);
+      let r = this.align(H, this.pos - 40, this.pos + 300);
       (!r || r.sc < 1.2) && H.length >= 4 && (r = this.align(H, 0, this.W.length) || r);
       if (!r) return void this.paintHeard(!1);
-      ((this.pos = r.last), (this.lastHit = Date.now()), this.mark(), this.paintHeard(!0), this.steer());
+      const jump = Math.abs(r.last - this.pos) > 120;
+      ((this.pos = r.last), (this.lastHit = Date.now()), this.mark(), this.paintHeard(!0));
+      // ⏱️ הקצב האמיתי: כמה מילים בטקסט התקדם הקורא, מול זמן הדיבור (מספיק שנקלטו מילים פה ושם)
+      const P = this.P;
+      (jump && (P.length = 0), P.push({ p: this.pos, s: this.spk }));
+      while (P.length > 2 && this.spk - P[1].s > 7) P.shift();
+      if (P.length >= 2) {
+        const a = P[0],
+          z = P[P.length - 1];
+        if (z.s - a.s > 1.2 && z.p > a.p) {
+          const est = Math.max(0.6, Math.min(10, (z.p - a.p) / (z.s - a.s)));
+          this.rate = 0.4 * this.rate + 0.6 * est;
+        }
+      }
+      this.steer();
     },
     mark() {
       const q = this.rect(this.pos);
@@ -39471,21 +39483,18 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("vfw", new Highlight(q.r));
       } catch (t) {}
     },
-    // תיקון עדין: הזיהוי מאחר בערך שנייה, אז העין כבר כמה מילים קדימה. רוצים שהיא תהיה באמצע המסך
+    // היכן העין עכשיו: הזיהוי מאחר בערך שנייה, אז העין כבר כמה מילים קדימה. רוצים שהיא תהיה באמצע המסך
     steer() {
-      const q = this.rect(Math.min(this.W.length - 1, this.pos + Math.round(this.rate * 0.9))) || this.rect(this.pos);
+      const q = this.rect(Math.min(this.W.length - 1, this.pos + Math.round(this.rate * 1))) || this.rect(this.pos);
       if (!q) return;
       const v = this.view(),
         d = q.b.top - (v.top + 0.45 * v.h);
-      if (Math.abs(d) > 0.55 * v.h) {
-        // קפיצה גדולה (דילג בעמוד) – רק אם שתי מדידות רצופות מסכימות
-        const ok = this.agree != null && Math.abs(this.agree - this.pos) < 25;
+      if (Math.abs(d) > 0.6 * v.h) {
+        const ok = this.agree != null && Math.abs(this.agree - this.pos) < 30;
         ((this.agree = this.pos), ok && ((this.want = d), (this.corr = 0)));
         return;
       }
-      this.agree = null;
-      const base = this.rate * (this.ppw || 8);
-      this.corr = Math.max(-0.7 * base, Math.min(0.7 * base, d / 3));
+      ((this.agree = null), (this.corr = d * 0.7));
     },
     loop() {
       if (!this.on) return;
@@ -39493,10 +39502,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         dt = Math.min(0.1, (now - (this._t || now)) / 1e3);
       this._t = now;
       (now - this.ppwT > 3e3 || !this.ppw) && this.W && this.measure();
-      const act = now - this.vadT < (this.nat ? 1100 : 1800);
+      const vadOk = this.nat && now - (this.vadSeen || 0) < 2500,
+        act = vadOk ? now - this.vadT < 1100 : now - (this.txtT || 0) < 2500;
       act && (this.spk += dt);
-      const target = act && !ld.touch ? Math.max(0, this.rate * (this.ppw || 8) + this.corr) : 0;
-      ((this.v += (target - this.v) * Math.min(1, dt * 3)), (this.corr *= Math.exp(-dt / 3)));
+      const base = this.rate * (this.ppw || 8),
+        target = act && !ld.touch ? Math.max(0, Math.min(3.5 * base + 40, base + this.corr)) : 0;
+      ((this.v += (target - this.v) * Math.min(1, dt * 5)), (this.corr *= Math.exp(-dt / 1.6)));
       let step = this.v * dt;
       if (this.want && !ld.touch) {
         const w = this.want * Math.min(1, dt * 4);
@@ -39533,7 +39544,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       let hd = null;
       try {
         P.addListener("partial", (r) => this.onText((r && r.text) || "", (r && r.n) || 0)).then((h) => (this.hdP = h));
-        P.addListener("vad", (r) => ((this.nat = !0), this.onVad(!!(r && r.v)))).then((h) => (this.hdV = h));
+        P.addListener("vad", (r) => ((this.nat = !0), (this.vadSeen = performance.now()), this.onVad(!!(r && r.v)))).then((h) => (this.hdV = h));
         P.addListener("ferr", () => {
           Date.now() - this.netWarn > 2e4 && ((this.netWarn = Date.now()), st("אין חיבור לזיהוי הדיבור – בודק שוב…", 2500));
         }).then((h) => (this.hdE = h));
@@ -39586,7 +39597,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     start() {
       if (this.on) return;
       if (!botMicOk()) return void st("אין זיהוי דיבור במכשיר הזה");
-      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), (this.rate = 2), (this.S = []), (this.spk = 0), (this.v = 0), (this.corr = 0), (this.acc = 0), (this._t = 0), (this.ppw = 0), (this.nat = !1), (this.vadT = 0), (this.agree = null), this.bar().classList.add("on"), this.paintHeard(!0));
+      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), (this.rate = 2.5), (this.S = []), (this.P = []), (this.spk = 0), (this.v = 0), (this.corr = 0), (this.acc = 0), (this._t = 0), (this.ppw = 0), (this.nat = !1), (this.vadT = 0), (this.agree = null), this.bar().classList.add("on"), this.paintHeard(!0));
       const sm = document.querySelector("#vfBar small");
       sm && (sm.textContent = "קראו בקול – הדף יגלול לפי הקצב שלכם");
       try {
