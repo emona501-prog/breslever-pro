@@ -50,10 +50,12 @@ for S in ST:
     if S.get('e'):
         mm = re.search(rx(S['e']) + '[.:?!]?', segs[-1]); assert mm, ('end', S['t']); segs[-1] = segs[-1][:mm.end()]
     segs = [x.strip() for x in segs if x.strip()]
+    ck, cp = 0, 0  # הביאורים לפי הסדר – כל חיפוש ממשיך מאחרי הקודם
     for ph, tr in S.get('ins', []):
-        for k, x in enumerate(segs):
-            mm = re.search(rx(ph) + '[.:?!,]?', x)
-            if mm: segs[k] = x[:mm.end()] + ' <small>(' + tr + ')</small>' + x[mm.end():]; break
+        for k in range(ck, len(segs)):
+            x = segs[k]; mm = re.compile(rx(ph) + '[.:?!,]?').search(x, cp if k == ck else 0)
+            if mm:
+                add = ' <small>(' + tr + ')</small>'; segs[k] = x[:mm.end()] + add + x[mm.end():]; ck, cp = k, mm.end() + len(add); break
         else: raise AssertionError(('ins', S['t'], ph))
     dafname = C[S['a'][0]]['t'].replace('דַּף', 'דף')
     src = 'תלמוד ירושלמי · מסכת %s · %s · %s' % (S['m'], head, dafname)
