@@ -2,7 +2,9 @@ package com.chaiproductions.breslovpro;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,6 +41,9 @@ public class SttPlugin extends Plugin {
     private boolean stopping = false;
     private boolean heard = false, done = false;
     private long silenceMs = 3000, startAt = 0, lastSound = 0;
+    // 📖 keep: מצב "גלילה לפי הקריאה" – מקשיב ברצף עד stop, בלי לסיים בשקט, ובלי הצפצוף בכל התחלה מחדש
+    private boolean keep = false, muted = false;
+    private RecognitionListener lsn;
     private static final long MAX_MS = 40000, NO_SPEECH_MS = 7000;
 
     @PluginMethod
@@ -67,16 +72,25 @@ public class SttPlugin extends Plugin {
             try {
                 stopAll();
                 cur = call; best = ""; acc = ""; heard = false; done = false; stopping = false;
+                keep = call.getBoolean("keep", false);
+                if (keep) mute(true);
                 silenceMs = Math.max(500, call.getInt("silence", 2000));
                 startAt = System.currentTimeMillis(); lastSound = startAt;
-                sr = SpeechRecognizer.createSpeechRecognizer(getContext());
-                sr.setRecognitionListener(new RecognitionListener() {
+                lsn = new RecognitionListener() {
                     @Override public void onReadyForSpeech(Bundle b) { emit("ready", ""); }
                     @Override public void onBeginningOfSpeech() { heard = true; lastSound = System.currentTimeMillis(); }
                     @Override public void onRmsChanged(float db) { if (db > 4.5f) lastSound = System.currentTimeMillis(); }
                     @Override public void onBufferReceived(byte[] b) { }
                     @Override public void onEndOfSpeech() { }
                     @Override public void onError(int e) {
+                        if (keep && !stopping && e != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            commit("");
+                            if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || e == SpeechRecognizer.ERROR_SERVER) emit("ferr", "" + e);
+                            boolean fresh = e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == 11 || e == SpeechRecognizer.ERROR_SERVER;
+                            boolean slow = e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT;
+                            restartKeep(fresh, slow ? 1500 : (fresh ? 400 : 60));
+                            return;
+                        }
                         // הטלפון עצר לבד באמצע הפסקה קצרה – ממשיכים להקשיב עד 3 שניות שקט
                         if (!stopping && (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) { commit(""); restart(); return; }
                         commit(""); finish(acc, e);
@@ -90,7 +104,9 @@ public class SttPlugin extends Plugin {
                         if (!t.isEmpty() && !t.equals(best)) { best = t; heard = true; lastSound = System.currentTimeMillis(); emit("partial", (acc + " " + t).trim()); }
                     }
                     @Override public void onEvent(int t, Bundle b) { }
-                });
+                };
+                sr = SpeechRecognizer.createSpeechRecognizer(getContext());
+                sr.setRecognitionListener(lsn);
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("lang", "he-IL"));
@@ -113,6 +129,11 @@ public class SttPlugin extends Plugin {
         if (t == null || t.isEmpty()) t = best;
         if (t != null && !t.isEmpty()) acc = (acc.isEmpty() ? t : acc + " " + t).trim();
         best = "";
+        if (keep) {
+            // שומרים רק את המילים האחרונות – מספיק כדי לדעת איפה הקורא נמצא
+            String[] w = acc.split("\\s+");
+            if (w.length > 40) { StringBuilder sb = new StringBuilder(); for (int k = w.length - 40; k < w.length; k++) sb.append(k > w.length - 40 ? " " : "").append(w[k]); acc = sb.toString(); }
+        }
     }
 
     private void restart() {
@@ -120,6 +141,33 @@ public class SttPlugin extends Plugin {
             if (done || sr == null || stopping) return;
             try { sr.startListening(lastIntent); } catch (Exception e) { finish(acc, -1); }
         }, 120);
+    }
+
+    private void restartKeep(boolean fresh, long delay) {
+        h.postDelayed(() -> {
+            if (done || stopping || lastIntent == null) return;
+            try {
+                if (fresh || sr == null) {
+                    try { if (sr != null) { sr.cancel(); sr.destroy(); } } catch (Exception x) { }
+                    sr = SpeechRecognizer.createSpeechRecognizer(getContext());
+                    sr.setRecognitionListener(lsn);
+                }
+                sr.startListening(lastIntent);
+            } catch (Exception x) { restartKeep(true, 1200); }
+        }, delay);
+    }
+
+    // 🔇 בלי הצפצוף של הטלפון בכל פעם שהזיהוי מתחיל מחדש
+    private void mute(boolean on) {
+        if (on == muted) return;
+        try {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            int d = on ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE;
+            for (int st : new int[] { AudioManager.STREAM_MUSIC, AudioManager.STREAM_SYSTEM }) {
+                try { am.adjustStreamVolume(st, d, 0); } catch (Exception x) { }
+            }
+            muted = on;
+        } catch (Exception x) { }
     }
 
     private void endNow() {
@@ -132,6 +180,7 @@ public class SttPlugin extends Plugin {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (done || sr == null) return;
+            if (keep) { h.postDelayed(this, 500); return; }
             long now = System.currentTimeMillis();
             if (heard && now - lastSound >= silenceMs) { endNow(); return; }
             if (!heard && now - startAt >= NO_SPEECH_MS) { finish("", 0); return; }
@@ -153,6 +202,8 @@ public class SttPlugin extends Plugin {
         if (done) return;
         done = true;
         h.removeCallbacks(tick);
+        if (muted) h.postDelayed(() -> mute(false), 600);
+        keep = false;
         PluginCall c = cur; cur = null;
         h.post(this::stopAll);
         if (c == null) return;
@@ -182,7 +233,13 @@ public class SttPlugin extends Plugin {
     }
 
     @Override
-    protected void handleOnDestroy() { h.post(this::stopAll); }
+    protected void handleOnDestroy() { mute(false); h.post(this::stopAll); }
+
+    @Override
+    protected void handleOnPause() {
+        // יוצאים מהאפליקציה – מפסיקים להקשיב ומחזירים את הצלילים
+        if (keep && !done) { stopping = true; commit(""); finish(acc, 0); }
+    }
 
     // ===== גיבוי: חלון הדיבור של הטלפון =====
     @PluginMethod

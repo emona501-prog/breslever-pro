@@ -29915,6 +29915,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-21a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "גלילה לפי הקריאה בקול", "קוראים בקול – והדף גולל לפי הקצב שלכם: עוצרים – הוא עוצר, ממשיכים – הוא ממשיך, והמילה שאתם קוראים מסומנת. מפעילים בכפתור הצף ✦ ← \"גלילה לפי הקריאה בקול\", או בכפתור המיקרופון שבסרגל הגלילה האוטומטית."],
       ["2026-12-20f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר: שאלה, חיפוש בספרים או באפליקציה", "מעל תיבת העוזר בוחרים מה מחפשים: \"שאלה\" – תשובה ישירה (למשל \"באיזה יום נפטר רבי נתן?\" – יום, תאריך עברי ולועזי ומקום, עם המקור), \"חיפוש בספרים\" – מקורות בספרים, \"באפליקציה\" – פונקציות והגדרות. \"אוטומטי\" מזהה לבד."],
       ["2026-12-20e", '<img class="ch-ic" src="ic/calendar.webp" alt="">', "הלוח – אחורה עד ימי הבעל שם טוב", "במעבר המהיר לתאריך אפשר לבחור עכשיו שנים עד ת\"נ (1690) – לראות תאריכים, ימים וזמנים מימי הבעל שם טוב, רבנו ותלמידיו."],
       ["2026-12-20d", '<img class="ch-ic" src="ic/search.webp" alt="">', "כפתור חיפוש", "בחיפוש, ליד המיקרופון, נוסף כפתור זכוכית מגדלת: כותבים מילה או ביטוי ולוחצים עליו – בלי לחפש את כפתור החיפוש במקלדת."],
@@ -38994,6 +38995,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             if (
               ("bug" === r && bugReport(),
               "auto" === r && ld.toggle(),
+              "vfol" === r && vfl.toggle(),
               "music" === r && Sf(),
               "random" === r && It("random"),
               "settings" === r && It("settings"),
@@ -39189,7 +39191,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       ((t = document.createElement("div")),
         (t.id = "asBar"),
         (t.innerHTML =
-          '<button class="ibtn" data-a="pp">⏸</button><button class="ibtn" data-a="slow">🐢</button><input type="range" min="5" max="150" step="1"><span class="v"></span><button class="ibtn" data-a="fast">🐇</button><button class="ibtn as-pin" data-a="pin" aria-label="כפתור קבוע במסך"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg></button><button class="ibtn" data-a="x">✕</button>'),
+          '<button class="ibtn" data-a="pp">⏸</button><button class="ibtn" data-a="slow">🐢</button><input type="range" min="5" max="150" step="1"><span class="v"></span><button class="ibtn" data-a="fast">🐇</button><button class="ibtn as-pin" data-a="pin" aria-label="כפתור קבוע במסך"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg></button><button class="ibtn as-vf" data-a="vf" aria-label="גלילה לפי הקריאה בקול"><img src="ic/mic.webp" alt="" style="width:24px;height:24px"></button><button class="ibtn" data-a="x">✕</button>'),
         document.body.appendChild(t));
       const e = l("input", t),
         i = l(".v", t),
@@ -39210,13 +39212,14 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             "slow" === i && ((O.asSpeed = Math.max(5, O.asSpeed - 5)), j(), c()),
             "fast" === i && ((O.asSpeed = Math.min(150, O.asSpeed + 5)), j(), c()),
             "pin" === i && asPinAsk(),
+            "vf" === i && vfl.start(),
             "x" === i && this.stop());
         }),
         t
       );
     },
     start() {
-      ((this.on = !0), (this.paused = !1), (this.acc = 0), (this.last = 0), asFabState());
+      (vfl.on && vfl.stop(), (this.on = !0), (this.paused = !1), (this.acc = 0), (this.last = 0), asFabState());
       const t = this.bar();
       (t.classList.add("on"), (l("[data-a=pp]", t).textContent = "⏸"), this.show(), asFabState(), O.asFab || s.get("asPinAsked", !1) ? st("גלילה אוטומטית — מהירות בסרגל למטה", 1600) : (s.set("asPinAsked", !0), setTimeout(asPinAsk, 900)));
       const e = (t) => {
@@ -39262,10 +39265,276 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       { passive: !0 },
     ),
     (l("#cleanExit").onclick = () => document.body.classList.remove("clean")));
+  // 🎙️ גלילה לפי הקריאה: המיקרופון שומע את הקורא, מוצא את המקום בטקסט וגולל לפי הקצב שלו (עוצר כשהוא עוצר)
+  const vfl = {
+    on: !1,
+    W: null, // מילות הטקסט: {k, n (צומת טקסט), o, e}
+    root: null,
+    dirty: !0,
+    pos: -1,
+    want: null,
+    heard: "",
+    lastHit: 0,
+    tries: 0,
+    netWarn: 0,
+    mo: null,
+    rec: null,
+    nk(w) {
+      // מפתח השוואה: בלי ניקוד וטעמים, אותיות סופיות רגילות, בלי ו' וי' באמצע (כתיב מלא/חסר)
+      let t = String(w || "")
+        .replace(/[\u0591-\u05C7]/g, "")
+        .replace(/[^\u05D0-\u05EA0-9]/g, "")
+        .replace(/ך/g, "כ").replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ף/g, "פ").replace(/ץ/g, "צ");
+      return t.length > 2 ? t[0] + t.slice(1).replace(/[וי]/g, "") : t;
+    },
+    cont() {
+      const T = asTgt();
+      if (T) return T.closest ? T : T.body || T;
+      const R = document.getElementById("reader");
+      if (R && R.offsetParent !== null && R.textContent.trim()) return R;
+      const v = document.querySelector(".view.on, .view.active, main");
+      return v || document.body;
+    },
+    build() {
+      const C = this.cont();
+      if (!this.dirty && C === this.root && this.W) return;
+      (this.mo && this.mo.disconnect(), (this.root = C), (this.W = []), (this.dirty = !1), (this.pos = -1));
+      const tw = document.createTreeWalker(C, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => {
+          const p = n.parentElement;
+          if (!p || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          if (p.closest("button,script,style,select,input,textarea,.adm-bar,#asBar,#vfBar,.ms-top,.ms-names,.co-bar,sup")) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      });
+      let n;
+      while ((n = tw.nextNode())) {
+        const re = /\S+/g;
+        let m;
+        while ((m = re.exec(n.nodeValue))) {
+          const k = this.nk(m[0]);
+          k && this.W.push({ k, n, o: m.index, e: m.index + m[0].length });
+        }
+      }
+      try {
+        ((this.mo = new MutationObserver(() => (this.dirty = !0))), this.mo.observe(C, { childList: !0, subtree: !0, characterData: !0 }));
+      } catch (t) {}
+    },
+    rect(i) {
+      const w = this.W && this.W[i];
+      if (!w || !w.n.isConnected) return null;
+      try {
+        const r = document.createRange();
+        (r.setStart(w.n, w.o), r.setEnd(w.n, w.e));
+        const b = r.getBoundingClientRect();
+        return b.width || b.height ? { r, b } : null;
+      } catch (t) {
+        return null;
+      }
+    },
+    view() {
+      const T = asTgt();
+      if (T && T.getBoundingClientRect) {
+        const b = T.getBoundingClientRect();
+        return { top: Math.max(0, b.top), h: Math.min(innerHeight, b.bottom) - Math.max(0, b.top) };
+      }
+      return { top: 0, h: innerHeight };
+    },
+    // המילה הראשונה שנראית במסך – משם מתחילים לחפש
+    firstVisible() {
+      const W = this.W;
+      if (!W || !W.length) return 0;
+      const v = this.view();
+      let lo = 0,
+        hi = W.length - 1;
+      while (lo < hi) {
+        const md = (lo + hi) >> 1,
+          q = this.rect(md);
+        !q || q.b.bottom < v.top + 0.12 * v.h ? (lo = md + 1) : (hi = md);
+      }
+      return lo;
+    },
+    sim(a, b) {
+      if (a === b) return 1;
+      if (a.length < 3 || b.length < 3) return 0;
+      if (a.length > 3 && b.length > 3 && (a.startsWith(b) || b.startsWith(a))) return 0.8;
+      const m = a.length,
+        n = b.length;
+      if (Math.abs(m - n) > 2) return 0;
+      let p = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const c = [i];
+        for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        p = c;
+      }
+      const r = 1 - p[n] / Math.max(m, n);
+      return r >= 0.67 ? r : 0;
+    },
+    // מיישרים את המילים האחרונות שנשמעו מול הטקסט; מחזירים את מקום המילה האחרונה שנמצאה
+    align(H, from, to) {
+      const W = this.W;
+      let best = null;
+      for (let s = Math.max(0, from); s < Math.min(W.length, to); s++) {
+        if (this.sim(H[0], W[s].k) < 0.67 && (H.length < 2 || this.sim(H[1], W[s].k) < 0.67)) continue;
+        let j = s,
+          sc = 0,
+          hit = 0,
+          last = -1;
+        for (let h = 0; h < H.length && j < W.length; h++) {
+          let f = -1;
+          for (let k = 0; k < 3 && j + k < W.length; k++) {
+            const v = this.sim(H[h], W[j + k].k);
+            if (v) {
+              ((f = j + k), (sc += v - 0.15 * k));
+              break;
+            }
+          }
+          f >= 0 ? ((hit++), (last = f), (j = f + 1)) : sc -= 0.2;
+        }
+        if (!hit) continue;
+        const need = Math.min(3, H.length);
+        if (hit < need || hit < 0.5 * H.length) continue;
+        const dist = this.pos >= 0 ? last - this.pos : 0;
+        sc -= dist < -2 ? 0.02 * Math.min(200, -dist) : 0.004 * Math.min(300, dist);
+        (!best || sc > best.sc) && (best = { sc, last });
+      }
+      return best;
+    },
+    onText(t) {
+      if (!this.on || !t) return;
+      this.heard = t;
+      const H = t.split(/\s+/).map((w) => this.nk(w)).filter((k) => k.length > 1).slice(-8);
+      if (H.length < 2) return;
+      this.build();
+      if (!this.W.length) return;
+      this.pos < 0 && (this.pos = Math.max(0, this.firstVisible() - 1));
+      let r = this.align(H, this.pos - 40, this.pos + 220);
+      // לא נמצא קרוב – אולי דילג למקום אחר בדף: מחפשים בכל הטקסט (דורש התאמה חזקה יותר)
+      (!r || r.sc < 1.2) && H.length >= 4 && (r = this.align(H, 0, this.W.length) || r);
+      if (!r) return void this.paintHeard(!1);
+      ((this.pos = r.last), (this.lastHit = Date.now()), this.mark(), this.paintHeard(!0));
+    },
+    mark() {
+      const q = this.rect(this.pos);
+      if (!q) return;
+      try {
+        if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("vfw", new Highlight(q.r));
+      } catch (t) {}
+      const v = this.view(),
+        d = q.b.top - (v.top + 0.38 * v.h);
+      Math.abs(d) > 0.08 * v.h && (this.want = d);
+    },
+    loop() {
+      if (!this.on) return;
+      if (this.want && !ld.touch) {
+        const st_ = this.want * 0.1,
+          s_ = Math.abs(st_) < 1 ? this.want : st_,
+          T = asTgt();
+        (T ? (T.scrollTop += s_) : window.scrollBy(0, s_), (this.want -= s_), Math.abs(this.want) < 1 && (this.want = null));
+      }
+      requestAnimationFrame(() => this.loop());
+    },
+    bar() {
+      let b = document.getElementById("vfBar");
+      return (
+        b ||
+          ((b = document.createElement("div")),
+          (b.id = "vfBar"),
+          (b.innerHTML = '<img src="ic/mic.webp" alt=""><span class="vf-t"><b>גלילה לפי הקריאה</b><small>קראו בקול – הדף יגלול לפי הקצב שלכם</small></span><button type="button" class="ibtn" aria-label="הפסקה">✕</button>'),
+          (b.querySelector("button").onclick = () => this.stop()),
+          document.body.appendChild(b)),
+        b
+      );
+    },
+    paintHeard(ok) {
+      const b = document.getElementById("vfBar");
+      if (!b) return;
+      const sm = b.querySelector("small");
+      (b.classList.toggle("ok", !!ok), b.classList.toggle("lost", !ok), sm && (sm.textContent = ok ? "…" + this.heard.split(/\s+/).slice(-5).join(" ") : "לא מוצא את המקום – קראו עוד כמה מילים"));
+    },
+    listenNat(P) {
+      let hd = null;
+      try {
+        P.addListener("partial", (r) => this.onText((r && r.text) || "")).then((h) => (this.hdP = h));
+        P.addListener("ferr", () => {
+          Date.now() - this.netWarn > 2e4 && ((this.netWarn = Date.now()), st("אין חיבור לזיהוי הדיבור – בודק שוב…", 2500));
+        }).then((h) => (this.hdE = h));
+      } catch (t) {}
+      const go = () => {
+        if (!this.on) return;
+        P.hear({ lang: "he-IL", silence: 6e4, keep: !0 })
+          .then(() => this.on && setTimeout(go, 150))
+          .catch((e) => {
+            if (/permission/.test(String((e && e.message) || e))) return (st("צריך לאשר גישה למיקרופון", 3e3), this.stop());
+            if (/no-inapp/.test(String((e && e.message) || e))) return (st("זיהוי דיבור לא זמין בטלפון הזה (צריך את אפליקציית Google)", 4e3), this.stop());
+            this.on && setTimeout(go, 800);
+          });
+      };
+      ((this.rec = { stop: () => { try { P.stop(); } catch (t) {} } }), go());
+    },
+    listenWeb() {
+      const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!R) return (st("אין זיהוי דיבור בדפדפן הזה"), this.stop(), !1);
+      const r = new R();
+      ((r.lang = "he-IL"), (r.interimResults = !0), (r.continuous = !0), (r.maxAlternatives = 1));
+      let acc = "";
+      ((r.onresult = (ev) => {
+        let part = "";
+        for (let k = ev.resultIndex; k < ev.results.length; k++) {
+          const x = ev.results[k][0].transcript;
+          ev.results[k].isFinal ? (acc = (acc + " " + x).trim().split(/\s+/).slice(-40).join(" ")) : (part += x);
+        }
+        this.onText((acc + " " + part).trim());
+      }),
+        (r.onerror = (e) => {
+          e && "not-allowed" === e.error && (st("צריך לאשר גישה למיקרופון", 3e3), this.stop());
+        }),
+        (r.onend = () => {
+          if (this.on)
+            try {
+              r.start();
+            } catch (t) {
+              setTimeout(() => this.on && this.listenWeb(), 500);
+            }
+        }));
+      try {
+        r.start();
+      } catch (t) {}
+      this.rec = { stop: () => { try { r.onend = null; r.stop(); } catch (t) {} } };
+      return !0;
+    },
+    start() {
+      if (this.on) return;
+      if (!botMicOk()) return void st("אין זיהוי דיבור במכשיר הזה");
+      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), this.bar().classList.add("on"), this.paintHeard(!0));
+      const sm = document.querySelector("#vfBar small");
+      sm && (sm.textContent = "קראו בקול – הדף יגלול לפי הקצב שלכם");
+      const P = NAT.on ? NAT.P("Stt") : null;
+      (P && P.hear ? this.listenNat(P) : this.listenWeb(), this.loop(), asFabState());
+    },
+    stop() {
+      if (!this.on) return;
+      ((this.on = !1), this.rec && this.rec.stop(), (this.rec = null));
+      try {
+        (this.hdP && this.hdP.remove(), this.hdE && this.hdE.remove());
+      } catch (t) {}
+      try {
+        window.CSS && CSS.highlights && CSS.highlights.delete("vfw");
+      } catch (t) {}
+      (this.mo && this.mo.disconnect(), (this.mo = null), (this.W = null));
+      const b = document.getElementById("vfBar");
+      (b && b.remove(), asFabState());
+    },
+    toggle() {
+      this.on ? this.stop() : this.start();
+    },
+  };
+  window.__vf = vfl;
+  document.addEventListener("visibilitychange", () => document.hidden && vfl.on && vfl.stop());
   // ⏬ כפתור קבוע לגלילה אוטומטית (מההגדרות) – בכל דף קריאה
   // ✦ בקטגוריות (תצוגה מקדימה לבעלים): שימושים אחרונים + 4 קטגוריות, כל קטגוריה נפתחת לריבועים שלה
   const FCAT = {
-      read: ["auto", "flow", "tts", "music", "clean", "rcirc"],
+      read: ["auto", "vfol", "flow", "tts", "music", "clean", "rcirc"],
       nav: ["top", "bottom", "random", "item"],
       page: ["print", "pgbg", "pgrem", "pgsc", "room"],
       gen: ["settings", "lay", "uiold", "wpromo", "upd", "bot", "guide", "goals", "wa", "fhelp", "inst", "gcs", "yt"],
@@ -39363,7 +39632,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         if (!b) return;
         const r = b.dataset.r;
         if ("x" === r) return rcToggle(!1);
-        if ("auto" === r) ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
+        if ("vf" === r) vfl.toggle();
+        else if ("auto" === r) ld.on ? ((ld.paused = !ld.paused), (ld.last = 0), l("#asBar [data-a=pp]") && (l("#asBar [data-a=pp]").textContent = ld.paused ? "▶" : "⏸"), asFabState()) : ld.start();
         else if ("top" === r) (asTgt() || window).scrollTo({ top: 0, behavior: "smooth" });
         else if ("bottom" === r) {
           const T = asTgt();
@@ -39385,7 +39655,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     if (!t) return;
     const run = ld.on && !ld.paused;
     t.innerHTML =
-      '<button data-r="auto"><img src="ic/autoscroll.webp" alt=""><span>' + (run ? "עצור" : "גלילה") + '</span></button><button data-r="top"><i>⬆</i><span>למעלה</span></button><button data-r="bottom"><i>⬇</i><span>למטה</span></button><button data-r="flow"><img src="ic/scroll.webp" alt=""><span>ברצף</span></button><button data-r="tts"><img src="ic/speaker.webp" alt=""><span>הקראה</span></button><button data-r="clean"><img src="ic/glasses.webp" alt=""><span>נקייה</span></button><button data-r="x" class="rc-x">✕</button>';
+      '<button data-r="auto"><img src="ic/autoscroll.webp" alt=""><span>' + (run ? "עצור" : "גלילה") + '</span></button><button data-r="vf"' + (vfl.on ? ' class="on"' : "") + '><img src="ic/mic.webp" alt=""><span>' + (vfl.on ? "עצור" : "לפי קול") + '</span></button><button data-r="top"><i>⬆</i><span>למעלה</span></button><button data-r="bottom"><i>⬇</i><span>למטה</span></button><button data-r="flow"><img src="ic/scroll.webp" alt=""><span>ברצף</span></button><button data-r="tts"><img src="ic/speaker.webp" alt=""><span>הקראה</span></button><button data-r="clean"><img src="ic/glasses.webp" alt=""><span>נקייה</span></button><button data-r="x" class="rc-x">✕</button>';
   }
   let rcT = 0;
   function rcIdle() {
