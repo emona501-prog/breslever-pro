@@ -37,6 +37,7 @@ public class SttPlugin extends Plugin {
     private SpeechRecognizer sr;
     private PluginCall cur;
     private String best = "", acc = "";
+    private long totW = 0, lastVad = 0; private boolean vadOn = false;
     private Intent lastIntent;
     private boolean stopping = false;
     private boolean heard = false, done = false;
@@ -71,7 +72,7 @@ public class SttPlugin extends Plugin {
         h.post(() -> {
             try {
                 stopAll();
-                cur = call; best = ""; acc = ""; heard = false; done = false; stopping = false;
+                cur = call; best = ""; acc = ""; totW = 0; vadOn = false; heard = false; done = false; stopping = false;
                 keep = call.getBoolean("keep", false);
                 if (keep) mute(true);
                 silenceMs = Math.max(500, call.getInt("silence", 2000));
@@ -79,7 +80,14 @@ public class SttPlugin extends Plugin {
                 lsn = new RecognitionListener() {
                     @Override public void onReadyForSpeech(Bundle b) { emit("ready", ""); }
                     @Override public void onBeginningOfSpeech() { heard = true; lastSound = System.currentTimeMillis(); }
-                    @Override public void onRmsChanged(float db) { if (db > 4.5f) lastSound = System.currentTimeMillis(); }
+                    @Override public void onRmsChanged(float db) {
+                        if (db > 4.5f) lastSound = System.currentTimeMillis();
+                        if (keep) {
+                            // 🎙️ האם הקורא מדבר עכשיו – הגלילה זזה רק כשיש קול
+                            long now = System.currentTimeMillis(); boolean v = db > 3.5f;
+                            if (v != vadOn || now - lastVad > 400) { vadOn = v; lastVad = now; JSObject o = new JSObject(); o.put("v", v); o.put("db", db); notifyListeners("vad", o); }
+                        }
+                    }
                     @Override public void onBufferReceived(byte[] b) { }
                     @Override public void onEndOfSpeech() { }
                     @Override public void onError(int e) {
@@ -101,7 +109,7 @@ public class SttPlugin extends Plugin {
                     }
                     @Override public void onPartialResults(Bundle b) {
                         String t = first(b);
-                        if (!t.isEmpty() && !t.equals(best)) { best = t; heard = true; lastSound = System.currentTimeMillis(); emit("partial", (acc + " " + t).trim()); }
+                        if (!t.isEmpty() && !t.equals(best)) { best = t; heard = true; lastSound = System.currentTimeMillis(); emitP((acc + " " + t).trim()); }
                     }
                     @Override public void onEvent(int t, Bundle b) { }
                 };
@@ -127,7 +135,7 @@ public class SttPlugin extends Plugin {
 
     private void commit(String t) {
         if (t == null || t.isEmpty()) t = best;
-        if (t != null && !t.isEmpty()) acc = (acc.isEmpty() ? t : acc + " " + t).trim();
+        if (t != null && !t.isEmpty()) { acc = (acc.isEmpty() ? t : acc + " " + t).trim(); totW += wc(t); }
         best = "";
         if (keep) {
             // שומרים רק את המילים האחרונות – מספיק כדי לדעת איפה הקורא נמצא
@@ -216,6 +224,16 @@ public class SttPlugin extends Plugin {
     private void stopAll() {
         try { if (sr != null) { sr.cancel(); sr.destroy(); } } catch (Exception e) { }
         sr = null;
+    }
+
+    private static int wc(String t) { t = t == null ? "" : t.trim(); return t.isEmpty() ? 0 : t.split("\\s+").length; }
+
+    // מספר המילים שנשמעו מתחילת ההקשבה – לחישוב קצב הקריאה
+    private void emitP(String t) {
+        JSObject o = new JSObject();
+        o.put("text", t);
+        o.put("n", totW + wc(best));
+        notifyListeners("partial", o);
     }
 
     private void emit(String ev, String t) {

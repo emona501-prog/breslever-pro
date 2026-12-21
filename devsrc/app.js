@@ -29915,7 +29915,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-21a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "גלילה לפי הקריאה בקול", "קוראים בקול – והדף גולל לפי הקצב שלכם: עוצרים – הוא עוצר, ממשיכים – הוא ממשיך, והמילה שאתם קוראים מסומנת. מפעילים בכפתור הצף ✦ ← \"גלילה לפי הקריאה בקול\", או בכפתור המיקרופון שבסרגל הגלילה האוטומטית."],
+      ["2026-12-21a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "גלילה לפי הקריאה בקול", "קוראים בקול – והדף זורם ברצף לפי קצב הדיבור שלכם, כך שהעיניים נשארות באמצע המסך: מאיצים – הוא מאיץ, עוצרים – הוא עוצר. מפעילים בכפתור הצף ✦ ← \"גלילה לפי הקריאה בקול\", או בכפתור המיקרופון שבסרגל הגלילה האוטומטית."],
       ["2026-12-20f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר: שאלה, חיפוש בספרים או באפליקציה", "מעל תיבת העוזר בוחרים מה מחפשים: \"שאלה\" – תשובה ישירה (למשל \"באיזה יום נפטר רבי נתן?\" – יום, תאריך עברי ולועזי ומקום, עם המקור), \"חיפוש בספרים\" – מקורות בספרים, \"באפליקציה\" – פונקציות והגדרות. \"אוטומטי\" מזהה לבד."],
       ["2026-12-20e", '<img class="ch-ic" src="ic/calendar.webp" alt="">', "הלוח – אחורה עד ימי הבעל שם טוב", "במעבר המהיר לתאריך אפשר לבחור עכשיו שנים עד ת\"נ (1690) – לראות תאריכים, ימים וזמנים מימי הבעל שם טוב, רבנו ותלמידיו."],
       ["2026-12-20d", '<img class="ch-ic" src="ic/search.webp" alt="">', "כפתור חיפוש", "בחיפוש, ליד המיקרופון, נוסף כפתור זכוכית מגדלת: כותבים מילה או ביטוי ולוחצים עליו – בלי לחפש את כפתור החיפוש במקלדת."],
@@ -39400,19 +39400,69 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       }
       return best;
     },
-    onText(t) {
+    // ⏱️ הקצב: כמה מילים בשנייה הקורא אומר (נמדד רק בזמן שהוא מדבר) × כמה פיקסלים תופסת מילה במסך
+    rate: 2,
+    ppw: 0,
+    ppwT: 0,
+    vadT: 0,
+    nat: !1,
+    spk: 0,
+    S: [],
+    v: 0,
+    corr: 0,
+    acc: 0,
+    agree: null,
+    onVad(on) {
+      on && (this.vadT = performance.now());
+    },
+    measure() {
+      const W = this.W;
+      if (!W || W.length < 20) return;
+      const v = this.view(),
+        i = this.atY(v.top + 0.45 * v.h),
+        j = Math.min(W.length - 1, i + 60),
+        a = this.rect(i),
+        b = this.rect(j);
+      if (a && b && j > i && b.b.top > a.b.top) this.ppw = (b.b.top - a.b.top) / (j - i);
+      else if (a && !this.ppw) this.ppw = a.b.height / 6;
+      this.ppwT = performance.now();
+    },
+    atY(y) {
+      const W = this.W;
+      let lo = 0,
+        hi = W.length - 1;
+      while (lo < hi) {
+        const md = (lo + hi) >> 1,
+          q = this.rect(md);
+        !q || q.b.bottom < y ? (lo = md + 1) : (hi = md);
+      }
+      return lo;
+    },
+    onText(t, n) {
       if (!this.on || !t) return;
-      this.heard = t;
+      const now = performance.now();
+      ((this.heard = t), this.nat || (this.vadT = now));
+      // קצב: מילים שנשמעו מול זמן דיבור, בחלון של ~10 שניות דיבור
+      if (n > 0) {
+        const S = this.S;
+        (S.length && n < S[S.length - 1].n) || S.push({ n, s: this.spk });
+        while (S.length > 2 && this.spk - S[1].s > 10) S.shift();
+        const a = S[0],
+          z = S[S.length - 1];
+        if (z.s - a.s > 2.5 && z.n > a.n) {
+          const est = Math.max(0.7, Math.min(5, (z.n - a.n) / (z.s - a.s)));
+          this.rate = 0.65 * this.rate + 0.35 * est;
+        }
+      }
       const H = t.split(/\s+/).map((w) => this.nk(w)).filter((k) => k.length > 1).slice(-8);
       if (H.length < 2) return;
       this.build();
       if (!this.W.length) return;
-      this.pos < 0 && (this.pos = Math.max(0, this.firstVisible() - 1));
+      this.pos < 0 && (this.pos = Math.max(0, this.atY(this.view().top + 0.3 * this.view().h) - 1));
       let r = this.align(H, this.pos - 40, this.pos + 220);
-      // לא נמצא קרוב – אולי דילג למקום אחר בדף: מחפשים בכל הטקסט (דורש התאמה חזקה יותר)
       (!r || r.sc < 1.2) && H.length >= 4 && (r = this.align(H, 0, this.W.length) || r);
       if (!r) return void this.paintHeard(!1);
-      ((this.pos = r.last), (this.lastHit = Date.now()), this.mark(), this.paintHeard(!0));
+      ((this.pos = r.last), (this.lastHit = Date.now()), this.mark(), this.paintHeard(!0), this.steer());
     },
     mark() {
       const q = this.rect(this.pos);
@@ -39420,17 +39470,44 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       try {
         if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("vfw", new Highlight(q.r));
       } catch (t) {}
+    },
+    // תיקון עדין: הזיהוי מאחר בערך שנייה, אז העין כבר כמה מילים קדימה. רוצים שהיא תהיה באמצע המסך
+    steer() {
+      const q = this.rect(Math.min(this.W.length - 1, this.pos + Math.round(this.rate * 0.9))) || this.rect(this.pos);
+      if (!q) return;
       const v = this.view(),
-        d = q.b.top - (v.top + 0.38 * v.h);
-      Math.abs(d) > 0.08 * v.h && (this.want = d);
+        d = q.b.top - (v.top + 0.45 * v.h);
+      if (Math.abs(d) > 0.55 * v.h) {
+        // קפיצה גדולה (דילג בעמוד) – רק אם שתי מדידות רצופות מסכימות
+        const ok = this.agree != null && Math.abs(this.agree - this.pos) < 25;
+        ((this.agree = this.pos), ok && ((this.want = d), (this.corr = 0)));
+        return;
+      }
+      this.agree = null;
+      const base = this.rate * (this.ppw || 8);
+      this.corr = Math.max(-0.7 * base, Math.min(0.7 * base, d / 3));
     },
     loop() {
       if (!this.on) return;
+      const now = performance.now(),
+        dt = Math.min(0.1, (now - (this._t || now)) / 1e3);
+      this._t = now;
+      (now - this.ppwT > 3e3 || !this.ppw) && this.W && this.measure();
+      const act = now - this.vadT < (this.nat ? 1100 : 1800);
+      act && (this.spk += dt);
+      const target = act && !ld.touch ? Math.max(0, this.rate * (this.ppw || 8) + this.corr) : 0;
+      ((this.v += (target - this.v) * Math.min(1, dt * 3)), (this.corr *= Math.exp(-dt / 3)));
+      let step = this.v * dt;
       if (this.want && !ld.touch) {
-        const st_ = this.want * 0.1,
-          s_ = Math.abs(st_) < 1 ? this.want : st_,
-          T = asTgt();
-        (T ? (T.scrollTop += s_) : window.scrollBy(0, s_), (this.want -= s_), Math.abs(this.want) < 1 && (this.want = null));
+        const w = this.want * Math.min(1, dt * 4);
+        ((step += w), (this.want -= w), Math.abs(this.want) < 2 && (this.want = null));
+      }
+      this.acc += step;
+      const px = this.acc >= 1 || this.acc <= -1 ? Math.trunc(this.acc) : 0;
+      if (px) {
+        this.acc -= px;
+        const T = asTgt();
+        T ? (T.scrollTop += px) : window.scrollBy(0, px);
       }
       requestAnimationFrame(() => this.loop());
     },
@@ -39455,7 +39532,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     listenNat(P) {
       let hd = null;
       try {
-        P.addListener("partial", (r) => this.onText((r && r.text) || "")).then((h) => (this.hdP = h));
+        P.addListener("partial", (r) => this.onText((r && r.text) || "", (r && r.n) || 0)).then((h) => (this.hdP = h));
+        P.addListener("vad", (r) => ((this.nat = !0), this.onVad(!!(r && r.v)))).then((h) => (this.hdV = h));
         P.addListener("ferr", () => {
           Date.now() - this.netWarn > 2e4 && ((this.netWarn = Date.now()), st("אין חיבור לזיהוי הדיבור – בודק שוב…", 2500));
         }).then((h) => (this.hdE = h));
@@ -39477,14 +39555,16 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       if (!R) return (st("אין זיהוי דיבור בדפדפן הזה"), this.stop(), !1);
       const r = new R();
       ((r.lang = "he-IL"), (r.interimResults = !0), (r.continuous = !0), (r.maxAlternatives = 1));
-      let acc = "";
+      let acc = "",
+        tot = 0;
+      const wc = (x) => (x.trim() ? x.trim().split(/\s+/).length : 0);
       ((r.onresult = (ev) => {
         let part = "";
         for (let k = ev.resultIndex; k < ev.results.length; k++) {
           const x = ev.results[k][0].transcript;
-          ev.results[k].isFinal ? (acc = (acc + " " + x).trim().split(/\s+/).slice(-40).join(" ")) : (part += x);
+          ev.results[k].isFinal ? ((tot += wc(x)), (acc = (acc + " " + x).trim().split(/\s+/).slice(-40).join(" "))) : (part += x);
         }
-        this.onText((acc + " " + part).trim());
+        this.onText((acc + " " + part).trim(), tot + wc(part));
       }),
         (r.onerror = (e) => {
           e && "not-allowed" === e.error && (st("צריך לאשר גישה למיקרופון", 3e3), this.stop());
@@ -39506,9 +39586,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     start() {
       if (this.on) return;
       if (!botMicOk()) return void st("אין זיהוי דיבור במכשיר הזה");
-      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), this.bar().classList.add("on"), this.paintHeard(!0));
+      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), (this.rate = 2), (this.S = []), (this.spk = 0), (this.v = 0), (this.corr = 0), (this.acc = 0), (this._t = 0), (this.ppw = 0), (this.nat = !1), (this.vadT = 0), (this.agree = null), this.bar().classList.add("on"), this.paintHeard(!0));
       const sm = document.querySelector("#vfBar small");
       sm && (sm.textContent = "קראו בקול – הדף יגלול לפי הקצב שלכם");
+      try {
+        this.build();
+      } catch (t) {}
       const P = NAT.on ? NAT.P("Stt") : null;
       (P && P.hear ? this.listenNat(P) : this.listenWeb(), this.loop(), asFabState());
     },
@@ -39516,7 +39599,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       if (!this.on) return;
       ((this.on = !1), this.rec && this.rec.stop(), (this.rec = null));
       try {
-        (this.hdP && this.hdP.remove(), this.hdE && this.hdE.remove());
+        (this.hdP && this.hdP.remove(), this.hdE && this.hdE.remove(), this.hdV && this.hdV.remove());
       } catch (t) {}
       try {
         window.CSS && CSS.highlights && CSS.highlights.delete("vfw");
