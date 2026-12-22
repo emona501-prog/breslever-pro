@@ -27562,7 +27562,7 @@ function doGet(e){
                           return (
                             e.push({ t: "open" === t.state ? "**אפשר לברך עכשיו** – בלילה, כשהלבנה נראית" : "אפשר לברך החל מ־**" + _s(t.a) + "**", ic: "🌔" }),
                             e.push({
-                              t: "עד: **" + _s(t.b) + "**",
+                              t: (t.ms.length ? "עד: **" : "המועד האחרון לברכת הלבנה: **") + _s(t.b) + "**",
                               sub:
                                 "לפי השיטות: " +
                                 t.ends.map((t) => Rs.find((e) => e[0] === t[0])[1] + " " + us.format(new Date(t[1]))).join(" · ") +
@@ -27729,6 +27729,7 @@ function doGet(e){
   }
   function Ys(t) {
     t = t || Date.now();
+    const now0 = t;
     const e = Hs.list(t);
     let i = null;
     for (const c of e) {
@@ -27746,7 +27747,7 @@ function doGet(e){
       if (6 === c.wd)
         try {
           const t = ms(Math.round((Date.UTC(c.y, c.m - 1, c.d) - Date.UTC(hs(0).y, hs(0).m - 1, hs(0).d)) / Hs.DAYMS)).v.tzeitShabat;
-          t >= i.a && t < i.b && !i.ms.includes(t) && i.ms.push(t);
+          t >= i.a && t < i.b && t + 9 * 36e5 > now0 && !i.ms.includes(t) && i.ms.push(t);
         } catch (t) {}
     }
     return i;
