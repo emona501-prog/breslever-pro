@@ -73,7 +73,7 @@ for S in ST:
     print('✓', S['t'], len(segs), tot)
 F = glob.glob(W + 'b222_V222.*.json')[0]
 d = json.load(open(F, encoding='utf-8')); d = [s for s in d if s['id'] != 'v222g20']
-d.append({'id': 'v222g20', 'short': 'מעשיות הירושלמי', 'name': '', 'g': 'V222', 'c': chs})
+d.append({'id': 'v222g20', 'short': 'מעשיות מתלמוד ירושלמי', 'name': '', 'g': 'V222', 'c': chs})
 js = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
 fn = 'b222_V222.' + hashlib.md5(js.encode()).hexdigest()[:10] + '.json'
 open(W + fn, 'w', encoding='utf-8').write(js)
@@ -83,6 +83,6 @@ items = [it for _, it in sorted(zip(keys, items), key=lambda z: z[0])]
 st = json.load(open(W + 'stories.json', encoding='utf-8'))
 st['g'] = [g for g in st['g'] if g['id'] != 'yerushalmi']
 gi = [g['id'] for g in st['g']].index('gemara')
-st['g'].insert(gi + 1, {'id': 'yerushalmi', 't': 'מעשיות הירושלמי', 'sub': 'מעשיות מהתלמוד הירושלמי – כלשון הירושלמי, עם ביאור', 'items': items})
+st['g'].insert(gi + 1, {'id': 'yerushalmi', 't': 'מעשיות מתלמוד ירושלמי', 'sub': 'מעשיות מהתלמוד הירושלמי – כלשון הירושלמי, עם ביאור', 'items': items})
 json.dump(st, open(W + 'stories.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(fn, len(items))
