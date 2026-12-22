@@ -1084,6 +1084,17 @@ body.clean #bmFab{display:none}
 .lib-subs button{flex:0 0 auto;border:1px solid var(--gold);background:transparent;color:var(--ink);border-radius:999px;padding:7px 13px;font:700 13.5px var(--ui-font);white-space:nowrap}
 .lib-subs button.on{background:var(--gold);color:#fff}
 .lib-subs button small{font-weight:500;opacity:.8;margin-inline-start:4px}
+#libSubs.lsp{display:block;overflow:visible;margin:0 14px 14px;padding:0;border:1px solid rgba(176,141,60,.45);border-radius:16px;background:var(--card,#fff);box-shadow:0 2px 10px rgba(20,30,60,.08)}
+#libSubs .lsp-h{display:flex;align-items:center;gap:8px;background:#1d2c4f;color:#f3e3b5;padding:9px 14px;border-radius:15px 15px 0 0;font:700 14.5px var(--ui-font)}
+#libSubs .lsp-h img{width:20px;height:20px;object-fit:contain}
+#libSubs .lsp-t{font:800 12.5px var(--ui-font);color:#9a7a2e;margin:10px 14px 4px;display:flex;align-items:center;gap:8px}
+#libSubs .lsp-t:after{content:"";flex:1;height:1px;background:rgba(176,141,60,.35)}
+#libSubs .lsp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;padding:8px 12px 12px}
+#libSubs .lsp-t+.lsp-g{padding-top:2px}
+#libSubs .lsp-g button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;border:1px solid rgba(176,141,60,.55);background:rgba(176,141,60,.06);color:var(--ink);border-radius:12px;padding:6px 6px;font:700 13.5px var(--ui-font);white-space:normal;text-align:center;line-height:1.25}
+#libSubs .lsp-g button small{font:600 11.5px var(--ui-font);opacity:.7;margin:0}
+#libSubs .lsp-g button.on{background:linear-gradient(180deg,#c9a24a,#a8832f);border-color:#a8832f;color:#fff;box-shadow:0 2px 6px rgba(168,131,47,.35)}
+#libSubs .lsp-g button.on small{opacity:.9}
 .hil-mine{margin:10px 14px;padding:10px 12px;border:1px dashed var(--gold);border-radius:14px;background:var(--card);font-family:var(--ui-font)}
 .hil-mine .hm-r{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
 .hil-mine .hm-r span{flex:1;font-size:14.5px}.hil-mine .hm-r small{color:var(--muted);font-size:12px}

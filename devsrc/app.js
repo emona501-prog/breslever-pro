@@ -6239,15 +6239,23 @@ function MAIN(t) {
     const n = (BOOK.libSubs || {})[i] || [];
     if (!n.length) return void (c.style.display = "none");
     const r = Qe();
+    // 🗂️ לוח מדורים – כותרת, רשת שבבים עם מספרים, בבלי/ירושלמי בנפרד
+    const ttl = ((weV().find((t) => t.id === i) || {}).t || "").replace(/^[^\u0590-\u05FF]+/, ""),
+      chip = (t, lb) => {
+        const e = VOLS.filter((e, c) => Re(c) === i && ($t[c] || {}).sub === t.id && !(Af.bdel || {})[e]).length;
+        return '<button data-ls="' + t.id + '" class="' + (t.id === r ? "on" : "") + '"><span>' + o(lb) + "</span><small>" + e + "</small></button>";
+      },
+      yer = n.filter((t) => /^y/.test(t.id) && /ירושלמי/.test(t.t)),
+      bav = n.filter((t) => !yer.includes(t)),
+      more = VOLS.some((t, e) => Re(e) === i && !($t[e] || {}).sub) ? '<button data-ls="_" class="' + ("_" === r ? "on" : "") + '"><span>עוד</span></button>' : "",
+      grid = (arr, f) => '<div class="lsp-g">' + arr.map((t) => chip(t, f ? f(t.t) : t.t)).join("") + "</div>";
     ((c.style.display = ""),
+      (c.className = "lib-subs lsp"),
       (c.innerHTML =
-        n
-          .map((t) => {
-            const e = VOLS.filter((e, c) => Re(c) === i && ($t[c] || {}).sub === t.id && !(Af.bdel || {})[e]).length;
-            return '<button data-ls="' + t.id + '" class="' + (t.id === r ? "on" : "") + '">' + o(t.t) + "<small>" + e + "</small></button>";
-          })
-          .join("") +
-        (VOLS.some((t, e) => Re(e) === i && !($t[e] || {}).sub) ? '<button data-ls="_" class="' + ("_" === r ? "on" : "") + '">עוד</button>' : "")),
+        '<div class="lsp-h"><img src="ic/books.webp" alt=""><b>בחרו מדור' + (ttl ? " ב" + o(ttl) : "") + "</b></div>" +
+        (yer.length && bav.length
+          ? '<div class="lsp-t">תלמוד בבלי</div>' + grid(bav) + '<div class="lsp-t">תלמוד ירושלמי</div>' + grid(yer, (x) => x.replace(/^ירושלמי\s*·\s*/, "")) + (more ? '<div class="lsp-g">' + more + "</div>" : "")
+          : grid(n).replace(/<\/div>$/, more + "</div>"))),
       a("#libSubs [data-ls]").forEach(
         (t) =>
           (t.onclick = () => {
@@ -29915,7 +29923,8 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-22b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מעשיות הירושלמי", "בלשונית הסיפורים: מדור חדש של מעשיות מהתלמוד הירושלמי, כלשון הירושלמי עם ביאור. מתחילים במסכת ברכות – הולדת מלך המשיח, שמעון בן שטח וינאי המלך, רבי חנינא בן דוסא ועוד – וממשיכים להוסיף."],
+      ["2026-12-23a", '<img class="ch-ic" src="ic/books.webp" alt="">', "לוח מדורים בספרייה", "בלשוניות שיש בהן מדורים (גמרא, ספרי חסידות ועוד) – לוח מסודר עם כותרת, כל המדורים בשבבים עם מספר הספרים, ובגמרא – תלמוד בבלי ותלמוד ירושלמי בנפרד."],
+      ["2026-12-22b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מעשיות מתלמוד ירושלמי", "בלשונית הסיפורים: מדור חדש – כ־150 מעשיות מכל מסכתות התלמוד הירושלמי, כלשון הירושלמי עם ביאור: הולדת מלך המשיח, חוני המעגל, בר כוזבא וביתר, רבי מאיר ואלישע רבו, פטירת רבינו הקדוש, אלכסנדרוס מוקדון ועוד."],
       ["2026-12-22a", '<img class="ch-ic" src="ic/books.webp" alt="">', "תלמוד ירושלמי", "בלשונית הגמרא: כל 39 מסכתות הירושלמי, מחולקות לפי דפים (דפוס וילנא), ובכל קטע לשונית מפרשים – פני משה, קרבן העדה, מראה הפנים, שיירי קרבן ועוד."],
       ["2026-12-21a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "גלילה לפי הקריאה בקול", "קוראים בקול – והדף זורם ברצף לפי קצב הדיבור שלכם, כך שהעיניים נשארות באמצע המסך: מאיצים – הוא מאיץ, עוצרים – הוא עוצר. מפעילים בכפתור הצף ✦ ← \"גלילה לפי הקריאה בקול\", או בכפתור המיקרופון שבסרגל הגלילה האוטומטית."],
       ["2026-12-20f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר: שאלה, חיפוש בספרים או באפליקציה", "מעל תיבת העוזר בוחרים מה מחפשים: \"שאלה\" – תשובה ישירה (למשל \"באיזה יום נפטר רבי נתן?\" – יום, תאריך עברי ולועזי ומקום, עם המקור), \"חיפוש בספרים\" – מקורות בספרים, \"באפליקציה\" – פונקציות והגדרות. \"אוטומטי\" מזהה לבד."],
