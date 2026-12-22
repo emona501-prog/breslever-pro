@@ -26429,6 +26429,20 @@ function doGet(e){
       return "";
     }
   }
+  // 🔢 דילוגי אותיות – המלצות על פי גדולי ישראל (נבדקו בחשבון על טקסט התורה שבאפליקציה)
+  const ELSREC = [
+    { t: "מ״ב · רבנו בחיי", d1: 42, d2: 42, b: "בראשית", w: "בהרד", m: "רבנו בחיי (בראשית א, ב): בהר״ד בדילוג מ״ב, כנגד שם בן מ״ב – \"אין זה דרך מקרה\"" },
+    { t: "נ׳ · תורה בכל חומש", d1: 50, d2: 50, b: "בראשית", w: "תורה", m: "הרב ויסמנדל (תורת חמד): בתחילת כל ספר נרמז \"תורה\" אחר כל מ״ט אותיות – כנגד נ׳ שערי בינה ומתן תורה" },
+    { t: "ח׳ · השם בויקרא", d1: 8, d2: 8, b: "ויקרא", w: "יהוה", m: "מובא בשם הרב ויסמנדל: בתחילת ספר ויקרא שם הוי״ה בדילוג ח׳" },
+    { t: "מ״ט · הפוך בדברים", d1: 49, d2: 49, b: "דברים", w: "הרות", bk: 0, m: "הרב ויסמנדל: בספר דברים \"תורה\" הפוכה בדילוג מ״ט, מהפסוק \"הואיל משה באר את התורה הזאת\"" },
+    { t: "כ״ו · כמניין הוי״ה", d1: 26, d2: 26, b: null, m: "מספר שיש לו טעם בעניין – הרחבה של כלל רבנו בחיי והרב ויסמנדל" },
+    { t: "דילוג קטן (2–100)", d1: 2, d2: 100, b: null, bk: 1, m: "דילוג קצר נשען על מעט פסוקים, ולכן בטוח יותר (\"אנן לא בקיאינן בחסרות ויתרות\")" },
+  ];
+  const ELSTXT =
+    "<p><b>המקורות:</b> הרמב״ן (הקדמה לתורה) – כל התורה שמותיו של הקב״ה, ולכן ספר תורה שחסרה או יתרה בו אות אחת פסול. רבנו בחיי (בראשית א, ב) מצא בפסוקים הראשונים \"בהר״ד\" בדילוג מ״ב, וכתב: \"והמשכיל יבין יוכל להבחין כי אין זה דרך מקרה\". הרמ״ק (פרדס רימונים שער ל פרק א) מונה בדרכי סודות התורה גם \"דילוג אותיות וצירוף אותיות\". הגר״א – הכול כלול בתורה מבראשית עד לעיני כל ישראל. הרב ויסמנדל (תורת חמד) – \"תורה\" בתחילת כל ספר אחר כל מ״ט אותיות.</p>" +
+    "<p><b>ההמלצות:</b> (1) מספר דילוג שיש לו טעם בעניין (מ״ב, נ׳, מ״ט, כ״ו). (2) רמז במקומו – בפסוקים שעוסקים באותו עניין. (3) העדיפו את הדילוג הקטן ביותר.</p>" +
+    "<p><b>הגבלות:</b> \"פרפראות לחכמה\" (אבות ג, יח) – רמז ולא עיקר, ואין מוציאים ממנו דין או אמונה. \"אנן לא בקיאינן בחסרות ויתרות\" (קידושין ל ע״א) – בדילוג ארוך כל אות מחסרת משנה. לא לחשב קיצים ולא לנחש עתידות – \"תמים תהיה עם ה׳ אלוקיך\". מילה קצרה נמצאת אלפי פעמים גם במקרה.</p>" +
+    "<p><small>הרחבה ומקורות: קונטרס מעלת הגימטריאות וצירופי האותיות, פרק \"דילוגי אותיות\".</small></p>";
   Ft.gim = function (p) {
     p = p || {};
     // בינתיים – לעורך בלבד, עד שייבדק
@@ -26610,9 +26624,27 @@ function doGet(e){
         return void (R.innerHTML = '<div class="sh-sub">כתבו מילה (למשל: ישראל), ונמצא בספרים רצפים של מילים שראשי התיבות או סופי התיבות שלהן יוצרים אותה.</div>');
       }
       if ("els" === T) {
+        const BKS = ["", "תורה", "בראשית", "שמות", "ויקרא", "במדבר", "דברים"],
+          ebk = s.get("gimElsBk", "");
         OPT.innerHTML =
-          '<div class="gm-row"><label>דילוג מ־<input id="gmD1" type="number" value="2" min="2" style="width:70px"></label><label>עד <input id="gmD2" type="number" value="500" min="2" style="width:80px"></label><label><input type="checkbox" id="gmBk" checked> גם הפוך</label></div><div class="gm-row"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div><small class="sh-sub">כל האותיות של הספרים ברצף אחד (בלי רווחים), ומחפשים את המילה באותיות בדילוג קבוע. בש"ס החיפוש איטי – עדיף תנ"ך או ספרי רבנו.</small>';
-        l("#gmGo", OPT).onclick = run;
+          '<div class="gm-row"><label>בספר: <select id="gmEb">' + BKS.map((b) => '<option value="' + b + '"' + (b === ebk ? " selected" : "") + ">" + (b ? ("תורה" === b ? "חמשה חומשי תורה" : "ספר " + b) : "כל מה שנבחר למעלה") + "</option>").join("") + '</select></label></div>' +
+          '<div class="gm-row"><label>דילוג מ־<input id="gmD1" type="number" value="2" min="2" style="width:70px"></label><label>עד <input id="gmD2" type="number" value="500" min="2" style="width:80px"></label><label><input type="checkbox" id="gmBk" checked> גם הפוך</label></div>' +
+          '<div class="gm-rec"><b>דילוגים על פי גדולי ישראל</b><div class="gm-recs">' +
+          ELSREC.map((r, j) => '<button type="button" class="md-chip" data-er="' + j + '">' + r.t + "</button>").join("") +
+          '</div><details class="gm-recd"><summary>המקורות וההמלצות</summary><div>' + ELSTXT + "</div></details></div>" +
+          '<div class="gm-row"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div><small class="sh-sub">כל האותיות של הספרים ברצף אחד (בלי רווחים), ומחפשים את המילה באותיות בדילוג קבוע. בש"ס החיפוש איטי – עדיף תנ"ך או ספרי רבנו.</small>';
+        l("#gmEb", OPT).onchange = (e) => s.set("gimElsBk", e.target.value);
+        a("[data-er]", OPT).forEach(
+          (b) =>
+            (b.onclick = () => {
+              const r = ELSREC[+b.dataset.er];
+              ((l("#gmD1", OPT).value = r.d1), (l("#gmD2", OPT).value = r.d2), (l("#gmBk", OPT).checked = !!r.bk));
+              r.b != null && ((l("#gmEb", OPT).value = r.b), s.set("gimElsBk", r.b));
+              r.w && l("#gmIn") && (l("#gmIn").value = r.w);
+              st(r.m, 4500);
+              r.w && run();
+            }),
+        );
         return void (R.innerHTML = "");
       }
     }
@@ -26765,10 +26797,15 @@ function doGet(e){
         const d1 = Math.max(2, +l("#gmD1", OPT).value || 2),
           d2 = Math.min(5e3, Math.max(d1, +l("#gmD2", OPT).value || 500)),
           BK = l("#gmBk", OPT).checked;
+        const EB = (l("#gmEb", OPT) || {}).value || "",
+          T5 = ["בראשית", "שמות", "ויקרא", "במדבר", "דברים"],
+          ebOk = (r) => !EB || ("תורה" === EB ? T5.some((b) => r.src.startsWith(b)) : r.src.startsWith(EB));
         return corpus(() => {
           // רצף אותיות אחד + מיפוי לקטעים
           let S = "";
-          const st0 = [];
+          const st0 = [],
+            C = C0f().filter(ebOk);
+          if (!C.length) return void (R.innerHTML = '<div class="sh-sub">לא נמצא הספר בהיקף שנבחר – סמנו תנ"ך למעלה</div>');
           C.forEach((r) => (st0.push(S.length), (S += r.w.join("").replace(/[ךםןףץ]/g, (c) => GM.base(c)))));
           const at = (p) => {
             let lo = 0,
@@ -26842,17 +26879,50 @@ function doGet(e){
                     // טבלת האותיות (כמו בספרי הצופן): שורה = אורך הדילוג
                     const A = Math.abs(D),
                       b0 = Math.min(ps[0], ps[K - 1]);
-                    const CW = Math.min(11, A % 2 ? A : A - 1),
-                      HW = (CW - 1) >> 1;
-                    let g = A < 5 ? "" : '<div class="gm-mx" style="grid-template-columns:repeat(' + CW + ',1fr)">';
-                    for (let rr = -2; rr < K + 2; rr++)
-                      for (let c = -HW; A >= 5 && c <= HW; c++) {
-                        const pp = b0 + A * rr + c,
-                          ch = pp >= 0 && pp < N ? S[pp] : "";
-                        g += "<span" + (PS.has(pp) ? ' class="on"' : "") + ">" + ch + "</span>";
-                      }
-                    A >= 5 && (g += "</div>");
-                    ((B.innerHTML = g + h + '<div class="gm-row">' + goBtn(C[its[0]].id, "") + "</div>"), bindGo(B));
+                    const CW = Math.min(15, A % 2 ? A : A - 1),
+                      HW = (CW - 1) >> 1,
+                      R0 = -3,
+                      R1 = K + 3;
+                    // הטבלה: תא = מקום ברצף; חיפוש מילה שנייה בכל 8 הכיוונים
+                    const mx = (P2) => {
+                      let g = '<div class="gm-mx" style="direction:rtl;grid-template-columns:repeat(' + CW + ',1fr)">';
+                      for (let rr = R0; rr < R1; rr++)
+                        for (let c = -HW; c <= HW; c++) {
+                          const pp = b0 + A * rr + c,
+                            ch = pp >= 0 && pp < N ? S[pp] : "";
+                          g += "<span" + (PS.has(pp) ? ' class="on"' : P2 && P2.has(pp) ? ' class="on2"' : "") + ">" + ch + "</span>";
+                        }
+                      return g + "</div>";
+                    };
+                    const find2 = (w2) => {
+                      const L2 = GM.letters(w2).map(GM.base).join(""),
+                        out2 = new Set();
+                      let n2 = 0;
+                      if (L2.length < 2) return [out2, 0];
+                      const cell = (rr, c) => (rr < R0 || rr >= R1 || c < -HW || c > HW ? -1 : b0 + A * rr + c);
+                      for (let rr = R0; rr < R1; rr++)
+                        for (let c = -HW; c <= HW; c++)
+                          for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+                            let ok = !0;
+                            const got = [];
+                            for (let k = 0; k < L2.length && ok; k++) {
+                              const pp = cell(rr + dr * k, c + dc * k);
+                              ok = pp >= 0 && pp < N && S[pp] === L2[k];
+                              ok && got.push(pp);
+                            }
+                            ok && (n2++, got.forEach((x) => out2.add(x)));
+                          }
+                      return [out2, n2];
+                    };
+                    const tb = A < 5 ? "" : '<div class="gm-mxw">' + mx() + '</div><div class="gm-row"><input class="gm-w2" placeholder="מילה נוספת בטבלה…" style="flex:1;min-width:0"><button type="button" class="btn sm gm-w2b">🔍 חפש בטבלה</button></div><small class="gm-w2r sh-sub"></small>';
+                    ((B.innerHTML = tb + h + '<div class="gm-row">' + goBtn(C[its[0]].id, "") + "</div>"), bindGo(B));
+                    const wb = l(".gm-w2b", B);
+                    wb &&
+                      (wb.onclick = () => {
+                        const w2 = l(".gm-w2", B).value,
+                          [P2, n2] = find2(w2);
+                        ((l(".gm-mxw", B).innerHTML = mx(P2)), (l(".gm-w2r", B).textContent = n2 ? "נמצא " + n2 + " פעמים בטבלה (מסומן בכחול) – מאוזן, מאונך או באלכסון" : "לא נמצא בטבלה הזו"));
+                      });
                   }),
               ));
           };
@@ -26861,6 +26931,7 @@ function doGet(e){
       }
     }
     let C = null;
+    const C0f = () => C;
     function corpus(fn, force) {
       const k = force || scopes();
       R.innerHTML = '<div class="sh-sub">טוען…</div>';
@@ -29923,6 +29994,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-23c", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דילוגי אותיות על פי גדולי ישראל", "בגימטריות וצירופים, בלשונית דילוגים: בחירת ספר (חמשה חומשי תורה או ספר אחד), דילוגים מומלצים בלחיצה – מ״ב של רבנו בחיי, נ׳ \"תורה\" בכל חומש, ח׳ שם הוי״ה בויקרא ועוד – עם המקורות וההגבלות, וחיפוש מילה נוספת בתוך הטבלה בכל הכיוונים."],
       ["2026-12-23b", '<img class="ch-ic" src="ic/book.webp" alt="">', "יצירת חוברת ודיבורים נבחרים בכפתור הצף", "בכפתור הצף ✦ נוספו שני ריבועים: \"יצירת חוברת\" ו\"דיבורים נבחרים\" – גישה מהירה מכל מקום."],
       ["2026-12-23a", '<img class="ch-ic" src="ic/books.webp" alt="">', "לוח מדורים בספרייה", "בלשוניות שיש בהן מדורים (גמרא, ספרי חסידות ועוד) – לוח מסודר עם כותרת, כל המדורים בשבבים עם מספר הספרים, ובגמרא – תלמוד בבלי ותלמוד ירושלמי בנפרד."],
       ["2026-12-22b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מעשיות מתלמוד ירושלמי", "בלשונית הסיפורים: מדור חדש – כ־150 מעשיות מכל מסכתות התלמוד הירושלמי, כלשון הירושלמי עם ביאור: הולדת מלך המשיח, חוני המעגל, בר כוזבא וביתר, רבי מאיר ואלישע רבו, פטירת רבינו הקדוש, אלכסנדרוס מוקדון ועוד."],
