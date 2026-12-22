@@ -26450,7 +26450,7 @@ function doGet(e){
     const tab = s.get("gimTab", "calc"),
       sc = s.get("gimSc", ["tanach"]);
     V.innerHTML =
-      '<div class="gm-in"><textarea id="gmIn" rows="2" placeholder="כתבו מילה, שם או משפט…">' +
+      '<div class="gm-top"><div class="gm-in"><textarea id="gmIn" rows="2" placeholder="כתבו מילה, שם או משפט…">' +
       o(p.q || s.get("gimQ", "")) +
       '</textarea></div><div class="gm-tabs">' +
       [
@@ -26465,7 +26465,7 @@ function doGet(e){
         .join("") +
       '</div><div class="gm-sc" id="gmSc"><span>חיפוש ב:</span>' +
       GM.SCOPES.map((t) => '<label><input type="checkbox" value="' + t[0] + '"' + (sc.includes(t[0]) ? " checked" : "") + "> " + t[1] + "</label>").join("") +
-      '</div><div id="gmOpt"></div><div id="gmR"></div>';
+      '</div><div id="gmOpt"></div></div><div id="gmR"></div>';
     const IN = l("#gmIn", V),
       R = l("#gmR", V),
       OPT = l("#gmOpt", V),
@@ -26648,7 +26648,16 @@ function doGet(e){
         return void (R.innerHTML = "");
       }
     }
+    // המסך נשאר במקומו: הלוח למעלה קבוע, והתוצאות מתחלפות מאחוריו
+    const keepR = () => {
+      R.style.minHeight = R.offsetHeight + "px";
+      setTimeout(() => (R.style.minHeight = ""), 1500);
+      const top = l(".gm-top", V),
+        y = R.getBoundingClientRect().top - (top ? top.getBoundingClientRect().bottom : 0);
+      y < -4 && window.scrollBy({ top: y - 6, behavior: "smooth" });
+    };
     function run() {
+      keepR();
       const t = q();
       if ("eq" === T) {
         const M = s.get("gimM", "std"),
