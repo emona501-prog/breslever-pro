@@ -510,11 +510,12 @@ const LZ = {
       },
     });
   },
+  // ספר פרטי / ספר בלי קובץ לטעינה – תמיד "מוכן" (אחרת מחכים לו לנצח)
   ready(v) {
-    return !this.on || !!this.ok[v];
+    return !this.on || !!this.ok[v] || null == this.url[v];
   },
   readyAll(vs) {
-    return !this.on || vs.every((v) => this.ok[v]);
+    return !this.on || vs.every((v) => this.ok[v] || null == this.url[v]);
   },
   // ספרים מהרשימה שאפשר וצריך לטעון (ספר פרטי / ספר בלי קובץ – לא נחשב חסר, כדי שלא נחכה לו לנצח)
   miss(vs) {
