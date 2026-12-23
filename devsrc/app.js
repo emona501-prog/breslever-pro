@@ -20369,6 +20369,277 @@ function doGet(e){
     goalsSave(L);
     st(g.cur ? "🗓️ מעכשיו: בכל יום – העלייה של היום לפי פרשת השבוע" : "🔁 מעכשיו: הקצב שלי – העלייה נשארת עד שמסמנים שקראתם", 3200);
   }
+  // 📄 קריאת PDF לספר פרטי: עמודות (ימין ואז שמאל), כותרות ממורכזות, והערות שוליים –
+  //    אות קטנה ומורמת בגוף הטקסט ↔ ההערה באותה אות בתחתית העמוד; ההערות נצמדות לקטע שבו הן מוזכרות
+  async function pdfParas(buf, prog) {
+    const lib = await (async function () {
+        return (
+          window.pdfjsLib ||
+            (await new Promise((t, e) => {
+              const i = document.createElement("script");
+              ((i.src = "lib/pdf.min.js"), (i.onload = t), (i.onerror = () => e(new Error("nolib"))), document.head.appendChild(i));
+            }),
+            (window.pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf.worker.min.js")),
+          window.pdfjsLib
+        );
+      })(),
+      doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: !1 }).promise,
+      P = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pg = await doc.getPage(n),
+        vp = pg.getViewport({ scale: 1 }),
+        it = (await pg.getTextContent()).items
+          .filter((t) => t.str && t.str.trim())
+          .map((t) => ({ s: t.str, x: t.transform[4], y: t.transform[5], h: Math.abs(t.transform[3]) || t.height || 10, w: t.width || 0 }));
+      (P.push({ n, W: vp.width, it }), prog && prog(n, doc.numPages));
+    }
+    // גודל הכתב של גוף הטקסט – הנפוץ ביותר (לפי כמות אותיות)
+    const cnt = {};
+    P.forEach((p) => p.it.forEach((t) => (cnt[Math.round(2 * t.h) / 2] = (cnt[Math.round(2 * t.h) / 2] || 0) + t.s.length)));
+    const body = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 12,
+      tiny = (t) => t.h < 0.74 * body;
+    // טקסט הפוך (PDF ששומר עברית משמאל לימין)?
+    const wd = P.map((p) => p.it.map((t) => t.s).join(" "))
+        .join(" ")
+        .split(/\s+/)
+        .filter((t) => /^[א-ת]{2,}$/.test(t)),
+      rev = wd.filter((t) => /^[ךםןףץ]/.test(t)).length > wd.filter((t) => /[ךםןףץ]$/.test(t)).length,
+      MIR = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{" },
+      fix = (x) =>
+        rev
+          ? [...x]
+              .reverse()
+              .map((t) => MIR[t] || t)
+              .join("")
+          : x;
+    const L = [], // כל השורות לפי סדר הקריאה
+      COLS = [];
+    let colSeq = 0;
+    P.forEach((p) => {
+      const big = p.it.filter((t) => !tiny(t));
+      if (!big.length) return;
+      // 📰 שתי עמודות? מחפשים רווח אנכי ריק באמצע העמוד
+      let cols = [p.it];
+      {
+        const B = 120,
+          cov = new Array(B).fill(0);
+        big.forEach((t) => {
+          const a = Math.max(0, Math.floor((t.x / p.W) * B)),
+            b = Math.min(B - 1, Math.floor(((t.x + t.w) / p.W) * B));
+          for (let k = a; k <= b; k++) cov[k]++;
+        });
+        let best = null,
+          st = -1;
+        for (let k = Math.floor(0.3 * B); k <= Math.ceil(0.7 * B); k++) {
+          if (0 === cov[k]) st < 0 && (st = k);
+          else st >= 0 && ((!best || k - st > best[1] - best[0]) && (best = [st, k]), (st = -1));
+        }
+        if (best && best[1] - best[0] >= 1) {
+          const mid = (((best[0] + best[1]) / 2) * p.W) / B,
+            R = p.it.filter((t) => t.x + t.w / 2 >= mid),
+            Lf = p.it.filter((t) => t.x + t.w / 2 < mid),
+            nb = (A) => A.filter((t) => !tiny(t)).length;
+          nb(R) > 0.15 * big.length && nb(Lf) > 0.15 * big.length && (cols = [R, Lf]);
+        }
+      }
+      cols.forEach((C) => {
+        const cid = ++colSeq,
+          main = C.filter((t) => !tiny(t)).sort((a, b) => b.y - a.y || b.x - a.x),
+          lines = [];
+        let cur = null;
+        for (const t of main) cur && Math.abs(cur.y - t.y) < Math.max(2, 0.5 * t.h) ? cur.items.push(t) : ((cur = { y: t.y, items: [t] }), lines.push(cur));
+        // אות קטנה ומורמת – מצטרפת לשורה שמתחתיה-קצת (סימון הערה)
+        C.filter(tiny).forEach((t) => {
+          let bestL = null;
+          lines.forEach((ln) => {
+            const d = t.y - ln.y;
+            d >= -1 && d <= 0.95 * body && (!bestL || d < t.y - bestL.y) && (bestL = ln);
+          });
+          bestL ? bestL.items.push(Object.assign(t, { ref: 1 })) : 0;
+        });
+        if (!lines.length) return;
+        const x0 = Math.min(...lines.map((ln) => Math.min(...ln.items.map((t) => t.x)))),
+          x1 = Math.max(...lines.map((ln) => Math.max(...ln.items.map((t) => t.x + t.w))));
+        lines.forEach((ln) => {
+          ln.items.sort((a, b) => b.x - a.x);
+          const sz = {};
+          ln.items.forEach((t) => t.ref || (sz[t.h] = (sz[t.h] || 0) + t.s.length));
+          ln.h = +Object.keys(sz).sort((a, b) => sz[b] - sz[a])[0] || body;
+          ln.x0 = Math.min(...ln.items.map((t) => t.x));
+          ln.x1 = Math.max(...ln.items.map((t) => t.x + t.w));
+          ln.cx0 = x0;
+          ln.cx1 = x1;
+          ln.col = cid;
+          ln.page = p.n;
+          let s = "";
+          ln.items.forEach((t, k) => {
+            const pv = ln.items[k - 1];
+            if (t.ref) return void (s += "\u0001" + fix(t.s).trim() + "\u0002");
+            s += (pv && !pv.ref && pv.x - (t.x + t.w) > Math.max(1.5, 0.12 * t.h) ? " " : pv && pv.ref && pv.x - (t.x + t.w) > 0.2 * body ? " " : "") + fix(t.s);
+          });
+          s = s.replace(/[ \t]+/g, " ").trim();
+          ln.t = s;
+          ln.mk = /^\u0001/.test(s);
+        });
+        COLS.push({ pg: p.n, lines });
+      });
+    });
+    // 📝 אזור ההערות: רצף שורות בכתב קטן בתחתית העמודה. גודל כתב ההערות נלמד מהעמודות שבהן האזור מתחיל בסימון הערה;
+    //    שורות בלי סימון בראש האזור – המשך של ההערה מהעמודה / מהעמוד הקודם
+    const small = (ln) => ln.h <= 0.9 * body && ln.h < body,
+      fsz = {};
+    COLS.forEach((c) => {
+      let k = c.lines.length;
+      for (; k > 0 && small(c.lines[k - 1]); ) k--;
+      for (; k < c.lines.length && !c.lines[k].mk; ) k++;
+      for (let j = k; j < c.lines.length; j++) fsz[c.lines[j].h] = (fsz[c.lines[j].h] || 0) + 1;
+    });
+    const fnH = +Object.keys(fsz).sort((a, b) => fsz[b] - fsz[a])[0] || 0,
+      isFn = (ln) => fnH > 0 && small(ln) && Math.abs(ln.h - fnH) < 0.35;
+    let nt = null;
+    const byPg = {};
+    COLS.forEach((c) => {
+      let k = c.lines.length;
+      for (; k > 0 && isFn(c.lines[k - 1]); ) k--;
+      // בלי סימון בכלל ובלי הערה פתוחה – זה לא אזור הערות
+      const foot = c.lines.slice(k);
+      if (foot.length && (foot.some((ln) => ln.mk) || nt)) {
+        c.lines.splice(k);
+        foot.forEach((ln) => {
+          const m = ln.t.match(/^\u0001([^\u0002]*)\u0002\s*(.*)$/);
+          m ? ((nt = { k: m[1], t: m[2] }), (byPg[c.pg] = byPg[c.pg] || []).push(nt)) : nt && (nt.t += " " + ln.t);
+        });
+      }
+      c.lines.forEach((ln) => L.push(ln));
+    });
+    Object.keys(byPg).forEach((pg) => byPg[pg].forEach((x) => (x.t = x.t.replace(/[\u0001\u0002]/g, "").replace(/\s+/g, " ").trim())));
+    L.forEach((ln) => (ln.notes = byPg[ln.page] || []));
+    // סוגריים הפוכים? מחליטים לכל המסמך יחד (לא לכל שורה – שורה יכולה להתחיל באמצע סוגריים)
+    {
+      let op = 0,
+        cl = 0;
+      L.forEach((ln) => {
+        const m = ln.t.replace(/\u0001[^\u0002]*\u0002/g, "").match(/[()]/g);
+        if (!m) return;
+        let d = 0,
+          bad = 0;
+        m.forEach((c) => ("(" === c ? d++ : d > 0 ? d-- : bad++));
+        m.length >= 2 && (m[0] === ")" && m[m.length - 1] === "(" ? cl++ : m[0] === "(" && m[m.length - 1] === ")" && op++);
+      });
+      const flip = cl > 2 * op && cl >= 3,
+        fl = (x) => x.replace(/[()\[\]]/g, (t) => MIR[t]);
+      flip && (L.forEach((ln) => (ln.t = fl(ln.t))), L.forEach((ln) => (ln.notes || []).forEach((x) => x.fl || ((x.fl = 1), (x.t = fl(x.t))))));
+    }
+    // כותרות עמוד / מספרי עמוד שחוזרים
+    const np = P.length,
+      rep = {},
+      key = (t) => t.replace(/\u0001[^\u0002]*\u0002/g, "").replace(/[\d\s]+/g, "");
+    L.forEach((ln) => {
+      const e = key(ln.t);
+      e.length > 2 && e.length < 70 && (rep[e] = (rep[e] || 0) + 1);
+    });
+    const K = L.filter((ln) => {
+      const e = key(ln.t),
+        raw = ln.t.replace(/\u0001[^\u0002]*\u0002/g, "").trim();
+      return !!raw && !(np >= 4 && rep[e] >= Math.max(3, 0.3 * np)) && !/^[\d\s\-–.]+$/.test(raw) && !/^[-–]?\s*[א-ת]{1,3}['׳"״]?\s*[-–]?$/.test(raw);
+    });
+    if (!K.length) return [];
+    const wds = K.map((t) => t.x1 - t.x0).sort((a, b) => a - b),
+      wTyp = wds[Math.floor(0.8 * wds.length)],
+      gaps = [];
+    for (let k = 1; k < K.length; k++) K[k].col === K[k - 1].col && gaps.push(K[k - 1].y - K[k].y);
+    gaps.sort((a, b) => a - b);
+    const gap = gaps[Math.floor(0.25 * gaps.length)] || 1.4 * body,
+      reg = K.filter((t) => !(t.h > 1.25 * body)),
+      dots = reg.filter((t) => /[.:]$/.test(t.t)).length / Math.max(1, reg.length),
+      out = [];
+    let buf2 = [],
+      bufN = [],
+      bufPg = 0;
+    const allNotes = [];
+    K.forEach((ln) => (ln.notes || []).forEach((x) => allNotes.includes(x) || ((x.pg = ln.page), allNotes.push(x))));
+    const mk = (txt, notes, head) => {
+        const used = [];
+        const plain = txt.replace(/\u0001[^\u0002]*\u0002/g, "").replace(/\s+/g, " ").trim(),
+          h = o(txt.replace(/\s+/g, " ").trim()).replace(/\u0001([^\u0002]*)\u0002/g, (_, x) => '<sup class="fnr">' + x + "</sup>");
+        notes.forEach((x) => used.includes(x) || used.push(x));
+        const r = { t: plain, h: head ? o(plain) : h, head: !!head };
+        used.length && (r.fn = used.map((x) => ({ k: x.k, t: x.t })));
+        return r;
+      },
+      flush = () => {
+        if (buf2.length) {
+          const t = buf2.join(" ");
+          (t.replace(/[\u0001\u0002\s]/g, "") && out.push(Object.assign(mk(t, bufN, !1), { _pg: bufPg })), (buf2 = []), (bufN = []));
+        }
+      },
+      refsOf = (ln) => {
+        const r = [];
+        (ln.t.match(/\u0001[^\u0002]*\u0002/g) || []).forEach((m) => {
+          const k = m.slice(1, -1),
+            n = (ln.notes || []).find((x) => x.k === k && !x.used) || (ln.notes || []).find((x) => x.k === k);
+          n && ((n.used = 1), r.push(n));
+        });
+        return r;
+      },
+      // שורה קצרה וממורכזת בעמודה – כותרת
+      centered = (ln) => {
+        const cw = ln.cx1 - ln.cx0,
+          a = ln.x0 - ln.cx0,
+          b = ln.cx1 - ln.x1;
+        return cw > 0 && a > 0.12 * cw && b > 0.12 * cw && Math.abs(a - b) < 0.12 * cw;
+      };
+    K.forEach((ln, k) => {
+      const pv = K[k - 1],
+        raw = ln.t.replace(/\u0001[^\u0002]*\u0002/g, "").trim(),
+        pvHead = !!(pv && pv.col === ln.col && out.length && out[out.length - 1]._ln === pv && !buf2.length),
+        cw = ln.cx1 - ln.cx0,
+        isHead =
+          raw.length < 70 &&
+          (ln.h > 1.25 * body ||
+            (centered(ln) && !/[.,:;]$/.test(raw) && ln.h >= 0.98 * body) ||
+            (pvHead && raw.length < 50 && !/[.,:;]$/.test(raw) && ln.x0 - ln.cx0 > 0.05 * cw && ln.cx1 - ln.x1 > 0.05 * cw));
+      if (isHead) {
+        flush();
+        const last = out[out.length - 1],
+          nn = refsOf(ln);
+        // כותרות רצופות ("פרק א" ומתחתיה שם הפרק) – כותרת אחת
+        last && last.head && pv && pv.col === ln.col && pv.y - ln.y < 3.2 * gap && out.length && last._ln === pv
+          ? ((last.t += " – " + raw), (last.h = o(last.t)), (last._ln = ln), nn.length && (last.fn = (last.fn || []).concat(nn.map((x) => ({ k: x.k, t: x.t })))))
+          : out.push(Object.assign(mk(ln.t, nn, !0), { _ln: ln }));
+        return;
+      }
+      (pv && pv.col === ln.col && pv.y - ln.y > 1.6 * gap && flush(),
+        buf2.push(ln.t),
+        (bufPg = ln.page),
+        refsOf(ln).forEach((x) => bufN.push(x)),
+        /[.:!?״"')]$/.test(raw) && (ln.x1 - ln.x0 < 0.72 * wTyp || dots > 0.6) && flush());
+    });
+    flush();
+    // הערה שלא נמצא לה סימון בגוף הטקסט – לא הולכת לאיבוד: נצמדת לקטע האחרון של אותו עמוד
+    allNotes
+      .filter((x) => !x.used)
+      .forEach((x) => {
+        let tg = null;
+        out.forEach((e) => !e.head && e._pg && e._pg <= x.pg && (tg = e));
+        tg && (tg.fn = (tg.fn || []).concat([{ k: x.k, t: x.t }]));
+      });
+    out.forEach((x) => (delete x._ln, delete x._pg));
+    // "בס"ד" בראש המסמך – לא חלק מהספר; ושורה קצרה מיד אחרי כותרת ("פרק א" ← שם הפרק) – חלק מהכותרת
+    for (; out.length && !out[0].head && /^בס["״]ד$|^ב["״]ה$/.test(out[0].t); ) out.shift();
+    for (let k = 1; k < out.length - 1; k++) {
+      const a = out[k - 1],
+        b = out[k];
+      a.head && !b.head && !a.sub && b.t.length < 45 && !/[.,:;!?]$/.test(b.t) && !b.fn && ((a.t += " – " + b.t), (a.h = o(a.t)), (a.sub = 1), out.splice(k, 1), k--);
+    }
+    out.forEach((x) => delete x.sub);
+    return out;
+  }
+  window.__pdfParas = pdfParas;
+  // 📝 הערות שוליים של קטע – לשונית נפתחת "הערות" (בהדפסה: לפי בחירה)
+  function fnFold(F) {
+    return ["fold", F.map((x) => '<p class="fnp"><b class="fnk">' + o(x.k) + "</b> " + o(x.t) + "</p>").join(""), 1 === F.length ? "הערה" : "הערות (" + F.length + ")", "fn"];
+  }
   // 📋 שמו"ת: טבלת פרשות – מסמנים פרשות שלמות או ספר שלם שכבר קראו, והיעד ממשיך מהפרשה הראשונה שלא סומנה
   function smtTable(id, bk) {
     const L = goals(),
@@ -22447,13 +22718,16 @@ function doGet(e){
                           );
                         }),
                         a = [];
-                      let s = null;
+                      let s = null,
+                        pend = null;
                       c.forEach((t, i) => {
                         if (l[i]) {
                           const e = t.t.replace(/^#{1,3}\s*/, "").trim();
-                          return ((s = { t: o(e), i: [] }), void a.push(s));
+                          return ((s = { t: o(e), i: [] }), (pend = t.fn && t.fn.length ? t.fn : null), void a.push(s));
                         }
-                        (s || ((s = { t: o(e.title), i: [] }), a.push(s)), s.i.push({ n: "", b: [["p", t.h || o(t.t)]] }));
+                        const F = (pend || []).concat(t.fn || []);
+                        pend = null;
+                        (s || ((s = { t: o(e.title), i: [] }), a.push(s)), s.i.push({ n: "", b: [["p", t.h || o(t.t)]].concat(F.length ? [fnFold(F)] : []) }));
                       });
                       const n = a.filter((t) => t.i.length);
                       e.num &&
@@ -22532,115 +22806,7 @@ function doGet(e){
                         if (
                           ((c.style.display = ""),
                           (c.textContent = "⏳ קורא את ה-PDF…"),
-                          (e = await (async function (t, e) {
-                            const i = await (async function () {
-                                return (
-                                  window.pdfjsLib ||
-                                    (await new Promise((t, e) => {
-                                      const i = document.createElement("script");
-                                      ((i.src = "lib/pdf.min.js"), (i.onload = t), (i.onerror = () => e(new Error("nolib"))), document.head.appendChild(i));
-                                    }),
-                                    (window.pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf.worker.min.js")),
-                                  window.pdfjsLib
-                                );
-                              })(),
-                              c = await i.getDocument({ data: new Uint8Array(t), isEvalSupported: !1 }).promise;
-                            let l = [];
-                            for (let t = 1; t <= c.numPages; t++) {
-                              const i = await c.getPage(t),
-                                a = (await i.getTextContent()).items
-                                  .filter((t) => t.str && t.str.trim())
-                                  .map((t) => ({
-                                    s: t.str,
-                                    x: t.transform[4],
-                                    y: t.transform[5],
-                                    h: Math.abs(t.transform[3]) || t.height || 10,
-                                    w: t.width || 0,
-                                  }));
-                              a.sort((t, e) => e.y - t.y || e.x - t.x);
-                              const o = [];
-                              let s = null;
-                              for (const t of a)
-                                s && Math.abs(s.y - t.y) < Math.max(2, 0.5 * t.h) ? s.items.push(t) : ((s = { y: t.y, items: [t] }), o.push(s));
-                              (o.forEach((e) => {
-                                (e.items.sort((t, e) => e.x - t.x),
-                                  (e.h = Math.max(...e.items.map((t) => t.h))),
-                                  (e.x0 = Math.min(...e.items.map((t) => t.x))),
-                                  (e.x1 = Math.max(...e.items.map((t) => t.x + t.w))),
-                                  (e.page = t));
-                              }),
-                                (l = l.concat(o)),
-                                e && e(t, c.numPages));
-                            }
-                            const a = l
-                                .map((t) => t.items.map((t) => t.s).join(" "))
-                                .join(" ")
-                                .split(/\s+/)
-                                .filter((t) => /^[א-ת]{2,}$/.test(t)),
-                              s = a.filter((t) => /^[ךםןףץ]/.test(t)).length > a.filter((t) => /[ךםןףץ]$/.test(t)).length,
-                              n = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{" };
-                            l.forEach((t) => {
-                              let e = "";
-                              (t.items.forEach((i, c) => {
-                                const l = s
-                                    ? [...i.s]
-                                        .reverse()
-                                        .map((t) => n[t] || t)
-                                        .join("")
-                                    : i.s,
-                                  a = t.items[c - 1];
-                                e += (a && a.x - (i.x + i.w) > Math.max(1.5, 0.12 * i.h) ? " " : "") + l;
-                              }),
-                                (e = e.replace(/\s+/g, " ").trim()));
-                              const i = e.match(/[()\[\]]/);
-                              (!i || (")" !== i[0] && "]" !== i[0]) || (e = e.replace(/[()\[\]]/g, (t) => n[t])), (t.t = e));
-                            });
-                            const r = new Set(l.map((t) => t.page)).size,
-                              f = {};
-                            if (
-                              (l.forEach((t) => {
-                                const e = t.t.replace(/[\d\s]+/g, "");
-                                e.length > 2 && e.length < 70 && (f[e] = (f[e] || 0) + 1);
-                              }),
-                              (l = l.filter((t) => {
-                                const e = t.t.replace(/[\d\s]+/g, "");
-                                return (
-                                  !(r >= 4 && f[e] >= Math.max(3, 0.3 * r)) && !/^[\d\s\-–.]+$/.test(t.t) && !/^[-–]?\s*[א-ת]{1,3}['׳"״]?\s*[-–]?$/.test(t.t)
-                                );
-                              })),
-                              !l.length)
-                            )
-                              return [];
-                            const d = l.map((t) => t.h).sort((t, e) => t - e),
-                              p = d[Math.floor(d.length / 2)],
-                              h = l.map((t) => t.x1 - t.x0).sort((t, e) => t - e),
-                              y = h[Math.floor(0.8 * h.length)],
-                              u = [];
-                            for (let t = 1; t < l.length; t++) l[t].page === l[t - 1].page && u.push(l[t - 1].y - l[t].y);
-                            u.sort((t, e) => t - e);
-                            const b = u[Math.floor(0.25 * u.length)] || 1.4 * p,
-                              g = l.filter((t) => !(t.h > 1.25 * p)),
-                              m = g.filter((t) => /[.:]$/.test(t.t)).length / Math.max(1, g.length),
-                              E = [];
-                            let v = [];
-                            const x = () => {
-                              if (v.length) {
-                                const t = v.join(" ").replace(/\s+/g, " ").trim();
-                                (t && E.push({ t, h: o(t), head: !1 }), (v = []));
-                              }
-                            };
-                            return (
-                              l.forEach((t, e) => {
-                                const i = l[e - 1];
-                                if (t.h > 1.25 * p && t.t.length < 90) return (x(), void E.push({ t: t.t, h: o(t.t), head: !0 }));
-                                (i && i.page === t.page && i.y - t.y > 1.6 * b && x(),
-                                  v.push(t.t),
-                                  /[.:!?״"')]$/.test(t.t) && (t.x1 - t.x0 < 0.72 * y || m > 0.6) && x());
-                              }),
-                              x(),
-                              E
-                            );
-                          })(await i.arrayBuffer(), (t, e) => {
+                          (e = await pdfParas(await i.arrayBuffer(), (t, e) => {
                             c.textContent = "⏳ קורא את ה-PDF… עמוד " + t + " מתוך " + e;
                           })),
                           (l("#mbTx", t).value = ""),
@@ -23121,6 +23287,14 @@ function doGet(e){
       Qa = {};
     }
   })();
+  // יש בעבודת ההדפסה הערות שוליים (מספר פרטי)?
+  const prHasFn = (t) => {
+    try {
+      return lo(t).some((g) => g && (g.items || []).some((i) => i && (i.b || []).some((b) => "fold" === b[0] && "fn" === b[3])));
+    } catch (e) {
+      return !1;
+    }
+  };
   const Ya = Object.assign(
       {},
       {
@@ -23140,6 +23314,7 @@ function doGet(e){
         gloss: !0,
         niqud: !0,
         notes: !0,
+        fnotes: !0,
       },
       s.get("print", {}),
     ),
@@ -23400,7 +23575,11 @@ function doGet(e){
           (Ya.niqud ? "checked" : "") +
           '></div><div class="sw"><span>הערות קטנות בסוגריים והערות שוליים</span><input type="checkbox" id="pGl" ' +
           (Ya.gloss ? "checked" : "") +
-          '></div><div class="sw"><span>לכלול את ההערות האישיות שלי</span><input type="checkbox" id="pNotes" ' +
+          "></div>" +
+          (prHasFn(t)
+            ? '<div class="sw"><span>להדפיס את הערות השוליים של הספר (מתחת לכל קטע)</span><input type="checkbox" id="pFn" ' + (Ya.fnotes ? "checked" : "") + "></div>"
+            : "") +
+          '<div class="sw"><span>לכלול את ההערות האישיות שלי</span><input type="checkbox" id="pNotes" ' +
           (Ya.notes ? "checked" : "") +
           "></div>" +
           ("groups" === t.type && t.groups.some((t) => t.part)
@@ -23487,6 +23666,7 @@ function doGet(e){
         ["pNum", "nums"],
         ["pNiq", "niqud"],
         ["pGl", "gloss"],
+        ["pFn", "fnotes"],
         ["pNotes", "notes"],
         ["pNL", "noteLines"],
       ]
@@ -23864,7 +24044,15 @@ function doGet(e){
                           return t ? '<div class="srcl">' + t + "</div>" : "";
                         })
                         .replace(/<button[\s\S]*?<\/button>/g, ""));
+                    Ya.fnotes || "string" != typeof c || (c = c.replace(/<sup class="fnr">[\s\S]*?<\/sup>/g, ""));
                     if ((Ya.gloss || (c = c.replace(/<small>[\s\S]*?<\/small>/g, "")), Ya.niqud || (c = m(c)), !g(c).trim())) return;
+                    if ("fold" === i[0] && "fn" === i[3]) {
+                      // 📝 הערות שוליים – בכתב קטן מתחת לקטע, רק אם ביקשו
+                      if (!Ya.fnotes) return;
+                      return void c.split(/(?=<p)/).forEach((x) => {
+                        g(x).trim() && e.push({ cls: "f fnp", html: x.replace(/^<p[^>]*>|<\/p>$/g, ""), split: !0, grp: t.title });
+                      });
+                    }
                     if ("fold" === i[0]) {
                       const l = Ya.niqud ? i[2] : m(i[2]);
                       return (
@@ -30085,6 +30273,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-23e", '<img class="ch-ic" src="ic/book.webp" alt="">', "ספר פרטי מ־PDF: הערות שוליים, עמודות ופרקים", 'כשמוסיפים ספר פרטי מקובץ PDF, האפליקציה מזהה עכשיו הערות שוליים: האות הקטנה נשארת במקומה בטקסט, וההערה מופיעה מתחת לקטע בלשונית נפתחת "הערות". בהדפסה יש מתג חדש – להדפיס את הערות השוליים או בלי. בנוסף: דף עם שתי עמודות נקרא בסדר הנכון, וכותרות הפרקים מזוהות.'],
       ["2026-12-23d", '<img class="ch-ic" src="ic/torah.webp" alt="">', "שניים מקרא: סימון פרשות וספרים שלמים", 'ביעד "שניים מקרא ואחד תרגום" יש כפתור חדש – "סימון פרשות וספרים שקראתי": טבלה של כל הפרשות לפי חומשים. מסמנים פרשות שלמות או ספר שלם, מחליקים הצידה לספר הבא, והיעד ממשיך מהפרשה הראשונה שלא סומנה – בקצב שלכם.'],
       ["2026-12-23c", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דילוגי אותיות על פי גדולי ישראל", "בגימטריות וצירופים, בלשונית דילוגים: בחירת ספר (חמשה חומשי תורה או ספר אחד), דילוגים מומלצים בלחיצה – מ״ב של רבנו בחיי, נ׳ \"תורה\" בכל חומש, ח׳ שם הוי״ה בויקרא ועוד – עם המקורות וההגבלות, וחיפוש מילה נוספת בתוך הטבלה בכל הכיוונים."],
       ["2026-12-23b", '<img class="ch-ic" src="ic/book.webp" alt="">', "יצירת חוברת ודיבורים נבחרים בכפתור הצף", "בכפתור הצף ✦ נוספו שני ריבועים: \"יצירת חוברת\" ו\"דיבורים נבחרים\" – גישה מהירה מכל מקום."],
