@@ -20154,6 +20154,13 @@ function doGet(e){
       }
       // יום חדש אחרי שסימנו – מתקדמים למנה הבאה
       // (שמו"ת "בקצב העדכני" לא מתקדם לבד – הוא תמיד העלייה של היום לפי פרשת השבוע)
+      if (null != g.dd && g.dd !== d && "smt" === g.k && !g.cur && null != g.pos)
+        try {
+          const S = goalSeqC.smt || (goalSeqC.smt = goalSeq(g)),
+            a = S[g.pos % S.length],
+            b = S[(g.pos + 1) % S.length];
+          a && b && a.si !== b.si && ((g.rd = g.rd || {}), (g.rd[a.si] = 1));
+        } catch (t) {}
       null != g.dd && g.dd !== d && ("smt" === g.k && g.cur ? 0 : (g.pos = (g.pos || 0) + ("smt" === g.k ? 1 : g.q || 1)), delete g.dd, (ch = !0));
     });
     ch && s.set("goals", t);
@@ -20247,6 +20254,16 @@ function doGet(e){
             G = L.find((e) => e.id === t.id);
           ((t.pos = Math.max(0, i)), G && ((G.pos = t.pos), s.set("goals", L)));
         }
+        if (t.rd) {
+          let p = t.pos % S.length,
+            k = 0;
+          for (; k < S.length && t.rd[S[p].si]; k++) p = (p + 1) % S.length;
+          if (k && p !== t.pos % S.length) {
+            const L = s.get("goals", []),
+              G = L.find((e) => e.id === t.id);
+            (k >= S.length && ((p = 0), delete t.rd, G && delete G.rd), (t.pos = p), G && ((G.pos = p), s.set("goals", L)));
+          }
+        }
         const a = S[t.pos % S.length];
         return { lbl: 'שמו"ת · ' + a.l, go: () => It("reader", { si: a.si, aly: a.aly }) };
       }
@@ -20324,7 +20341,7 @@ function doGet(e){
         .map((t, e) => {
           const i = goalToday(t),
             c = goalDone(t.id);
-          return '<div class="gl-it' + (c ? " done" : "") + '"><label class="gl-ck"><input type="checkbox" data-gck="' + t.id + '"' + (c ? " checked" : "") + '></label><button type="button" class="gl-go" data-ggo="' + e + '"><span class="gl-ic">' + (GOAL_T[t.k] || {}).ic + "</span><span><b>" + o(i.lbl) + "</b>" + '<small class="gl-md">' + (goalOnce(t) ? "✅ חד-פעמי" : "smt" === t.k ? (t.cur ? "🗓️ בקצב העדכני – לפי פרשת השבוע" : "🔁 הקצב שלי – נשאר עד שמסמנים") : GOAL_SEQ.includes(t.k) ? "🔁 מתקדם איתי" : "🔁 כל יום") + "</small>" + (i.go ? "<small>לחצו לפתיחה ←</small>" : "") + "</span></button>" + ("smt" !== t.k || goalOnce(t) ? "" : '<button type="button" class="gl-sw" data-gsw="' + t.id + '">' + (t.cur ? "🔁 לקצב שלי" : "🗓️ לקצב העדכני") + "</button>") + "</div>";
+          return '<div class="gl-it' + (c ? " done" : "") + '"><label class="gl-ck"><input type="checkbox" data-gck="' + t.id + '"' + (c ? " checked" : "") + '></label><button type="button" class="gl-go" data-ggo="' + e + '"><span class="gl-ic">' + (GOAL_T[t.k] || {}).ic + "</span><span><b>" + o(i.lbl) + "</b>" + '<small class="gl-md">' + (goalOnce(t) ? "✅ חד-פעמי" : "smt" === t.k ? (t.cur ? "🗓️ בקצב העדכני – לפי פרשת השבוע" : "🔁 הקצב שלי – נשאר עד שמסמנים") : GOAL_SEQ.includes(t.k) ? "🔁 מתקדם איתי" : "🔁 כל יום") + "</small>" + (i.go ? "<small>לחצו לפתיחה ←</small>" : "") + "</span></button>" + ("smt" !== t.k || goalOnce(t) ? "" : '<button type="button" class="gl-sw" data-gsw="' + t.id + '">' + (t.cur ? "🔁 לקצב שלי" : "🗓️ לקצב העדכני") + '</button><button type="button" class="gl-sw" data-gtb="' + t.id + '">סימון פרשות וספרים שקראתי</button>') + "</div>";
         })
         .join("")
     );
@@ -20332,6 +20349,7 @@ function doGet(e){
   function goalsBind(t) {
     (a("[data-gck]", t).forEach((t) => (t.onchange = () => goalMark(t.dataset.gck, t.checked))),
       a("[data-gsw]", t).forEach((t) => (t.onclick = () => smtSwitch(t.dataset.gsw))),
+      a("[data-gtb]", t).forEach((t) => (t.onclick = () => (Wt(), setTimeout(() => smtTable(t.dataset.gtb), 260)))),
       a("[data-ggo]", t).forEach(
         (t) =>
           (t.onclick = () => {
@@ -20350,6 +20368,68 @@ function doGet(e){
     goalsSave(L);
     st(g.cur ? "🗓️ מעכשיו: בכל יום – העלייה של היום לפי פרשת השבוע" : "🔁 מעכשיו: הקצב שלי – העלייה נשארת עד שמסמנים שקראתם", 3200);
   }
+  // 📋 שמו"ת: טבלת פרשות – מסמנים פרשות שלמות או ספר שלם שכבר קראו, והיעד ממשיך מהפרשה הראשונה שלא סומנה
+  function smtTable(id, bk) {
+    const L = goals(),
+      G = L.find((t) => String(t.id) === String(id));
+    if (!G) return;
+    const S = goalSeqC.smt || (goalSeqC.smt = goalSeq(G)),
+      B = [];
+    S.forEach((e) => {
+      const v = String(n[e.si].g || "");
+      let b = B.find((t) => t.v === v);
+      b || B.push((b = { v, t: m(VOLS[+v.slice(1)] || ""), P: [] }));
+      b.P.find((t) => t.si === e.si) || b.P.push({ si: e.si, t: e.l.split(" · ")[0] });
+    });
+    if (!B.length) return;
+    const rd = Object.assign({}, G.rd || {});
+    let cur = null != bk ? bk : Math.max(0, B.findIndex((b) => b.P.some((t) => !rd[t.si])));
+    const sh = Ut('<h3>סימון פרשות שקראתי</h3><div class="sh-sub">מסמנים פרשות שלמות או ספר שלם. היעד ימשיך מהפרשה הראשונה שלא סומנה – בקצב שלכם. מחליקים הצידה כדי לעבור לספר הבא.</div><div class="seg" id="stB" style="margin-bottom:8px"></div><div id="stL"></div><div class="row2" style="margin-top:10px"><button class="btn pri" id="stOk">שמירה</button><button class="btn sm" id="stX">ביטול</button></div>');
+    const draw = () => {
+      const b = B[cur],
+        all = b.P.every((t) => rd[t.si]);
+      l("#stB", sh).innerHTML = B.map((t, i) => '<button data-b="' + i + '" class="' + (i === cur ? "on" : "") + '">' + o(t.t) + (t.P.every((e) => rd[e.si]) ? " ✓" : "") + "</button>").join("");
+      l("#stL", sh).innerHTML =
+        '<label class="gl-it" style="font-weight:700"><input type="checkbox" id="stAll"' + (all ? " checked" : "") + "> כל ספר " + o(b.t) + "</label>" +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+        b.P.map((t) => '<label class="gl-it" style="margin:0"><input type="checkbox" data-si="' + t.si + '"' + (rd[t.si] ? " checked" : "") + "> " + o(t.t.replace(/^פרשת\s*/, "")) + "</label>").join("") +
+        "</div>";
+      a("#stB button", sh).forEach((t) => (t.onclick = () => ((cur = +t.dataset.b), draw())));
+      l("#stAll", sh).onchange = (e) => (b.P.forEach((t) => (e.target.checked ? (rd[t.si] = 1) : delete rd[t.si])), draw());
+      a("[data-si]", sh).forEach((t) => (t.onchange = () => (t.checked ? (rd[+t.dataset.si] = 1) : delete rd[+t.dataset.si], draw())));
+    };
+    draw();
+    let x0 = null,
+      y0 = 0;
+    const LS = l("#stL", sh);
+    (LS.addEventListener("touchstart", (e) => ((x0 = e.touches[0].clientX), (y0 = e.touches[0].clientY)), { passive: !0 }),
+      LS.addEventListener("touchend", (e) => {
+        if (null == x0) return;
+        const dx = e.changedTouches[0].clientX - x0,
+          dy = e.changedTouches[0].clientY - y0;
+        x0 = null;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+        const nx = cur + (dx > 0 ? 1 : -1);
+        nx >= 0 && nx < B.length && ((cur = nx), draw());
+      }));
+    l("#stX", sh).onclick = () => (Wt(), setTimeout(goalsOpen, 260));
+    l("#stOk", sh).onclick = () => {
+      const allRd = S.every((e) => rd[e.si]),
+        was = null != G.pos ? S[G.pos % S.length] : null;
+      if (allRd) (delete G.rd, (G.pos = 0));
+      else {
+        G.rd = rd;
+        // ממשיכים מהפרשה הראשונה (לפי סדר התורה) שלא סומנה; אם זו הפרשה שכבר באמצעה – נשארים באותה עלייה
+        const p = S.findIndex((e) => !rd[e.si]);
+        (was && S[p].si === was.si) || (G.pos = Math.max(0, p));
+        Object.keys(G.rd).length || delete G.rd;
+      }
+      (delete G.cur, delete G.once, delete G.dd);
+      goalsSave(L);
+      (Wt(), st("נשמר – היעד ממשיך מ" + S[G.pos % S.length].l.split(" · ")[0] + ", בקצב שלכם", 3200), setTimeout(goalsOpen, 300));
+    };
+  }
+  window.__smtTable = smtTable;
   function goalsRefresh() {
     a(".gl-list").forEach((t) => {
       ((t.innerHTML = goalsHtml()), goalsBind(t));
@@ -30004,12 +30084,12 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-23d", '<img class="ch-ic" src="ic/torah.webp" alt="">', "שניים מקרא: סימון פרשות וספרים שלמים", 'ביעד "שניים מקרא ואחד תרגום" יש כפתור חדש – "סימון פרשות וספרים שקראתי": טבלה של כל הפרשות לפי חומשים. מסמנים פרשות שלמות או ספר שלם, מחליקים הצידה לספר הבא, והיעד ממשיך מהפרשה הראשונה שלא סומנה – בקצב שלכם.'],
       ["2026-12-23c", '<img class="ch-ic" src="ic/quill.webp" alt="">', "דילוגי אותיות על פי גדולי ישראל", "בגימטריות וצירופים, בלשונית דילוגים: בחירת ספר (חמשה חומשי תורה או ספר אחד), דילוגים מומלצים בלחיצה – מ״ב של רבנו בחיי, נ׳ \"תורה\" בכל חומש, ח׳ שם הוי״ה בויקרא ועוד – עם המקורות וההגבלות, וחיפוש מילה נוספת בתוך הטבלה בכל הכיוונים."],
       ["2026-12-23b", '<img class="ch-ic" src="ic/book.webp" alt="">', "יצירת חוברת ודיבורים נבחרים בכפתור הצף", "בכפתור הצף ✦ נוספו שני ריבועים: \"יצירת חוברת\" ו\"דיבורים נבחרים\" – גישה מהירה מכל מקום."],
       ["2026-12-23a", '<img class="ch-ic" src="ic/books.webp" alt="">', "לוח מדורים בספרייה", "בלשוניות שיש בהן מדורים (גמרא, ספרי חסידות ועוד) – לוח מסודר עם כותרת, כל המדורים בשבבים עם מספר הספרים, ובגמרא – תלמוד בבלי ותלמוד ירושלמי בנפרד."],
       ["2026-12-22b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מעשיות מתלמוד ירושלמי", "בלשונית הסיפורים: מדור חדש – כ־150 מעשיות מכל מסכתות התלמוד הירושלמי, כלשון הירושלמי עם ביאור: הולדת מלך המשיח, חוני המעגל, בר כוזבא וביתר, רבי מאיר ואלישע רבו, פטירת רבינו הקדוש, אלכסנדרוס מוקדון ועוד."],
       ["2026-12-22a", '<img class="ch-ic" src="ic/books.webp" alt="">', "תלמוד ירושלמי", "בלשונית הגמרא: כל 39 מסכתות הירושלמי, מחולקות לפי דפים (דפוס וילנא), ובכל קטע לשונית מפרשים – פני משה, קרבן העדה, מראה הפנים, שיירי קרבן ועוד."],
-      ["2026-12-21a", '<img class="ch-ic" src="ic/mic.webp" alt="">', "גלילה לפי הקריאה בקול", "קוראים בקול – והדף זורם ברצף לפי קצב הדיבור שלכם, כך שהעיניים נשארות באמצע המסך: מאיצים – הוא מאיץ, עוצרים – הוא עוצר. מפעילים בכפתור הצף ✦ ← \"גלילה לפי הקריאה בקול\", או בכפתור המיקרופון שבסרגל הגלילה האוטומטית."],
       ["2026-12-20f", '<img class="ch-ic" src="ic/bulb.webp" alt="">', "העוזר: שאלה, חיפוש בספרים או באפליקציה", "מעל תיבת העוזר בוחרים מה מחפשים: \"שאלה\" – תשובה ישירה (למשל \"באיזה יום נפטר רבי נתן?\" – יום, תאריך עברי ולועזי ומקום, עם המקור), \"חיפוש בספרים\" – מקורות בספרים, \"באפליקציה\" – פונקציות והגדרות. \"אוטומטי\" מזהה לבד."],
       ["2026-12-20e", '<img class="ch-ic" src="ic/calendar.webp" alt="">', "הלוח – אחורה עד ימי הבעל שם טוב", "במעבר המהיר לתאריך אפשר לבחור עכשיו שנים עד ת\"נ (1690) – לראות תאריכים, ימים וזמנים מימי הבעל שם טוב, רבנו ותלמידיו."],
       ["2026-12-20d", '<img class="ch-ic" src="ic/search.webp" alt="">', "כפתור חיפוש", "בחיפוש, ליד המיקרופון, נוסף כפתור זכוכית מגדלת: כותבים מילה או ביטוי ולוחצים עליו – בלי לחפש את כפתור החיפוש במקלדת."],
@@ -39287,7 +39367,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       ((t = document.createElement("div")),
         (t.id = "asBar"),
         (t.innerHTML =
-          '<button class="ibtn" data-a="pp">⏸</button><button class="ibtn" data-a="slow">🐢</button><input type="range" min="5" max="150" step="1"><span class="v"></span><button class="ibtn" data-a="fast">🐇</button><button class="ibtn as-pin" data-a="pin" aria-label="כפתור קבוע במסך"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg></button><button class="ibtn as-vf" data-a="vf" aria-label="גלילה לפי הקריאה בקול"><img src="ic/mic.webp" alt="" style="width:24px;height:24px"></button><button class="ibtn" data-a="x">✕</button>'),
+          '<button class="ibtn" data-a="pp">⏸</button><button class="ibtn" data-a="slow">🐢</button><input type="range" min="5" max="150" step="1"><span class="v"></span><button class="ibtn" data-a="fast">🐇</button><button class="ibtn as-pin" data-a="pin" aria-label="כפתור קבוע במסך"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg></button><button class="ibtn" data-a="x">✕</button>'),
         document.body.appendChild(t));
       const e = l("input", t),
         i = l(".v", t),
@@ -39854,7 +39934,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     if (!t) return;
     const run = ld.on && !ld.paused;
     t.innerHTML =
-      '<button data-r="auto"><img src="ic/autoscroll.webp" alt=""><span>' + (run ? "עצור" : "גלילה") + '</span></button><button data-r="vf"' + (vfl.on ? ' class="on"' : "") + '><img src="ic/mic.webp" alt=""><span>' + (vfl.on ? "עצור" : "לפי קול") + '</span></button><button data-r="top"><i>⬆</i><span>למעלה</span></button><button data-r="bottom"><i>⬇</i><span>למטה</span></button><button data-r="flow"><img src="ic/scroll.webp" alt=""><span>ברצף</span></button><button data-r="tts"><img src="ic/speaker.webp" alt=""><span>הקראה</span></button><button data-r="clean"><img src="ic/glasses.webp" alt=""><span>נקייה</span></button><button data-r="x" class="rc-x">✕</button>';
+      '<button data-r="auto"><img src="ic/autoscroll.webp" alt=""><span>' + (run ? "עצור" : "גלילה") + '</span></button><button data-r="top"><i>⬆</i><span>למעלה</span></button><button data-r="bottom"><i>⬇</i><span>למטה</span></button><button data-r="flow"><img src="ic/scroll.webp" alt=""><span>ברצף</span></button><button data-r="tts"><img src="ic/speaker.webp" alt=""><span>הקראה</span></button><button data-r="clean"><img src="ic/glasses.webp" alt=""><span>נקייה</span></button><button data-r="x" class="rc-x">✕</button>';
   }
   let rcT = 0;
   function rcIdle() {
