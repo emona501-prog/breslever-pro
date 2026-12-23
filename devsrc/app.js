@@ -39553,11 +39553,15 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       this.build();
       if (!this.W.length) return;
       this.pos < 0 && (this.pos = Math.max(0, this.atY(this.view().top + 0.3 * this.view().h) - 1));
-      let r = this.align(H, this.pos - 40, this.pos + 300);
+      const vw = this.view(),
+        va = this.firstVisible() - 12,
+        vb = this.atY(vw.top + vw.h) + 45;
+      let r = this.align(H, va, vb);
+      (!r || r.sc < 1.2) && (r = this.align(H, this.pos - 40, this.pos + 300) || r);
       (!r || r.sc < 1.2) && H.length >= 4 && (r = this.align(H, 0, this.W.length) || r);
       if (!r) return void this.paintHeard(!1);
       const jump = Math.abs(r.last - this.pos) > 120;
-      ((this.pos = r.last), (this.lastHit = Date.now()), this.mark(), this.paintHeard(!0));
+      ((this.pos = r.last), (this.lastHit = Date.now()), (this.hitS = this.spk), (this.fT = 0), this.paintHeard(!0));
       // ⏱️ הקצב האמיתי: כמה מילים בטקסט התקדם הקורא, מול זמן הדיבור (מספיק שנקלטו מילים פה ושם)
       const P = this.P;
       (jump && (P.length = 0), P.push({ p: this.pos, s: this.spk }));
@@ -39572,13 +39576,6 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       }
       this.steer();
     },
-    mark() {
-      const q = this.rect(this.pos);
-      if (!q) return;
-      try {
-        if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("vfw", new Highlight(q.r));
-      } catch (t) {}
-    },
     // היכן העין עכשיו: הזיהוי מאחר בערך שנייה, אז העין כבר כמה מילים קדימה. רוצים שהיא תהיה באמצע המסך
     steer() {
       const q = this.rect(Math.min(this.W.length - 1, this.pos + Math.round(this.rate * 1))) || this.rect(this.pos);
@@ -39590,7 +39587,19 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         ((this.agree = this.pos), ok && ((this.want = d), (this.corr = 0)));
         return;
       }
-      ((this.agree = null), (this.corr = d * 0.7));
+      this.agree = null;
+    },
+    // 📍 איפה הקורא במסך (0 = שורה עליונה, 1 = שורה תחתונה) – לפי המילה האחרונה שזוהתה ועוד מה שהספיק לקרוא מאז
+    zone(now) {
+      if (this.pos < 0 || !this.W || Date.now() - this.lastHit > 6e3) return (this.f = null);
+      if (now - (this.fT || 0) < 110) return this.f;
+      this.fT = now;
+      const ex = Math.min(4, Math.max(0, this.spk - (this.hitS || 0))) + 0.8,
+        q = this.rect(Math.min(this.W.length - 1, Math.round(this.pos + this.rate * ex))) || this.rect(this.pos);
+      if (!q) return (this.f = null);
+      const v = this.view(),
+        f = (q.b.top - v.top) / (v.h || 1);
+      return (this.f = f < -0.3 || f > 1.3 ? null : f);
     },
     loop() {
       if (!this.on) return;
@@ -39601,9 +39610,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const vadOk = this.nat && now - (this.vadSeen || 0) < 2500,
         act = vadOk ? now - this.vadT < 1100 : now - (this.txtT || 0) < 2500;
       act && (this.spk += dt);
-      const base = this.rate * (this.ppw || 8),
-        target = act && !ld.touch ? Math.max(0, Math.min(3.5 * base + 40, base + this.corr)) : 0;
-      ((this.v += (target - this.v) * Math.min(1, dt * 5)), (this.corr *= Math.exp(-dt / 1.6)));
+      // הקורא בשורות העליונות – מאטים; באמצע – בקצב שלו; בשורות התחתונות – מאיצים, כדי שתמיד יישאר על הדף
+      const f = act ? this.zone(now) : null,
+        g = null == f ? 1 : f > 0.4 ? 1 + 5.5 * (f - 0.4) : Math.max(0.12, 1 - 2.9 * (0.4 - f)),
+        base = this.rate * (this.ppw || 8),
+        target = act && !ld.touch ? Math.max(0, Math.min(4.5 * base + 60, base * g)) : 0;
+      this.v += (target - this.v) * Math.min(1, dt * 6);
       let step = this.v * dt;
       if (this.want && !ld.touch) {
         const w = this.want * Math.min(1, dt * 4);
@@ -39693,7 +39705,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     start() {
       if (this.on) return;
       if (!botMicOk()) return void st("אין זיהוי דיבור במכשיר הזה");
-      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), (this.rate = 2.5), (this.S = []), (this.P = []), (this.spk = 0), (this.v = 0), (this.corr = 0), (this.acc = 0), (this._t = 0), (this.ppw = 0), (this.nat = !1), (this.vadT = 0), (this.agree = null), this.bar().classList.add("on"), this.paintHeard(!0));
+      (ld.on && ld.stop(), (this.on = !0), (this.dirty = !0), (this.pos = -1), (this.want = null), (this.rate = 2.5), (this.S = []), (this.P = []), (this.spk = 0), (this.v = 0), (this.corr = 0), (this.acc = 0), (this._t = 0), (this.ppw = 0), (this.nat = !1), (this.vadT = 0), (this.agree = null), (this.f = null), (this.fT = 0), (this.hitS = 0), this.bar().classList.add("on"), this.paintHeard(!0));
       const sm = document.querySelector("#vfBar small");
       sm && (sm.textContent = "קראו בקול – הדף יגלול לפי הקצב שלכם");
       try {
@@ -39707,9 +39719,6 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       ((this.on = !1), this.rec && this.rec.stop(), (this.rec = null));
       try {
         (this.hdP && this.hdP.remove(), this.hdE && this.hdE.remove(), this.hdV && this.hdV.remove());
-      } catch (t) {}
-      try {
-        window.CSS && CSS.highlights && CSS.highlights.delete("vfw");
       } catch (t) {}
       (this.mo && this.mo.disconnect(), (this.mo = null), (this.W = null));
       const b = document.getElementById("vfBar");
