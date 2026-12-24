@@ -1715,12 +1715,14 @@ function MAIN(t) {
         '<div class="sty-l">' +
         g.items
           .map((x, i) => {
+            x.hd && (g._h = x.hd);
+            0 === i && !x.hd && (g._h = "");
             const book = g.book || !!x.id,
               th = book && y[x.id] ? stImg(y[x.id].si, y[x.id].ci) : "",
               rd = !book && R[styKey(g.id, i)];
             return (
-              (x.hd ? '<div class="sty-sh">' + o(x.hd) + "</div>" : "") +
-              '<button class="sty-it' + (rd ? " rd" : "") + '" ' + (book ? 'data-id="' + x.id + '"' : 'data-sg="' + g.id + '" data-si="' + i + '"') + ' data-k="' + (x.k || "") + '" data-s="' + o(m((x.t + " " + x.s).toLowerCase())) + '">' +
+              (x.hd ? '<div class="sty-sh' + (ke.sh && ke.sh[g.id + "|" + x.hd] ? " on" : "") + '" data-h="' + o(x.hd) + '"><span>' + o(x.hd) + '</span><i class="sty-ar"></i></div>' : "") +
+              '<button class="sty-it' + (rd ? " rd" : "") + '" ' + (book ? 'data-id="' + x.id + '"' : 'data-sg="' + g.id + '" data-si="' + i + '"') + ' data-k="' + (x.k || "") + '"' + (g._h ? ' data-h="' + o(g._h) + '"' : "") + ' data-s="' + o(m((x.t + " " + x.s).toLowerCase())) + '">' +
               (book && y[x.id] ? lt(y[x.id].si, y[x.id].ci) : "") +
               '<span class="sty-n">' + (rd ? "✓" : i + 1) + "</span>" +
               (th ? '<img class="st-th sty-th" src="' + th + '" alt="" loading="lazy">' : "") +
@@ -1742,7 +1744,8 @@ function MAIN(t) {
         a(".sty-sh", g).forEach((h) => (h.style.display = e || "all" !== ke.k ? "none" : ""));
         a(".sty-it", g).forEach((b) => {
           const v = ("all" === ke.k || b.dataset.k === ke.k) && (!e || b.dataset.s.includes(e));
-          ((b.style.display = v ? "" : "none"), v && k++);
+          const hid = v && !e && "all" === ke.k && b.dataset.h && !(ke.sh && ke.sh[g.dataset.g + "|" + b.dataset.h]);
+          ((b.style.display = v && !hid ? "" : "none"), v && k++);
         });
         ((g.style.display = k ? "" : "none"), (g.querySelector(".sty-c").textContent = "(" + k + ")"), e && k && (g.open = !0), (n += k));
       });
@@ -1751,6 +1754,10 @@ function MAIN(t) {
     l("#styQ", t).oninput = (e) => ((ke.q = e.target.value), flt());
     a("#styK button", t).forEach((b) => (b.onclick = () => ((ke.k = b.dataset.k), a("#styK button", t).forEach((x) => x.classList.toggle("on", x === b)), flt())));
     a(".sty-g", t).forEach((d) => d.addEventListener("toggle", () => ((ke.open = ke.open || {}), (ke.open[d.dataset.g] = d.open))));
+    a(".sty-sh", t).forEach((h) => (h.onclick = () => {
+      const k = h.closest(".sty-g").dataset.g + "|" + h.dataset.h;
+      ((ke.sh = ke.sh || {}), (ke.sh[k] = !ke.sh[k]), h.classList.toggle("on", !!ke.sh[k]), flt());
+    }));
     a(".sty-it", t).forEach((b) => (b.onclick = () => (b.dataset.id ? Ye(b.dataset.id) : styOpen(b.dataset.sg, +b.dataset.si))));
     flt();
   }
