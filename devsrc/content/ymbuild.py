@@ -56,13 +56,16 @@ for S in MI:
     B = [['h', S['t'] + '<br><small>' + src + '</small>']] + [['p', x] for x in segs]
     if S.get('fold'): B.append(['fold', ''.join('<p>' + x + '</p>' for x in S['fold']), 'ביאור'])
     B.append(['go', '📖 למקור בירושלמי', 'v%dg0.%d.%d' % (vi, a[0], a[1])])
-    per[S['c']].append(((ORD.index(S['m']), a), {'n': '', 'b': B, 'sl': 'v%dg0.%d.%d' % (vi, a[0], a[1])}))
+    per[S['c']].append(((ORD.index(S['m']), a), {'n': '', 'b': B, 'sl': 'v%dg0.%d.%d' % (vi, a[0], a[1]), 'tt': S['t'], 'ss': 'ירושלמי %s · %s' % (S['m'], dafname)}))
     print('✓', CATS[S['c']][:14], '|', S['t'], sum(len(x) for x in segs))
 chs = []; items = []
 for k, name in enumerate(CATS):
     L = [it for _, it in sorted(per[k], key=lambda z: z[0])]
     if not L: continue
-    items.append({'t': name, 'k': 'מימרות', 's': '%d מימרות' % len(L), 'id': 'v222g21.%d.0' % len(chs)})
+    for j, it in enumerate(L):
+        x = {'t': it['tt'], 'k': '', 's': it['ss'], 'id': 'v222g21.%d.%d' % (len(chs), j)}
+        if j == 0: x['hd'] = '%s (%d)' % (name, len(L))
+        items.append(x); del it['tt']; del it['ss']
     chs.append({'t': name, 'i': L})
 F = glob.glob(W + 'b222_V222.*.json')[0]
 d = json.load(open(F, encoding='utf-8')); d = [s for s in d if s['id'] != 'v222g21']
@@ -75,6 +78,6 @@ s = open(SH, encoding='utf-8').read(); s = s.replace(os.path.basename(F), fn); o
 st = json.load(open(W + 'stories.json', encoding='utf-8'))
 st['g'] = [g for g in st['g'] if g['id'] != 'ymimrot']
 gi = [g['id'] for g in st['g']].index('yerushalmi')
-st['g'].insert(gi + 1, {'id': 'ymimrot', 't': 'מימרות מהירושלמי', 'sub': 'מימרות התנאים והאמוראים מהתלמוד הירושלמי – כלשונן, לפי נושאים', 'items': items})
+st['g'].insert(gi + 1, {'id': 'ymimrot', 't': 'מימרות מהירושלמי', 'sub': 'מימרות התנאים והאמוראים מהתלמוד הירושלמי – כלשונן, לפי נושאים', 'mim': 1, 'items': items})
 json.dump(st, open(W + 'stories.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(fn, len(MI), [len(c['i']) for c in chs])
