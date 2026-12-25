@@ -3,7 +3,7 @@
 import json, glob, hashlib, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 W = '/home/claude/breslever-pro/www/data/'; SH = '/home/claude/breslever-pro/devsrc/shell.html'
-CATS = ['מעלת המידות הטובות', 'גנות המידות הרעות', 'מעלת התורה ולומדיה', 'אמונה, תפילה ותשובה', 'דמויות התנאים והאמוראים', 'מעשים שבאו לפני חכמים', 'כללים והלכות קצרות']
+CATS = ['מעלת המידות הטובות', 'גנות המידות הרעות', 'מעלת התורה ולומדיה', 'אמונה, תפילה ותשובה', 'דמויות התנאים והאמוראים', 'מעשים שבאו לפני חכמים', 'כללים והלכות קצרות', 'האיש ואשתו – בניין הבית', 'מעלת ארץ ישראל']
 sh = open(SH, encoding='utf-8').read()
 cfg = json.loads(re.search(r'id="bookcfg">(.*?)</script>', sh, re.S).group(1))
 VI = {b['mkey'][6:]: i for i, b in enumerate(cfg['books']) if b and str(b.get('mkey', '')).startswith('Bavli ')}
