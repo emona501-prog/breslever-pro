@@ -438,6 +438,9 @@ body.clean #chanFab{display:none}
 .gm-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gm-ws span{display:inline-flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 10px}.gm-ws i{font-style:normal;color:#a07a1c;font-weight:700}
 .gm-sh{display:flex;flex-direction:column}.gm-sh small{color:var(--muted)}.gm-sw{font-size:24px;font-family:var(--serif,inherit);margin:6px 0;font-weight:700}.gm-src{font-size:13.5px;color:var(--muted);margin:10px 0}
 .gm-eq{display:flex;flex-wrap:wrap;gap:6px}.gm-w{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-size:16px;color:inherit;font-family:var(--serif,inherit)}.gm-w i{font-style:normal;font-size:11px;color:var(--muted);margin-inline-start:5px}
+/* סימון טקסט: רק הטקסט עצמו נבחר – לא הכותרת, הסרגלים, התפריטים והכפתורים; ובזמן גרירת הסימון האצבע "עוברת דרכם" אל הטקסט */
+#tabbar,#fab,#selBar,#toast,#bmFab,#progressLine,#hkTick,.topbar,#rCrumb,#reader .r-chap-title,#reader .ch-tools,#reader .rd-ck,#reader button{-webkit-user-select:none;user-select:none}
+body.seling #tabbar,body.seling #fab,body.seling #selBar,body.seling #toast,body.seling #bmFab,body.seling #hkTick,body.seling .topbar,body.seling #rCrumb{pointer-events:none!important}
 #sbxOv{position:fixed;inset:0;z-index:9000;background:rgba(10,14,28,.72);overflow-y:auto;-webkit-overflow-scrolling:touch;direction:rtl;padding:calc(10px + env(safe-area-inset-top)) 10px calc(18px + env(safe-area-inset-bottom))}
 .sbx-in{max-width:520px;margin:0 auto;position:relative;font-family:inherit}
 .sbx-x{position:absolute;top:8px;left:8px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:1.1rem;cursor:pointer}

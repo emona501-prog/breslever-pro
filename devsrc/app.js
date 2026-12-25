@@ -37376,8 +37376,18 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               }, 1300)))
           : (c.style.display = "none");
       };
+    // בזמן שגוררים את הסימון – הסרגלים והתפריטים "שקופים" לאצבע, כדי שהסימון לא יקפוץ אליהם ולא ייבחר כל הדף
+    let sg = 0;
+    const seling = () => {
+      const t = window.getSelection(),
+        n = t && !t.isCollapsed && t.anchorNode,
+        i = n && (1 === n.nodeType ? n : n.parentElement);
+      i &&
+        i.closest("#reader") &&
+        (document.body.classList.add("seling"), clearTimeout(sg), (sg = setTimeout(() => document.body.classList.remove("seling"), 450)));
+    };
     (document.addEventListener("selectionchange", () => {
-      (clearTimeout(e), (e = setTimeout(o, 250)));
+      (seling(), clearTimeout(e), (e = setTimeout(o, 250)));
     }),
       document.addEventListener(
         "touchstart",
