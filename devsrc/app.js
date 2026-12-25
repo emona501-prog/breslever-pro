@@ -9379,7 +9379,7 @@ function MAIN(t) {
         : (e.push(Object.assign({ ts: Date.now() }, t)), s.set("pins", e), Vi(), st("📌 ננעץ · לחיצה של 2 שניות על הפתק – להזיז אותו", 2800));
   }
   function Ri(t) {
-    if ("zm" === t.kind) return ((ds.off = 0), void gn());
+    if ("zm" === t.kind) return ((ds.off = 0), void (5 === Cs(0) && sbxOn() ? sbxOpen(0) : gn()));
     if ("hil" === t.kind || "ev" === t.kind) {
       const e = new Date(t.g + "T12:00:00");
       vn.anchor = e;
@@ -27938,6 +27938,179 @@ function doGet(e){
         (Wt(), setTimeout(() => gn(), 120));
       }));
   }
+
+  // 🕯️ מסך זמני השבת – כרטיס אחד נקי: פרשה, הפטרה, ספירה לאחור, ארבעה זמנים, בחירת מנהג ולוח, ערים ושיתוף
+  const SBX_HAFP={'בראשית':['כה אמר האל','ישעיה מב'],'נח':['רני עקרה','ישעיה נד'],'לך לך':['למה תאמר יעקב','ישעיה מ'],'וירא':['ואשה אחת','מלכים ב ד'],'חיי שרה':['והמלך דוד זקן','מלכים א א'],'תולדות':['משא דבר ה׳','מלאכי א'],'ויצא':['ועמי תלואים','הושע יא','ויברח יעקב'],'וישלח':['חזון עובדיה','עובדיה א'],'וישב':['כה אמר ה׳ על שלשה','עמוס ב'],'מקץ':['ויקץ שלמה','מלכים א ג'],'ויגש':['ויהי דבר ה׳ אלי… ואתה בן אדם קח לך','יחזקאל לז'],'ויחי':['ויקרבו ימי דוד','מלכים א ב'],'שמות':['דברי ירמיהו','ירמיה א','הבאים ישרש'],'וארא':['כה אמר ה׳ בקבצי','יחזקאל כח'],'בא':['הדבר אשר דבר ה׳','ירמיה מו'],'בשלח':['ותשר דבורה','שופטים ה','ודבורה אשה נביאה'],'יתרו':['בשנת מות המלך עוזיהו','ישעיה ו'],'משפטים':['הדבר אשר היה אל ירמיהו','ירמיה לד'],'תרומה':['וה׳ נתן חכמה לשלמה','מלכים א ה'],'תצוה':['אתה בן אדם הגד','יחזקאל מג'],'כי תשא':['וישלח אחאב','מלכים א יח','ויהי ימים רבים'],'ויקהל':['וישלח המלך שלמה','מלכים א ז','ויעש חירום'],'פקודי':['ויעש חירום','מלכים א ז','ותשלם'],'ויקרא':['עם זו יצרתי','ישעיה מג'],'צו':['עולותיכם ספו','ירמיה ז'],'שמיני':['ויוסף עוד דוד','שמואל ב ו'],'תזריע':['ואיש בא מבעל שלישה','מלכים ב ד'],'מצורע':['וארבעה אנשים','מלכים ב ז'],'אחרי מות':['התשפוט את עיר הדמים','יחזקאל כב','הלא כבני כושיים (עמוס ט)'],'קדושים':['התשפוט אותם','יחזקאל כ','התשפוט את עיר הדמים (יחזקאל כב)'],'אמור':['והכהנים הלוים','יחזקאל מד'],'בהר':['ויאמר ירמיהו','ירמיה לב'],'בחוקותי':['ה׳ עזי ומעזי','ירמיה טז'],'במדבר':['והיה מספר בני ישראל','הושע ב'],'נשא':['ויהי איש אחד מצרעה','שופטים יג'],'בהעלותך':['רני ושמחי','זכריה ב'],'שלח':['וישלח יהושע','יהושע ב'],'קרח':['ויאמר שמואל','שמואל א יא'],'חוקת':['ויפתח הגלעדי','שופטים יא'],'בלק':['והיה שארית יעקב','מיכה ה'],'פינחס':['ויד ה׳ היתה אל אליהו','מלכים א יח'],'מטות':['דברי ירמיהו','ירמיה א'],'מסעי':['שמעו','ירמיה ב'],'דברים':['חזון ישעיהו','ישעיה א'],'ואתחנן':['נחמו נחמו עמי','ישעיה מ'],'עקב':['ותאמר ציון','ישעיה מט'],'ראה':['עניה סוערה','ישעיה נד'],'שופטים':['אנכי אנכי הוא מנחמכם','ישעיה נא'],'כי תצא':['רני עקרה','ישעיה נד'],'כי תבוא':['קומי אורי','ישעיה ס'],'כי תבא':['קומי אורי','ישעיה ס'],'נצבים':['שוש אשיש','ישעיה סא'],'וילך':['שובה ישראל','הושע יד'],'האזינו':['וידבר דוד','שמואל ב כב'],'וזאת הברכה':['ויהי אחרי מות משה','יהושע א']};
+  // עד לאישור – המסך החדש מוצג רק במכשיר המנהל; אחרי האישור: SBX_ALL = true
+  const SBX_ALL = !1;
+  function sbxOn() {
+    try {
+      return SBX_ALL || !!(Tf.on && s.get("ghTok", ""));
+    } catch (t) {
+      return !1;
+    }
+  }
+  function sbxFri(t) {
+    let e = t || 0;
+    for (6 === Cs(e) && e--; 5 !== Cs(e);) e++;
+    return e;
+  }
+  function sbxHaf(sat) {
+    try {
+      const x = spShab(sat);
+      if (x && (x.say || x.k)) return (x.n ? x.n + " · " : "") + (x.say ? x.say : HFSP_T[x.k]);
+    } catch (t) {}
+    const n = String((Ts(sat) || {}).n || "").replace(/^פרשת /, ""),
+      P = n.split(/[–-]/).map((t) => t.trim()),
+      q = P.includes("נצבים") ? "נצבים" : P[P.length - 1],
+      r = SBX_HAFP[q] || SBX_HAFP[q.replace("חקת", "חוקת")];
+    return r ? r[0] + " (" + r[1] + ")" + (r[2] ? " · אשכנזים: " + r[2] : "") : "";
+  }
+  function sbxData(fri) {
+    const f = ms(fri),
+      sh = ms(fri + 1),
+      m = yn(f.L),
+      oth = 40 === m ? 20 : 40,
+      set = gs(f.v.set),
+      d = hs(fri + 1),
+      dd = new Date(d.y, d.m - 1, d.d, 12);
+    let heb = "";
+    try {
+      heb = is(dd);
+    } catch (t) {}
+    return {
+      f,
+      sh,
+      m,
+      oth,
+      par: String((Ts(fri + 1) || {}).n || ""),
+      date: heb + " (" + d.d + "." + d.m + "." + d.y + ")",
+      haf: sbxHaf(fri + 1),
+      cl: set - m * ls.MIN,
+      clT: zs(set - m * ls.MIN, "dn"),
+      clO: zs(set - oth * ls.MIN, "dn"),
+      set: zs(f.v.set, "dn"),
+      out: zs(sh.v.tzeitShabat, "up"),
+      rt: zs(sh.v.rt, "up"),
+    };
+  }
+  function sbxOpen(off, pop) {
+    let fri = sbxFri(null == off ? 0 : off);
+    const near = sbxFri(0);
+    let E = document.getElementById("sbxOv");
+    E || ((E = document.createElement("div")), (E.id = "sbxOv"), document.body.appendChild(E));
+    const close = () => {
+      E.remove();
+      document.removeEventListener("keydown", esc);
+    };
+    const esc = (t) => "Escape" === t.key && close();
+    document.addEventListener("keydown", esc);
+    const draw = () => {
+      const D = sbxData(fri),
+        lu = s.get("zmLuach", ""),
+        now = Date.now(),
+        mins = Math.round((D.cl - now) / 6e4),
+        cd = fri === near && mins > 0 ? "בעוד " + (mins >= 60 ? Math.floor(mins / 60) + ":" + String(mins % 60).padStart(2, "0") + " ש׳" : mins + " דק׳") + " לכניסת השבת" : "",
+        tile = (k, t, v, sub) => '<div class="sbx-t"><img src="ic/sb_' + k + '.webp" alt=""><small>' + t + "</small><b>" + v + "</b>" + (sub ? "<em>" + sub + "</em>" : "") + "</div>",
+        cities = qs()
+          .map((c) => {
+            const a = ms(fri, c),
+              b = ms(fri + 1, c),
+              st0 = gs(a.v.set);
+            return "<tr><td>" + o(c.name) + "</td><td>" + zs(st0 - 20 * ls.MIN, "dn") + "</td><td>" + zs(st0 - 40 * ls.MIN, "dn") + "</td><td>" + zs(b.v.tzeitShabat, "up") + "</td><td>" + zs(b.v.rt, "up") + "</td></tr>";
+          })
+          .join(""),
+        rem = dn("cl");
+      E.innerHTML =
+        '<div class="sbx-in"><button class="sbx-x" aria-label="סגירה">✕</button><div class="sbx-hero"><div class="sbx-hd"><button class="sbx-nav" data-st="-7" aria-label="שבת קודמת">›</button><div class="sbx-mid"><img class="sbx-big" src="ic/sb_shab2.webp" alt=""><div class="sbx-h1">שבת ' +
+        o(D.par || "קודש") +
+        '</div><div class="sbx-h2">' +
+        o(D.date) +
+        '</div></div><button class="sbx-nav" data-st="7" aria-label="שבת הבאה">‹</button></div>' +
+        (D.haf ? '<div class="sbx-hf"><img src="ic/scroll.webp" alt=""> הפטרה: <b>' + o(D.haf) + "</b></div>" : "") +
+        (cd ? '<div class="sbx-cd"><img src="ic/hourglass.webp" alt=""> ' + cd + "</div>" : "") +
+        '<div class="sbx-tiles">' +
+        tile("candle", "הדלקת נרות", D.clT, "לנוהגים " + D.m + " דק׳ · לנוהגים " + D.oth + " דק׳: " + D.clO) +
+        tile("sunset", "שקיעה ביום שישי", D.set, "") +
+        tile("havdala", "צאת השבת", D.out, "") +
+        tile("stars", "רבנו תם", D.rt, "") +
+        '</div><div class="sbx-chips"><span>הדלקת נרות:</span><button data-cm="20" class="' +
+        (20 === D.m ? "on" : "") +
+        '">לנוהגים 20 דק׳</button><button data-cm="40" class="' +
+        (40 === D.m ? "on" : "") +
+        '">לנוהגים 40 דק׳</button></div><label class="sbx-lu"><img src="ic/calendar.webp" alt=""> שקיעה וצאת הכוכבים לפי: <select id="sbxLu" aria-label="לוח זמנים">' +
+        ZLU.map((t) => '<option value="' + t[0] + '"' + (lu === t[0] ? " selected" : "") + ">" + t[1] + "</option>").join("") +
+        '</select></label><div class="sbx-loc"><img src="ic/pin.webp" alt=""> ' +
+        o(D.f.L.name || "") +
+        ' · <button class="sbx-lnk" id="sbxCity">שינוי מקום</button>' +
+        (fri !== near ? ' · <button class="sbx-lnk" id="sbxBack">חזרה לשבת הקרובה</button>' : "") +
+        '</div></div><div class="sbx-acts"><button class="btn" id="sbxShare"><img src="ic/share.webp" alt=""> שיתוף</button><button class="btn sec" id="sbxDay"><img src="ic/clock.webp" alt=""> כל זמני היום</button></div><div class="sbx-card"><h3>זמני השבת בערים</h3><table class="sbx-tb"><tr><th>עיר</th><th>כניסה<br><small>20 דק׳</small></th><th>כניסה<br><small>40 דק׳</small></th><th>יציאה</th><th>ר״ת</th></tr>' +
+        cities +
+        '</table></div><div class="sbx-card"><label class="sbx-chk"><input type="checkbox" id="sbxRem"' +
+        (rem.on ? " checked" : "") +
+        '> להזכיר לי לפני הדלקת נרות (התראה)</label><label class="sbx-chk"><input type="checkbox" id="sbxPop"' +
+        (s.get("sbxFriPop", !0) ? " checked" : "") +
+        '> להציג לי את זמני השבת בכל יום שישי, כשאני פותח את האפליקציה</label></div><div class="sbx-note">' +
+        o(fs) +
+        "</div></div>";
+      l(".sbx-x", E).onclick = close;
+      a(".sbx-nav", E).forEach((t) => (t.onclick = () => ((fri += +t.dataset.st), draw())));
+      a("[data-cm]", E).forEach(
+        (t) =>
+          (t.onclick = () => {
+            (s.set("zmCl", +t.dataset.cm), s.set("clBoth", !1));
+            try {
+              window.__natRem && window.__natRem("zmRem");
+            } catch (t) {}
+            (st("הדלקת נרות: " + t.dataset.cm + " דקות לפני השקיעה", 1800), draw());
+          }),
+      );
+      l("#sbxLu", E).onchange = (t) => {
+        s.set("zmLuach", t.target.value);
+        try {
+          window.__natRem && window.__natRem("zmRem");
+        } catch (t) {}
+        (st("כל הזמנים באפליקציה מוצגים לפי " + (ZLU.find((e) => e[0] === t.target.value) || ZLU[0])[1], 2200), draw());
+      };
+      const bk = l("#sbxBack", E);
+      bk && (bk.onclick = () => ((fri = near), draw()));
+      l("#sbxCity", E).onclick = () => (close(), setTimeout(() => gn(), 120));
+      l("#sbxDay", E).onclick = () => (close(), setTimeout(() => gn(), 120));
+      l("#sbxRem", E).onchange = (t) => {
+        const e = dn("cl");
+        ((e.on = t.target.checked), pn("cl", e), st(t.target.checked ? "התזכורת הופעלה" : "התזכורת בוטלה"));
+      };
+      l("#sbxPop", E).onchange = (t) => s.set("sbxFriPop", t.target.checked);
+      l("#sbxShare", E).onclick = () => {
+        const D2 = sbxData(fri),
+          rows = [
+            { t: "**הדלקת נרות: " + D2.clT + "**", sub: "לנוהגים " + D2.m + " דק׳ · לנוהגים " + D2.oth + " דק׳: " + D2.clO, ic: "🕯️" },
+            { t: "**צאת השבת: " + D2.out + "**", sub: "רבנו תם: " + D2.rt + " · שקיעה ביום שישי: " + D2.set, ic: "✨" },
+          ];
+        D2.haf && rows.push({ t: "**הפטרה**", sub: D2.haf, ic: "📜" });
+        close();
+        Ur({ title: "שבת " + (D2.par || "קודש") + " · " + (D2.f.L.name || ""), date: D2.date, rows, foot: "שַׁבָּת שָׁלוֹם וּמְבֹרָךְ!", link: dt("zm=" + Ns(fri)) });
+      };
+    };
+    draw();
+    pop && s.set("sbxFriSeen", Ns(0));
+  }
+  // ביום שישי, בכניסה הראשונה לאפליקציה – זמני השבת קופצים (למי שלא מקבל התראות, או לא התקין כאפליקציה)
+  function sbxFriCheck() {
+    try {
+      if (!sbxOn() || !s.get("sbxFriPop", !0) || 5 !== Cs(0) || s.get("sbxFriSeen", "") === Ns(0)) return;
+      const D = sbxData(0);
+      if (Date.now() > D.cl) return;
+      if (document.querySelector("#wnOv,#wnSheet,#tourOv,#hlIntro,#tfOv,#splash,#sheet.open,.sheet.open")) return void setTimeout(sbxFriCheck, 4e3);
+      sbxOpen(0, 1);
+    } catch (t) {}
+  }
+  window.__sbx = { open: sbxOpen, check: sbxFriCheck, on: sbxOn };
+  document.addEventListener("click", (t) => {
+    const e = t.target.closest && t.target.closest("[data-sbx]");
+    e && (t.preventDefault(), Wt(), setTimeout(() => sbxOpen(+e.dataset.sbx), 140));
+  });
+  setTimeout(sbxFriCheck, 3500);
   const Hs = (function () {
       const t = 29 + 13753 / 25920,
         e = 8456e3,
@@ -28797,6 +28970,15 @@ function doGet(e){
           '<div class="zm-hil"><b>📜 זמנים וזכרונות ביום זה</b>' +
           t.map((t) => "<div>" + o(t.t) + '<div class="src-row">' + So(t.s) + "</div></div>").join("") +
           "</div>");
+    } catch (t) {}
+    try {
+      (5 === e.wd || 6 === e.wd) &&
+        sbxOn() &&
+        (p =
+          '<button class="sbx-entry" data-sbx="' +
+          ds.off +
+          '"><img src="ic/sb_shab2.webp" alt=""><span><b>זמני השבת</b><small>פרשה, הדלקת נרות וצאת השבת – במסך אחד</small></span><i class="chv chl"></i></button>' +
+          p);
     } catch (t) {}
     const h = 0 === ds.off ? d.filter((t) => gs(t.v) > n).sort((t, e) => gs(t.v) - gs(e.v))[0] : null,
       y =
@@ -33595,7 +33777,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     if (g === "dir") return void It("dir");
     if (g === "cont") return void (tt.last && Ye(tt.last.id));
     if (g === "bk") return void It("birkat", {});
-    if (g === "zm") return void ((ds.off = 0), gn());
+    if (g === "zm") return void ((ds.off = 0), 5 === Cs(0) && window.__sbx.on() ? window.__sbx.open(0) : gn());
     if (g === "cal") return void It("calendar");
     if (g === "thm") return void thmOpen();
     if (g === "search") return void It("search");
@@ -40900,7 +41082,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           ((ds.off = Math.round((Date.UTC(t[0], t[1] - 1, t[2]) - Date.UTC(e.y, e.m - 1, e.d)) / 864e5)),
             setTimeout(() => {
               try {
-                gn();
+                (5 === Cs(ds.off) || 6 === Cs(ds.off)) && sbxOn() ? sbxOpen(ds.off) : gn();
               } catch (t) {}
             }, 700));
         }
