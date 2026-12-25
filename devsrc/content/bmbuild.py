@@ -15,7 +15,7 @@ NK = '[\u0591-\u05C7]*'
 def rx(phrase):
     out = []
     for ch in re.sub(r'[^א-ת ]', '', phrase).strip():
-        out.append('[\\s\u05BE.,:;?!\'"״׳()\\[\\]—–-]*' if ch == ' ' else re.escape(ch) + NK)
+        out.append('[\\s\u05BE.,:;?!\'"״׳()\\[\\]—–-]*' if ch == ' ' else re.escape(ch) + NK + '[״׳]?')
     return ''.join(out)
 def plain_html(t): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', t).replace('\u200d', '')).strip()
 DATA = {}
