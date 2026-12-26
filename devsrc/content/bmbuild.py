@@ -3,7 +3,7 @@
 import json, glob, hashlib, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 W = '/home/claude/breslever-pro/www/data/'; SH = '/home/claude/breslever-pro/devsrc/shell.html'
-CATS = ['מעלת המידות הטובות', 'גנות המידות הרעות', 'מעלת התורה ולומדיה', 'אמונה, תפילה ותשובה', 'דמויות התנאים והאמוראים', 'מעשים שבאו לפני חכמים', 'כללים והלכות קצרות', 'האיש ואשתו – בניין הבית', 'מעלת ארץ ישראל', 'פתגמים שאומרים האנשים']
+CATS = ['מעלת המידות הטובות', 'גנות המידות הרעות', 'מעלת התורה ולומדיה', 'אמונה, תפילה ותשובה', 'דמויות התנאים והאמוראים', 'מעשים שבאו לפני חכמים', 'כללים והלכות קצרות', 'האיש ואשתו – בניין הבית', 'מעלת ארץ ישראל', 'פתגמים שאומרים האנשים', 'מעלת הצדקה והחסד', 'דמויות התנ"ך', 'ירושלים, גן עדן והעתיד לבוא']
 sh = open(SH, encoding='utf-8').read()
 cfg = json.loads(re.search(r'id="bookcfg">(.*?)</script>', sh, re.S).group(1))
 VI = {b['mkey'][6:]: i for i, b in enumerate(cfg['books']) if b and str(b.get('mkey', '')).startswith('Bavli ')}
@@ -37,9 +37,9 @@ def build(MI, CATS, GID, SHORT, SID, SUB, AFTER):
             if pi >= len(C[ci]['i'][gi]['b']): gi += 1; pi = 0
             if gi >= len(C[ci]['i']): ci += 1; gi = 0
         if S.get('s'):
-            mm = re.search(rx(S['s']), segs[0]); assert mm, ('start', S['t']); segs[0] = segs[0][mm.start():]
+            mm = re.search(rx(S['s']), segs[0]); assert mm, ('start', S['t']); segs[0] = segs[0][mm.start() - (segs[0][:mm.start()][-1:] == '״' and segs[0][:mm.start()][-2:-1] in ('', ' ')):]
         if S.get('e'):
-            mm = re.search(rx(S['e']) + '[.:?!״]*', segs[-1]); assert mm, ('end', S['t']); segs[-1] = segs[-1][:mm.end()]
+            mm = re.search(rx(S['e']) + '[.:?!״]*', segs[-1]); assert mm, ('end', S['t']); segs[-1] = segs[-1][:mm.end()] + S.get('q', '')
         segs = [x.strip() for x in segs if x.strip()]
         ck, cp = 0, 0
         for ph, tr in S.get('ins', []):
