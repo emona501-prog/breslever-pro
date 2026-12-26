@@ -3,7 +3,7 @@
 import json, glob, hashlib, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 W = '/home/claude/breslever-pro/www/data/'; SH = '/home/claude/breslever-pro/devsrc/shell.html'
-CATS = ['מעלת המידות הטובות', 'גנות המידות הרעות', 'מעלת התורה ולומדיה', 'אמונה, תפילה ותשובה', 'דמויות התנאים והאמוראים', 'מעשים שבאו לפני חכמים', 'כללים והלכות קצרות', 'האיש ואשתו – בניין הבית', 'מעלת ארץ ישראל']
+CATS = ['מעלת המידות הטובות', 'גנות המידות הרעות', 'מעלת התורה ולומדיה', 'אמונה, תפילה ותשובה', 'דמויות התנאים והאמוראים', 'מעשים שבאו לפני חכמים', 'כללים והלכות קצרות', 'האיש ואשתו – בניין הבית', 'מעלת ארץ ישראל', 'פתגמים שאומרים האנשים']
 sh = open(SH, encoding='utf-8').read()
 cfg = json.loads(re.search(r'id="bookcfg">(.*?)</script>', sh, re.S).group(1))
 VI = {b['mkey'][6:]: i for i, b in enumerate(cfg['books']) if b and str(b.get('mkey', '')).startswith('Bavli ')}
@@ -15,10 +15,10 @@ NK = '[\u0591-\u05C7]*'
 def rx(phrase):
     out = []
     for ch in re.sub(r'[^א-ת ]', '', phrase).strip():
-        out.append('[\\s\u05BE.,:;?!\'"״׳()\\[\\]—–-]*' if ch == ' ' else re.escape(ch) + NK + '[״׳]?')
+        out.append('[\\s\u05BE.,:;?!\'"״׳()\\[\\]—–-]*' if ch == ' ' else re.escape(ch) + NK + '[״׳()\\[\\]]*')
     return ''.join(out)
 def plain_html(t): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', t).replace('\u200d', '')).strip()
-DATA = {}
+DATA = {}; BAD = []
 def book(m):
     if m not in DATA:
         vi = VI[m]; DATA[m] = (vi, json.load(open(glob.glob(W + 'b*_V%d.*.json' % vi)[0], encoding='utf-8'))[0]['c'], cfg['books'][vi]['title'])
@@ -47,13 +47,14 @@ def build(MI, CATS, GID, SHORT, SID, SUB, AFTER):
                 x = segs[k]; mm = re.compile(rx(ph) + '[.:?!,״]*').search(x, cp if k == ck else 0)
                 if mm:
                     add = ' <small>(' + tr + ')</small>'; segs[k] = x[:mm.end()] + add + x[mm.end():]; ck, cp = k, mm.end() + len(add); break
-            else: raise AssertionError(('ins', S['t'], ph))
+            else: BAD.append(('ins', S['t'], ph))
         daf = C[a[0]]['t'].replace('דַּף', 'דף')
         src = 'תלמוד בבלי · %s · %s' % (title, daf)
         B = [['h', S['t'] + '<br><small>' + src + '</small>']] + [['p', x] for x in segs]
         if S.get('fold'): B.append(['fold', ''.join('<p>' + x + '</p>' for x in S['fold']), 'ביאור'])
         B.append(['go', '📖 למקור בגמרא', 'v%dg0.%d.%d' % (vi, a[0], a[1])])
         per[S['c']].append(((ORD.index(S['m']), a), {'n': '', 'b': B, 'sl': 'v%dg0.%d.%d' % (vi, a[0], a[1]), 'tt': S['t'], 'ss': '%s · %s' % (title.replace('מסכת ', ''), daf)}))
+    if BAD: print(*BAD, sep='\n'); sys.exit(1)
     chs = []; items = []
     for k, name in enumerate(CATS):
         L = [it for _, it in sorted(per[k], key=lambda z: z[0])]
