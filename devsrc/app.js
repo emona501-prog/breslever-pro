@@ -12391,7 +12391,8 @@ function MAIN(t) {
   function tanachNote() {
     if (tanachNoted) return;
     tanachNoted = !0;
-    const miss = ["ירמיה", "יחזקאל", "הושע", "יואל", "יונה", "איוב", "איכה", "אסתר", "דניאל", "דברי הימים א", "דברי הימים ב"];
+    const miss = ["ירמיה", "יחזקאל", "הושע", "יואל", "יונה", "איוב", "איכה", "אסתר", "דניאל", "דברי הימים א", "דברי הימים ב"].filter((t) => !$t.some((b) => b && !b.hidden && t === b.title));
+    if (!miss.length) return;
     const c = Ut(
       '<h3>📜 תנ"ך – עוד לא שלם</h3><div class="sh-sub" style="font-size:15.5px;line-height:1.7">אנחנו מתנצלים 🙏 עדיין אין לנו את כל ספרי התנ"ך. אלה הספרים שחסרים כרגע:</div><div class="bot-chips" style="margin:10px 0">' +
         miss.map((t) => '<span class="pill">' + t + "</span>").join("") +
@@ -26770,7 +26771,10 @@ function doGet(e){
           (a("[data-gt]", V).forEach((x) => x.classList.toggle("on", x === b)), (T = b.dataset.gt), s.set("gimTab", T), draw());
         }),
     );
+    let exW = "";
     IN.oninput = () => {
+      const ew = l("#gmEw", OPT);
+      ew && (ew.value = IN.value);
       (s.set("gimQ", IN.value), clearTimeout(tm), ["calc", "sub"].includes(T) && (tm = setTimeout(draw, 150)));
       (clearTimeout(window.__gbT), (window.__gbT = setTimeout(() => "gim" === Bt.v && GB.add(q()), 4e3)));
       "eq" === T &&
@@ -26914,17 +26918,26 @@ function doGet(e){
           '<div class="gm-rec"><b>דילוגים על פי גדולי ישראל</b><div class="gm-recs">' +
           ELSREC.map((r, j) => '<button type="button" class="md-chip" data-er="' + j + '">' + r.t + "</button>").join("") +
           '</div><details class="gm-recd"><summary>המקורות וההמלצות</summary><div>' + ELSTXT + "</div></details></div>" +
-          '<div class="gm-row"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div><small class="sh-sub">כל האותיות של הספרים ברצף אחד (בלי רווחים), ומחפשים את המילה באותיות בדילוג קבוע. בש"ס החיפוש איטי – עדיף תנ"ך או ספרי רבנו.</small>';
+          '<div id="gmEx"></div><div class="gm-row"><input id="gmEw" class="gm-ew" type="text" placeholder="המילה לחיפוש (כל מילה)" value="' + o(IN.value.replace(/\s+/g, " ").trim()) + '"><button type="button" class="btn pri" id="gmGo">🔍 חפש</button></div><small class="sh-sub">כל האותיות של הספרים ברצף אחד (בלי רווחים), ומחפשים את המילה באותיות בדילוג קבוע. בש"ס החיפוש איטי – עדיף תנ"ך או ספרי רבנו.</small>';
         l("#gmEb", OPT).onchange = (e) => s.set("gimElsBk", e.target.value);
+        const setW = (w) => ((IN.value = w), (l("#gmEw", OPT).value = w));
+        l("#gmGo", OPT).onclick = run;
+        l("#gmEw", OPT).oninput = (e) => ((IN.value = e.target.value), s.set("gimQ", IN.value));
+        l("#gmEw", OPT).onkeydown = (e) => "Enter" === e.key && (e.target.blur(), run());
         a("[data-er]", OPT).forEach(
           (b) =>
             (b.onclick = () => {
               const r = ELSREC[+b.dataset.er];
               ((l("#gmD1", OPT).value = r.d1), (l("#gmD2", OPT).value = r.d2), (l("#gmBk", OPT).checked = !!r.bk));
               r.b != null && ((l("#gmEb", OPT).value = r.b), s.set("gimElsBk", r.b));
-              r.w && l("#gmIn") && (l("#gmIn").value = r.w);
+              // המילה של המשתמש נשארת; מילת המקור רק כשאין מילה, או בלחיצה על "הדוגמה שבמקור"
+              a("[data-er]", OPT).forEach((x) => x.classList.toggle("on", x === b));
+              const EX = l("#gmEx", OPT);
+              EX.innerHTML = r.w ? '<button type="button" class="md-chip" id="gmExB">הדוגמה שבמקור: ' + r.w + "</button>" : "";
+              r.w && (l("#gmExB", OPT).onclick = () => (setW(r.w), run()));
+              (!q() || q() === exW) && r.w && ((exW = r.w), setW(r.w));
               st(r.m, 4500);
-              r.w && run();
+              q() ? run() : l("#gmEw", OPT).focus();
             }),
         );
         return void (R.innerHTML = "");
@@ -27134,7 +27147,7 @@ function doGet(e){
             out.sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
             const SH = out.slice(0, 150);
             ((R.innerHTML =
-              '<div class="gm-card"><b>' + out.length + (out.length >= 300 ? "+" : "") + ' פעמים "' + o(W) + '" בדילוגי אותיות</b> <small>(' + (stop ? "נעצר · " : "") + "מהדילוג הקטן לגדול · לחצו על תוצאה לראות את הפסוקים)</small></div>" +
+              '<div class="gm-card"><b>' + out.length + (out.length >= 300 ? "+" : "") + ' פעמים "' + o(t) + '" בדילוגי אותיות</b> <small>' + (out.length ? "(" + (stop ? "נעצר · " : "") + "מהדילוג הקטן לגדול · לחצו על תוצאה לראות את הפסוקים)" : "לא נמצא בדילוג ובספר שנבחרו – נסו להרחיב את הדילוג או לבחור חמשה חומשי תורה") + "</small></div>" +
               SH.map(([p0, D], j) => {
                 const r = C[at(p0)],
                   r2 = C[at(p0 + D * (K - 1))];
