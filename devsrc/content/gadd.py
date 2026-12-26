@@ -34,6 +34,7 @@ for S in ST:
     if n: ci_=n[0]; G['c'][ci_]={'t':S['t'],'i':I}
     else: ci_=len(G['c']); G['c'].append({'t':S['t'],'i':I})
     g['items']=[x for x in g['items'] if x['t']!=S['t']]+[{'t':S['t'],'k':'מעשה','s':src_,'id':'v222g12.%d.0'%ci_}]
+g['items']=[x for x in g['items'] if x['t']!='רבי מאיר עושה שלום – השטן שיצא מהבית'] # כפילות
 g['items'].sort(key=lambda x:key(x['s']))
 js=json.dumps(d,ensure_ascii=False,separators=(',',':')); fn='b222_V222.'+hashlib.md5(js.encode()).hexdigest()[:10]+'.json'
 open(W+fn,'w',encoding='utf-8').write(js)
