@@ -427,7 +427,7 @@ try {
     document.documentElement.classList.add("simple");
     2 === SIMPLE && document.documentElement.classList.add("simple-br");
     if (2 === SIMPLE) {
-      const H = ["tanach", "mishna", "gemara", "midrash", "dorot", "zohar", "kabbalah", "sa", "musar", "ramchal", "chasidut"];
+      const H = ["tanach", "mishna", "gemara", "milon", "midrash", "dorot", "zohar", "kabbalah", "sa", "musar", "ramchal", "chasidut"];
       (BOOK.books || []).forEach((b) => b && H.includes(b.cat) && (b.hidden = !0));
       BOOK.libTabs = (BOOK.libTabs || []).filter((t) => !H.includes(t.id));
     }
@@ -30468,7 +30468,8 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-26g", '<img class="ch-ic" src="ic/gem.webp" alt="">', "סיום סדר נזיקין במימרות ובמעשיות", "נוספו 155 מימרות ו-12 מעשיות ממסכתות <b>מכות, שבועות, עבודה זרה והוריות</b> – ובזה הושלם כל סדר נזיקין."],
+      ["2026-12-26h", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספר הערוך – המילון הגדול של הש\"ס", "בספריה נפתחה לשונית <b>מילון הש\"ס</b>, ובה <b>ספר הערוך</b> לרבנו נתן מרומי: יותר מ-8,300 ערכים מהתלמוד, המדרשים והתרגום, מסודרים לפי האותיות."],
+["2026-12-26g", '<img class="ch-ic" src="ic/gem.webp" alt="">', "סיום סדר נזיקין במימרות ובמעשיות", "נוספו 155 מימרות ו-12 מעשיות ממסכתות <b>מכות, שבועות, עבודה זרה והוריות</b> – ובזה הושלם כל סדר נזיקין."],
 ["2026-12-26f", '<img class="ch-ic" src="ic/gem.webp" alt="">', "כל מסכת סנהדרין – 300 מימרות ו-22 מעשיות", "למדור <b>מימרות מהבבלי</b> נוספו 300 מימרות מכל מסכת סנהדרין, כולל <b>פרק חלק</b> – תחיית המתים, ימות המשיח ושכר התורה. ולמדור <b>מעשיות הגמרא</b> נוספו 22 מעשיות חדשות."],
 ["2026-12-26e", '<img class="ch-ic" src="ic/books.webp" alt="">', "27 ספרים חדשים ושלוש לשוניות חדשות", '<b>ספרי מוסר:</b> חובות הלבבות, שערי תשובה, ארחות צדיקים, ראשית חכמה, קב הישר, תומר דבורה, ארחות חיים לרא"ש, פלא יועץ, שבט מוסר, ספר חסידים, נפש החיים.<br><b>ספרי הרמח"ל:</b> מסילת ישרים, דרך ה\', קל"ח פתחי חכמה, דרך עץ החיים, עשרה פרקים.<br><b>ספרי קבלה:</b> ספר יצירה, ספר הבהיר, שערי אורה, שערי קדושה, שער הגלגולים, פרי עץ חיים, חסד לאברהם.<br>וגם: מסכתות קטנות, ספר החינוך, בן איש חי ואהבת חסד.'],
       ["2026-12-26d", '<img class="ch-ic" src="gem.webp" alt="">', "מימרות משלוש הבבות", 'כמעט מאתיים מימרות חדשות מבבא קמא, בבא מציעא ובבא בתרא, ובהן מדורים חדשים: פתגמים שאומרים האנשים, מעלת הצדקה והחסד, דמויות התנ"ך, ירושלים וגן עדן. ונוספו גם מעשיות חדשות למעשיות הגמרא.'],
@@ -37340,6 +37341,81 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       .catch(() => {})
       .then(d);
   }
+  // 📖 מילון ארמי–עברי: מסמנים מילה (לחיצה ארוכה) – והפירוש מופיע מעל סרגל הסימון; כפתור לערך בספר הערוך. data/milon.json (gen_milon.py)
+  // עד לאישור – רק במכשיר המנהל; אחרי האישור: MIL_ALL = true
+  const MIL_ALL = !1;
+  const MIL = {
+    d: null,
+    p: null,
+    on() {
+      try {
+        return MIL_ALL || !!s.get("ghTok", "");
+      } catch (t) {
+        return !1;
+      }
+    },
+    load() {
+      return this.p || (this.p = fetch("data/milon.json").then((t) => t.json()).then((t) => (this.d = t)).catch(() => (this.p = null)));
+    },
+    norm: (t) => t.replace(/[\u0591-\u05bd\u05bf-\u05c7\u200d]/g, "").replace(/[־\s]+/g, " ").replace(/[^א-ת׳״'" ]/g, "").replace(/['"׳״]+$/, "").trim(),
+    PRE: { ו: "ו", ד: "ש / של", ש: "ש", ל: "ל", ב: "ב", כ: "כ", מ: "מ", ה: "ה", א: "על" },
+    // מחזיר {w: המילה, t: פירוש, pre: אותיות שימוש שהוסרו, ex: ביטויים}
+    find(q) {
+      const W = this.d && this.d.w;
+      if (!W || !q) return null;
+      const has = (x) => Object.prototype.hasOwnProperty.call(W, x);
+      let hit = null;
+      if (has(q)) hit = { w: q, t: W[q], pre: "" };
+      else {
+        const f = q.split(" ");
+        for (let k = 1; k <= 3 && !hit; k++) {
+          const p = f[0].slice(0, k),
+            x = q.slice(k);
+          if (x.replace(/ .*/, "").length < 2) break;
+          if (![...p].every((z) => this.PRE[z])) break;
+          has(x) && (hit = { w: x, t: W[x], pre: p });
+        }
+        if (!hit && f.length > 1 && f.length < 5) {
+          const L = f.map((z) => this.find(z)).filter(Boolean);
+          if (L.length) return { multi: L };
+        }
+      }
+      if (hit && !hit.w.includes(" ")) hit.ex = Object.keys(W).filter((z) => z.includes(" ") && z.split(" ").includes(hit.w)).slice(0, 3).map((z) => [z, W[z]]);
+      return hit;
+    },
+    // ערך בספר הערוך – גם בלי אותיות שימוש וסיומות
+    arukh(q, again) {
+      const X = this.d && this.d.x;
+      if (!X || !q || q.includes(" ")) return null;
+      const fin = (x) => x.replace(/[ךםןףץ]/g, (z) => "כמנפצ"["ךםןףץ".indexOf(z)]),
+        c = [q];
+      for (let k = 1; k <= 2; k++) [...q.slice(0, k)].every((z) => this.PRE[z]) && q.length - k > 2 && c.push(q.slice(k));
+      for (const w of c) {
+        const b = [w];
+        ["יהו", "ייהו", "יה", "תא", "ין", "ן", "א", "ה", "י", "ת"].forEach((z) => w.endsWith(z) && w.length - z.length > 1 && b.push(w.slice(0, -z.length)));
+        for (const z of b) {
+          const k = fin(z);
+          if (Object.prototype.hasOwnProperty.call(X, k)) return { h: k.replace(/[כמנפצ]$/, (y) => "ךםןףץ"["כמנפצ".indexOf(y)]), id: "v" + this.d.v + "g" + X[k][0] };
+        }
+      }
+      // בלי אמות קריאה: קולבא ← קלב
+      const v = q.replace(/(.)[וי](?=.)/g, "$1");
+      return !again && v !== q && v.length > 2 ? this.arukh(v, 1) : null;
+    },
+    html(txt) {
+      const q = this.norm(txt),
+        w = q.split(" ").length;
+      if (!q || w > 5) return "";
+      const h = this.find(q),
+        a = this.arukh(q),
+        line = (x) => '<div class="mil-r"><b>' + (x.pre ? '<i>' + x.pre + "־</i>" : "") + x.w + "</b> – " + o(x.t) + "</div>";
+      if (!h && !a) return "";
+      let r = h ? (h.multi ? h.multi.map(line).join("") : line(h)) : "";
+      h && h.ex && h.ex.length && (r += h.ex.map((x) => '<div class="mil-e">' + x[0] + " – " + o(x[1]) + "</div>").join(""));
+      a && (r += '<button class="mil-a" data-mila="' + a.id + '"><img src="ic/books.webp" alt=""> ' + (h ? "" : "«" + a.h + "» ") + "בספר הערוך</button>");
+      return r;
+    },
+  };
   !(function () {
     let t = !1,
       e = null,
@@ -37349,13 +37425,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       (c.style.cssText =
         "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + var(--safe-b));z-index:150;display:none;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw;background:var(--navy);padding:6px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)"),
       (c.innerHTML =
-        '<button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="keep"><img src="ic/bookmark.webp" alt="" style="height:16px;vertical-align:-3px"> שמור אצלי</button><button class="btn sm" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="ai"><img src="ic/bulb.webp" alt="" style="height:16px;vertical-align:-3px;border-radius:4px"> הסבר AI</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
+        '<div class="mil-box" style="display:none"></div><button class="btn sm qf-sb" data-s="fix" style="display:none"><img src="ic/quill.webp" alt=""> תקן</button><button class="btn sm gold" data-s="keep"><img src="ic/bookmark.webp" alt="" style="height:16px;vertical-align:-3px"> שמור אצלי</button><button class="btn sm" data-s="img">🖼️ עיצוב לסטטוס</button><button class="btn sm" data-s="copy">📋 העתק</button><button class="btn sm" data-s="prl">💎 לדיבורים</button><button class="btn sm" data-s="ai"><img src="ic/bulb.webp" alt="" style="height:16px;vertical-align:-3px;border-radius:4px"> הסבר AI</button><button class="btn sm" data-s="more">⋮ אפשרויות</button>'),
       document.body.appendChild(c));
     const l = () => {
         const t = window.getSelection();
         if (!t || t.isCollapsed) return null;
         const e = t.toString().trim();
-        if (e.length < (Tf.on || PRF.me() ? 1 : 4)) return null;
+        if (e.length < (Tf.on || PRF.me() ? 1 : MIL.on() ? 2 : 4)) return null;
         const i = t.anchorNode && (1 === t.anchorNode.nodeType ? t.anchorNode : t.anchorNode.parentElement),
           c = i && i.closest(".item[data-id], .rcard[data-id]");
         return c ? { txt: e, id: c.dataset.id } : null;
@@ -37367,11 +37443,21 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         } catch (t) {}
         ((i = ""), kf(t.id, t.txt));
       },
+      milShow = (x) => {
+        const b = c.querySelector(".mil-box");
+        if (!MIL.on()) return void (b.style.display = "none");
+        const go = () => {
+          const h = MIL.d ? MIL.html(x) : "";
+          ((b.innerHTML = h), (b.style.display = h ? "" : "none"));
+        };
+        MIL.d ? go() : ((b.style.display = "none"), MIL.load().then(() => MIL.d && go()));
+      },
       o = () => {
         clearTimeout(e);
         const o = l();
         o && !Gt
           ? ((c.style.display = "flex"),
+            milShow(o.txt),
             (l0 => l0 && (l0.style.display = Tf.on || PRF.me() ? "" : "none"))(c.querySelector('[data-s="fix"]')),
             !(Tf.on || PRF.me()) &&
             O.selAuto &&
@@ -37413,6 +37499,15 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       document.addEventListener("mouseup", () => setTimeout(o, 200)),
       c.addEventListener("mousedown", (t) => t.preventDefault()),
       c.addEventListener("click", (t) => {
+        const ma = t.target.closest("[data-mila]");
+        if (ma) {
+          c.style.display = "none";
+          try {
+            window.getSelection().removeAllRanges();
+          } catch (t) {}
+          return void Ye(ma.dataset.mila);
+        }
+        if (t.target.closest(".mil-box")) return;
         const e = t.target.closest("[data-s]"),
           o = l();
         if (e && o)
