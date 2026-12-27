@@ -374,14 +374,15 @@ const NAT = {
       return /cancel/i.test(String((t && t.message) || t));
     }
   },
-  async shareImages(F, i) {
+  // כמה תמונות יחד: בלי טקסט בכלל. כשמצרפים טקסט, וואטסאפ לוקח רק אותו ומתעלם מהתמונות
+  async shareImages(F) {
     const c = this.P("Filesystem"),
       l = this.P("Share");
     if (!c || !l) return !1;
     try {
       const U = [];
       for (const f of F) U.push((await c.writeFile({ path: f[0], data: await this.b64(f[1]), directory: "CACHE" })).uri);
-      return (await l.share(1 === U.length ? { text: i || "", files: U, url: U[0], dialogTitle: "שיתוף תמונה" } : { text: i || "", files: U, dialogTitle: "שיתוף תמונות" }), !0);
+      return (await l.share({ files: U, dialogTitle: "שיתוף תמונות" }), !0);
     } catch (t) {
       return /cancel/i.test(String((t && t.message) || t));
     }
@@ -26172,11 +26173,12 @@ function doGet(e){
     put("trailer<</Size " + N + "/Root 1 0 R>>\nstartxref\n" + xr + "\n%%EOF");
     return new Blob(parts, { type: "application/pdf" });
   }
-  async function dzJpgs(k) {
+  async function dzJpgs(k, only) {
     const L = dzFit(dz),
       cv = document.createElement("canvas"),
       R = [];
     for (let i = 0; i < L.pages.length; i++) {
+      if (null != only && i !== only) continue;
       (st("⏳ מכין דף " + (i + 1) + " מתוך " + L.pages.length + "…", 6e4), await new Promise((t) => setTimeout(t, 0)));
       dzDraw(cv, dz, L, i, k);
       const b = await new Promise((t) => cv.toBlob(t, "image/jpeg", 0.92));
@@ -26185,11 +26187,11 @@ function doGet(e){
     }
     return ((cv.width = cv.height = 0), st("", 1), R);
   }
-  async function dzOut(t) {
+  async function dzOut(t, pg) {
     if (dz.busy) return;
     dz.busy = 1;
     try {
-      const J = await dzJpgs("img" === t ? (dz.fmt === "a4" ? 1.3 : 1) : 1.8);
+      const J = await dzJpgs("img" === t || "all" === t ? (dz.fmt === "a4" ? 1.3 : 1) : 1.8, "img" === t ? pg || 0 : null);
       if ("pdf" === t) {
         for (const q of J) q.b = new Uint8Array(await q.bl.arrayBuffer());
         await NAT.saveFile("breslov-pro-dibburim.pdf", dzPdf(J), "application/pdf", "הקובץ נשמר בהורדות");
@@ -26206,10 +26208,22 @@ function doGet(e){
         const ts = Date.now().toString(36),
           F = J.map((q, i) => ["breslov-pro-" + ts + "-" + (i + 1) + ".jpg", q.bl]),
           cap = "✦ דיבורים וסיפורים על " + dz.name + "\n\n" + ut("");
-        (bt(cap), setTimeout(gt, 1200));
-        if (NAT.on && (await NAT.shareImages(F, cap))) return;
+        if ("img" === t) {
+          // תמונה אחת בכל פעם – כך וואטסאפ (גם בסטטוס) מקבל את התמונה עצמה; הכיתוב רק בדף הראשון
+          const c1 = pg ? "" : cap;
+          c1 && (bt(c1), setTimeout(gt, 1200));
+          if (NAT.on && (await NAT.shareImage(F[0][1], F[0][0], c1))) return !0;
+          const A = new File([F[0][1]], F[0][0], { type: "image/jpeg" });
+          if (navigator.canShare && navigator.canShare({ files: [A] }))
+            try {
+              await navigator.share(c1 ? { files: [A], text: c1 } : { files: [A] });
+            } catch (t) {}
+          else await NAT.saveFile(F[0][0], F[0][1], "image/jpeg", "התמונה נשמרה בהורדות");
+          return !0;
+        }
+        if (NAT.on && (await NAT.shareImages(F))) return;
         const A = F.map((f) => new File([f[1]], f[0], { type: "image/jpeg" }));
-        if (navigator.canShare && navigator.canShare({ files: A })) await navigator.share({ files: A, text: cap }).catch(() => {});
+        if (navigator.canShare && navigator.canShare({ files: A })) await navigator.share({ files: A }).catch(() => {});
         else for (const f of F) await NAT.saveFile(f[0], f[1], "image/jpeg", "התמונות נשמרו בהורדות");
       }
     } catch (t) {
@@ -26231,7 +26245,7 @@ function doGet(e){
         st("", 1);
         const h = dzHil(x),
           fem = /(^|, )(אשת|בת|אם) /.test(x[2]);
-        dz = { name: h.nm || x[2], sub: h.dt ? "יומא דהילולא: " + h.dt : "", fem, fmt: s.get("dzFmt", "a4"), th: +s.get("dzTh", 0) || 0, fs: 42, src: 1, pg: 0 };
+        dz = { name: h.nm || x[2], sub: h.dt ? "יומא דהילולא: " + h.dt : "", fem, fmt: s.get("dzFmt", "a4"), th: +s.get("dzTh", 0) || 0, fs: 42, src: 1, pg: 0, sent: new Set() };
         dz.items = R.map((r) => {
           const t = dzText(r);
           return { p: t.p, all: t.all, src: t.src, m: t.full ? "all" : "p", t: t.full ? t.all : t.p };
@@ -26241,7 +26255,7 @@ function doGet(e){
         const V = document.createElement("div");
         ((V.id = "dzV"),
           (V.innerHTML =
-            '<div class="dz-top"><button type="button" class="ibtn" data-dz="x" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><b>עיצוב דף דיבורים</b></div><div class="dz-pv"><canvas id="dzCv" data-dz="big"></canvas><div class="dz-nav"><button type="button" data-dz="pv" aria-label="הדף הקודם">‹</button><span id="dzPg"></span><button type="button" data-dz="nx" aria-label="הדף הבא">›</button></div></div><div class="dz-op"><div class="dz-acts"><button type="button" data-dz="img"><img src="ic/share.webp" alt="">שיתוף תמונה</button><button type="button" data-dz="pdf"><img src="ic/scroll.webp" alt="">קובץ PDF</button><button type="button" data-dz="print"><img src="ic/printer.webp" alt="">הדפסה</button></div><div class="seg">' +
+            '<div class="dz-top"><button type="button" class="ibtn" data-dz="x" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><b>עיצוב דף דיבורים</b></div><div class="dz-pv"><canvas id="dzCv" data-dz="big"></canvas><div class="dz-nav"><button type="button" data-dz="pv" aria-label="הדף הקודם">‹</button><span id="dzPg"></span><button type="button" data-dz="nx" aria-label="הדף הבא">›</button></div></div><div class="dz-op"><div class="dz-acts"><button type="button" data-dz="img"><img src="ic/share.webp" alt="">שיתוף תמונה</button><button type="button" data-dz="pdf"><img src="ic/scroll.webp" alt="">קובץ PDF</button><button type="button" data-dz="print"><img src="ic/printer.webp" alt="">הדפסה</button></div><div id="dzSh" class="dz-sh" hidden></div><div class="seg">' +
             Object.keys(DZ_F).map((k) => '<button type="button" data-dzf="' + k + '">' + DZ_F[k][2] + "</button>").join("") +
             '</div><div class="seg">' +
             DZ_TH.map((t, i) => '<button type="button" data-dzt="' + i + '">' + t.n + "</button>").join("") +
@@ -26257,7 +26271,15 @@ function doGet(e){
             l("#dzPg").textContent = "דף " + (dz.pg + 1) + " מתוך " + L.pages.length;
             V.querySelector(".dz-nav").classList.toggle("one", L.pages.length < 2);
           },
-          re = () => ((L = dzFit(dz)), paint()),
+          shp = (nx) => {
+            const S = l("#dzSh");
+            ((S.hidden = !1),
+              (S.innerHTML =
+                '<div class="dz-ih"><small>יש ' + L.pages.length + ' דפים. שולחים אותם אחד אחרי השני, וכל דף יוצא כתמונה מעוצבת.</small><button type="button" data-dz="shx" aria-label="סגירה">×</button></div><div class="dz-pgs">' +
+                L.pages.map((t, i) => '<button type="button" data-dzp="' + i + '" class="' + (dz.sent.has(i) ? "ok" : i === nx ? "nx" : "") + '">' + (dz.sent.has(i) ? "✓ " : "") + "דף " + (i + 1) + "</button>").join("") +
+                '</div><button type="button" class="dz-all" data-dz="all">לשלוח את כל הדפים יחד (לצ׳אט)</button>'));
+          },
+          re = () => ((L = dzFit(dz)), dz.sent.clear(), (l("#dzSh").hidden = !0), paint()),
           soon = () => (clearTimeout(tm), (tm = setTimeout(() => l("#dzV") === V && re(), 160))),
           segs = () => {
             (a("[data-dzf]", V).forEach((b) => b.classList.toggle("on", b.dataset.dzf === dz.fmt)), a("[data-dzt]", V).forEach((b) => b.classList.toggle("on", +b.dataset.dzt === dz.th)));
@@ -26279,14 +26301,20 @@ function doGet(e){
           b && "TEXTAREA" === e.target.tagName && ((dz.items[+b.dataset.i].t = e.target.value), soon());
         };
         V.onclick = (e) => {
-          const t = e.target.closest("[data-dz],[data-dzf],[data-dzt],[data-dzi]");
+          const t = e.target.closest("[data-dz],[data-dzf],[data-dzt],[data-dzi],[data-dzp]");
           if (!t) return;
           const k = t.dataset.dz;
           if ("x" === k) return V.classList.contains("big") ? V.classList.remove("big") : dzClose();
           if ("big" === k) return V.classList.toggle("big");
           if ("pv" === k) return (dz.pg--, paint());
           if ("nx" === k) return (dz.pg++, paint());
-          if (k) return dzOut(k);
+          if ("shx" === k) return void (l("#dzSh").hidden = !0);
+          if ("img" === k && L.pages.length > 1) return (shp(0), void l("#dzSh").scrollIntoView({ block: "nearest" }));
+          if (t.dataset.dzp) {
+            const i = +t.dataset.dzp;
+            return ((dz.pg = i), paint(), void dzOut("img", i).then((r) => r && l("#dzV") === V && (dz.sent.add(i), shp(L.pages.findIndex((t, j) => !dz.sent.has(j))))));
+          }
+          if (k) return void dzOut(k);
           if (t.dataset.dzf) return ((dz.fmt = t.dataset.dzf), s.set("dzFmt", dz.fmt), segs(), re());
           if (t.dataset.dzt) return ((dz.th = +t.dataset.dzt), s.set("dzTh", dz.th), segs(), paint());
           const i = +t.closest(".dz-i").dataset.i,
