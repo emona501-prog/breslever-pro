@@ -8,7 +8,7 @@ for f in sorted(glob.glob(D+'/yid/tr*.txt')):
         if l[0]=='@': cur=(int(l[1:].split()[0]),l.split()[1]); assert cur not in T,cur; T[cur]=[]
         elif l[0]=='=': v,r=l[1:].split(); T[cur]=T[(int(v),r)]
         else: T[cur].append(l)
-esc=lambda t:t.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;'); n=0
+esc=lambda t:t.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;'); n=0; NK=lambda t:re.sub('[\u0591-\u05bd\u05bf-\u05c7]','',re.sub(r'\s+',' ',t))
 s=open(SH,encoding='utf-8').read()
 for v in sorted({k[0] for k in T}):
     f=glob.glob(W+'data/b*_V%d.*.json'%v)[0]; d=json.load(open(f,encoding='utf-8'))
@@ -21,7 +21,7 @@ for v in sorted({k[0] for k in T}):
         for l in L:
             m=re.match('«(.+?)(…?)» – (.*)$',l)
             if m:
-                if re.sub('[״"׳\']','',m.group(1)) not in re.sub('[״"׳\']','',tx): print('?? לא נמצא בטקסט',v,r,m.group(1))
+                if re.sub('[״"׳\']','',m.group(1)) not in re.sub('[״"׳\']','',NK(tx)): print('?? לא נמצא בטקסט',v,r,m.group(1))
                 H.append('<p class="fnp"><b class="fnk">«'+esc(m.group(1)+m.group(2))+'»</b> – '+esc(m.group(3))+'</p>')
             else: H.append('<p class="fnp">'+esc(l)+'</p>')
         it['b'].append(['fold',''.join(H),'תרגום מיידיש','fn']); n+=1
