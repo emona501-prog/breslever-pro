@@ -56,11 +56,23 @@ def parse(t,last):
     mm=re.match('^שם(?: ('+NUM+'))?$',t)
     if mm and last: return (last[0],last[1],gem(mm.group(1)) if mm.group(1) else None)
     return None
-GR={'chasidut':'h','musar':'m','kabbalah':'k','ramchal':'r','hida':'d'}
+def fnotes(it):   # הערות שוליים עם אות: מראה המקום בהערה, והמקום שלו בפנים
+    P=[x[1] for x in it['b'] if x and x[0]=='p' and len(x)>1]; o=[]
+    for x in it['b']:
+        if x and x[0]=='f' and len(x)>1:
+            q=re.match(r'<span class="fm">(.*?)</span>(.*)$',x[1],re.S)
+            if not q: continue
+            t=re.sub('<[^>]+>','',q.group(2)).strip(' .')
+            for pi,p in enumerate(P):
+                a=p.find(q.group(1))
+                if a>=0 and len(t)<60: o.append((pi,a,a+len(q.group(1)),t)); break
+    return o
+BR={'rn':0,'rnt':1,'tcherin':2,'anash':3}   # ספרי ברסלב – ראשונים, לפי הסדר הזה
+GR={'rn':'b','rnt':'b','tcherin':'b','anash':'b','chasidut':'h','musar':'m','kabbalah':'k','ramchal':'r','hida':'d'}
 HD='/home/claude/hidasrc'   # ספרי החיד"א מספריא (ראו gen_hida.py)
 HDIR={'Hida '+x for x in ('Nachal Kedumim','Penei David','Nachal Sorek','Tzaverei Shalal','Nachal Eshkol')}   # משובצים בטקסט מלא
 IDX=collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list)))   # vi → key → grp → refs
-st=collections.Counter()
+st=collections.Counter(); TWO=[]
 PK={re.sub('[וי]','',p):p for p in PAR if p}
 SPL={'אחרי':'אחרי מות','קדשים':'קדושים','וישב':'וישב','תשא':'כי תשא','תבוא':'כי תבוא','תבא':'כי תבוא','תצא':'כי תצא','ברכה':'וזאת הברכה','וזאת הברכה':'וזאת הברכה','שלח לך':'שלח','לך':'לך לך','מסעי':'מסעי','בהר סיני':'בהר','חוקת':'חקת','נצבים':'נצבים'}
 def parsha(*ts):
@@ -84,37 +96,42 @@ def lead(tx,keys):
 def add(g,k,ref):
     t=VM.get(k)
     if not t: return
-    L=IDX[t[0]][t[1]][g]; pre=ref.rsplit(':',1)[0]+':'
-    if any(x.startswith(pre) for x in L) or len(L)>=25: return
+    L=IDX[t[0]][t[1]][g]; pre=':'.join(ref.split(':')[:2])+':'
+    if any(x.startswith(pre) for x in L) or len(L)>=(60 if g=='b' else 25): return
     L.append(ref); st[g]+=1
-for vi,b in enumerate(B):
+for vi,b in sorted(enumerate(B),key=lambda q:BR.get((q[1] or {}).get('cat'),9)):
     g=b and GR.get(b.get('cat'))
     if not g or b.get('mkey') in HDIR: continue
     for si,sc in enumerate(json.load(open(glob.glob(W+'b*_V%d.*.json'%vi)[0]))):
         for ci,ch in enumerate(sc['c']):
             last=None; P=parsha(ch['t'],sc.get('short')) if g=='h' else None
-            for ii,it in enumerate(ch['i']):
-                po=0
+            for ii,it in enumerate(ch.get('i',[])):
+                po=0; FNT=fnotes(it) if g=='b' else []
                 for bl in it['b']:
-                    if bl[0]!='p': continue
+                    if not bl or bl[0]!='p' or len(bl)<2: continue
                     tx=bl[1]; first=po==0; po+=1; ref='%d:%d.%d.%d:'%(vi,si,ci,ii)
                     if P and first:
                         k=lead(tx,PAR[P])
                         if k: add(g,k,ref+'0'); st['lead']+=1
-                    if not first: continue          # התצוגה לוקחת את הפסקה הראשונה של הסעיף
-                    for mt in CIT.finditer(tx):
-                        r=parse(mt.group(1),last)
+                    if not first and g!='b': continue          # התצוגה לוקחת את הפסקה הראשונה של הסעיף
+                    SF=':%d'%(po-1) if g=='b' and po>1 else ''
+                    for m_s,m_e,m_t in sorted([(q.start(),q.end(),q.group(1)) for q in CIT.finditer(tx)]+[q[1:] for q in FNT if q[0]==po-1]):
+                        r=parse(m_t,last)
                         if not r: continue
                         last=r
                         if r[2]: 
-                            if r in VM: add(g,r,ref+str(mt.start()))
+                            if r in VM: add(g,r,ref+str(m_s)+SF)
                             continue
                         ks=CH.get(r[:2])
                         if not ks: continue
-                        a=wd(tx[max(0,mt.start()-170):mt.start()])[-14:]; z=wd(tx[mt.end():mt.end()+170])[:12]
+                        a=wd(tx[max(0,m_s-(320 if g=='b' else 170)):m_s])[-14:]; z=wd(tx[m_e:m_e+(320 if g=='b' else 170)])[:12]
                         x=max(run(a,ks,3),run(z,ks,3),key=lambda q:q[0])
-                        if x[1]: add(g,x[1],ref+str(mt.start())); st['ch']+=1
-print('refs',dict(st))
+                        if not x[1] and g=='b' and len(z)>1:   # פרק מפורש + שתי מילים צמודות למראה המקום, שנמצאות רק בפסוק אחד בפרק
+                            for q in (z[:2],a[-2:]):
+                                u=[k for k in ks if any(VW[k][j:j+2]==q for j in range(len(VW[k])-1))]
+                                if len(q)==2 and len(u)==1: x=(2,u[0]); st['two']+=1; TWO.append((u[0],re.sub('<[^>]+>','',nq(tx[max(0,m_s-60):m_e+70])))); break
+                        if x[1]: add(g,x[1],ref+str(m_s)+SF); st['ch']+=1
+print('refs',dict(st)); import random; random.seed(4); print(*random.sample(TWO,min(12,len(TWO))),sep='\n')
 # טקסט ישיר
 EN={'Genesis':'בראשית','Exodus':'שמות','Leviticus':'ויקרא','Numbers':'במדבר','Deuteronomy':'דברים','Bereshit':'בראשית','Shemot':'שמות','Vayikra':'ויקרא','Bamidbar':'במדבר','Devarim':'דברים','Joshua':'יהושע','Judges':'שופטים','I_Samuel':'שמואל א','II_Samuel':'שמואל ב','I_Kings':'מלכים א','II_Kings':'מלכים ב','Isaiah':'ישעיה','Jeremiah':'ירמיה','Ezekiel':'יחזקאל','Hosea':'הושע','Joel':'יואל','Amos':'עמוס','Obadiah':'עובדיה','Jonah':'יונה','Micah':'מיכה','Nahum':'נחום','Habakkuk':'חבקוק','Zephaniah':'צפניה','Haggai':'חגי','Zechariah':'זכריה','Malachi':'מלאכי','Psalms':'תהלים','Proverbs':'משלי','Job':'איוב','Song_of_Songs':'שיר השירים','Ruth':'רות','Lamentations':'איכה','Ecclesiastes':'קהלת','Esther':'אסתר','Daniel':'דניאל','Ezra':'עזרא','Nehemiah':'נחמיה','I_Chronicles':'דברי הימים א','II_Chronicles':'דברי הימים ב'}
 DIR=collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list))); NM=collections.defaultdict(list); cnt=collections.Counter()
@@ -224,7 +241,7 @@ for x in glob.glob(W+'cmx/*.json'): os.remove(x)
 tot=0
 for vi in sorted(set(IDX)|set(DIR)):
     ix={}; fs={}
-    for g in 'ahdkmr':
+    for g in 'bahdkmr':
         D=DIR[vi].get(g) if vi in DIR else None
         if D:
             js=json.dumps({'n':NM[g],'c':{k:[[NM[g].index(a),t] for a,t in v] for k,v in D.items()}},ensure_ascii=False,separators=(',',':')); fn='cmx/V%d%s.%s.json'%(vi,g,hashlib.md5(js.encode()).hexdigest()[:8]); open(W+fn,'w',encoding='utf-8').write(js); fs[g]=fn; tot+=len(js.encode())

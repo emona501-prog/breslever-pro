@@ -6,7 +6,19 @@ HERE=os.path.dirname(os.path.abspath(__file__)); W=HERE+'/../../www/data/'; SH=H
 _g=open(HERE+'/gen_hida_mg.py',encoding='utf-8').read()
 exec(_g[_g.index("s=open(SH"):_g.index("OPN=set(")])
 exec(_g[_g.index("def sim("):_g.index("def best(")])
-GR={'chasidut':'h','musar':'m','kabbalah':'k','ramchal':'r','hida':'d'}; SKIP={'Hida Petach Einayim','Hida Marit HaAyin'}
+def fnotes(it):   # הערות שוליים עם אות: מראה המקום בהערה, והמקום שלו בפנים
+    P=[x[1] for x in it['b'] if x and x[0]=='p' and len(x)>1]; o=[]
+    for x in it['b']:
+        if x and x[0]=='f' and len(x)>1:
+            q=re.match(r'<span class="fm">(.*?)</span>(.*)$',x[1],re.S)
+            if not q: continue
+            t=re.sub('<[^>]+>','',q.group(2)).strip(' .')
+            for pi,p in enumerate(P):
+                a=p.find(q.group(1))
+                if a>=0 and len(t)<60: o.append((pi,a,a+len(q.group(1)),t)); break
+    return o
+BR={'rn':0,'rnt':1,'tcherin':2,'anash':3}
+GR={'rn':'b','rnt':'b','tcherin':'b','anash':'b','chasidut':'h','musar':'m','kabbalah':'k','ramchal':'r','hida':'d'}; SKIP={'Hida Petach Einayim','Hida Marit HaAyin'}
 G=dict(zip('אבגדהוזחטיכלמנסעפצקרשת',[1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400])); gem=lambda t: sum(G.get(x,0) for x in t)
 NM={}
 for k,i in V.items():
@@ -41,22 +53,22 @@ def run(ws,U):
                     if r2>b[0]: b=(r2,k)
     return b if b[0]>=2 else (0,None)
 IDX=collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list))); st=collections.Counter(); PAR=re.compile(r'[(\[]([^()\[\]<>]{3,70})[)\]]')
-SEE=[]
-for vi,b in enumerate(B):
+SEE=[]; WN=(260,460)
+for vi,b in sorted(enumerate(B),key=lambda q:BR.get((q[1] or {}).get('cat'),9)):
     g=b and GR.get(b.get('cat'))
     if not g or b.get('mkey') in SKIP: continue
     for si,sc in enumerate(vol(vi)):
         for ci,ch in enumerate(sc['c']):
             last=None
-            for ii,it in enumerate(ch['i']):
-                P=[x[1] for x in it['b'] if x[0]=='p']
-                if not P: continue
-                tx=P[0]; pz=[(m.start(),m.end(),m.group(1)) for m in PAR.finditer(tx)]
+            for ii,it in enumerate(ch.get('i',[])):
+              P=[x[1] for x in it['b'] if x and x[0]=='p' and len(x)>1]; FNT=fnotes(it) if g=='b' else []
+              for pi,tx in enumerate(P if g=='b' else P[:1]):
+                pz=sorted([q[1:] for q in FNT if q[0]==pi])+[(m.start(),m.end(),m.group(1)) for m in PAR.finditer(tx)]
                 if g=='d':   # החיד"א כותב מראי מקומות בלי סוגריים
                     t2=nq(tx).replace('״','"').replace('׳',"'")
                     if len(nq(tx))==len(tx): pz+=[(m.start(),m.end(),m.group(0)) for m in CT.finditer(t2) if 'דף' in m.group(0)]
                 for a,z,t in pz:
-                    t=nq(t).replace('״','"').replace('׳',"'"); m=CT.search(t)
+                    t=nq(t).replace('״','"').replace('׳',"'").replace("''",'"'); m=CT.search(t)
                     if m: v=NM[m.group(1)]; d=gem(re.sub("[\"']",'',m.group(2))); am=m.group(3) or {'.':'א',':':'ב'}.get(m.group(4))
                     else:
                         m=SHM.match(t)
@@ -64,11 +76,11 @@ for vi,b in enumerate(B):
                         v=last; d=gem(re.sub("[\"']",'',m.group(1))); am=m.group(2) or {'.':'א',':':'ב'}.get(m.group(3))
                     last=v; st['cit']+=1; U=[x for y in ([am] if am else 'אב') for x in PG.get((v,d,y),[])]
                     if not U: st['nopage']+=1; continue
-                    x=max(run(wd(tx[max(0,a-260):a])[-30:],U),run(wd(tx[z:z+260])[:30],U),key=lambda q:q[0])
+                    x=max(run(wd(tx[max(0,a-WN[g=='b']):a])[-30:],U),run(wd(tx[z:z+WN[g=='b']])[:30],U),key=lambda q:q[0])
                     if not x[1]: st['notext']+=1; continue
                     L=IDX[v][x[1]][g]; pre='%d:%d.%d.%d:'%(vi,si,ci,ii)
-                    if any(y.startswith(pre) for y in L) or len(L)>=25: continue
-                    L.append(pre+str(a)); st[g]+=1; SEE.append((b['title'],t,B[v]['title'],x,re.sub('<[^>]+>','',nq(tx[max(0,a-110):z+60]))))
+                    if any(y.startswith(pre) for y in L) or len(L)>=(60 if g=='b' else 25): continue
+                    L.append(pre+str(a)+(':%d'%pi if pi else '')); st[g]+=1; SEE.append((b['title'],t,B[v]['title'],x,re.sub('<[^>]+>','',nq(tx[max(0,a-110):z+60])),g))
 print(dict(st)); os.makedirs(W+'cms',exist_ok=True)
 for x in glob.glob(W+'cms/*.json'): os.remove(x)
 tot=0
@@ -79,5 +91,5 @@ s=s[:m0.start(2)]+json.dumps(c,ensure_ascii=False)+s[m0.end(2):] if (m0:=re.sear
 open(SH,'w',encoding='utf-8').write(s)
 import random; random.seed(5)
 D2={}
-for r in random.sample(SEE,14):
+for r in random.sample([x for x in SEE if x[5]=='b'],16):
     print('•',r[0],'|',r[1],'|',r[2],r[3],'\n   ',r[4]); 

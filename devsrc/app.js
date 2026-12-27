@@ -7089,7 +7089,7 @@ function MAIN(t) {
   }
   // 📚 אלשיך · חסידות · קבלה · מוסר · רמח"ל על הפסוק: אינדקס קטן לכל ספר; הטקסט נטען רק כשפותחים
   const CMX = { c: {}, p: {} },
-    CMN = { a: "האלשיך הקדוש", d: 'החיד"א', h: "חסידות", k: "קבלה", m: "מוסר", r: 'רמח"ל' };
+    CMN = { b: "ספרי ברסלב", a: "האלשיך הקדוש", d: 'החיד"א', h: "חסידות", k: "קבלה", m: "מוסר", r: 'רמח"ל' };
   function cmxGet(fn) {
     return CMX.c[fn]
       ? Promise.resolve(CMX.c[fn])
@@ -7105,6 +7105,23 @@ function MAIN(t) {
             }));
   }
   const cmxLoad = (v) => ($t[v] && "string" == typeof $t[v].cmx ? cmxGet($t[v].cmx).catch(() => null) : Promise.resolve(null));
+  // הטקסט של ספר נטען רק כשפותחים את השורה שלו (ליקוטי הלכות, למשל, גדול)
+  function cmxText(x) {
+    const r = x.dataset.rf.split(":"),
+      bv = +r[0],
+      [si, ci, ii] = r[1].split(".").map(Number);
+    ((x.dataset.st = "load"), (x.innerHTML = '<div class="mg-ld">טוען…</div>'));
+    (LZ.on && LZ.miss([bv]).length ? LZ.ensure([bv]) : Promise.resolve())
+      .then(() => {
+        const sec = n.find((q) => q && q.id === "v" + bv + "g" + si),
+          it = sec && sec.c[ci] && sec.c[ci].i[ii],
+          html = ((it && it.b) || []).filter((b) => "p" === b[0]).map((b) => b[1])[+r[3] || 0] || "",
+          nk = (html.slice(0, 400).match(/[\u05b0-\u05c7]/g) || []).length > 60;
+        x.innerHTML = mdxSnip(html, +r[2] || 0, nk ? 1.9 : 1);
+        x.dataset.st = "ok";
+      })
+      .catch(() => ((x.dataset.st = ""), (x.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון. בדקו את החיבור ונסו שוב.</div>')));
+  }
   function cmxFill(P) {
     if (P.dataset.st) return;
     P.dataset.st = "load";
@@ -7114,9 +7131,8 @@ function MAIN(t) {
       key = P.dataset.cmk,
       I = CMX.c[$t[v].cmx],
       x = ((I.x || {})[key] || {})[g_] || [0, ""],
-      L = x[1] ? x[1].split("|").map((r) => r.split(":")) : [],
-      vols = [...new Set(L.map((r) => +r[0]))];
-    Promise.all([x[0] ? cmxGet(I.f[g_]) : null, LZ.on && LZ.miss(vols).length ? LZ.ensure(vols) : null])
+      L = x[1] ? x[1].split("|").map((r) => r.split(":")) : [];
+    Promise.all([x[0] ? cmxGet(I.f[g_]) : null])
       .then(([D]) => {
         const row = (t, h, go) =>
           '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(t) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + h + (go ? '<div style="margin-top:6px"><button type="button" class="btn sm" data-goid="' + go + '">לפתוח בספר עצמו ‹</button></div>' : "") + "</div></div>";
@@ -7129,12 +7145,11 @@ function MAIN(t) {
               ch = sec && sec.c[ci],
               it = ch && ch.i[ii];
             if (!it) return "";
-            const html = (it.b || []).filter((b) => "p" === b[0]).map((b) => b[1])[0] || "",
-              bt = m(g(($t[bv] || {}).title || "")),
+            const bt = m(g(($t[bv] || {}).title || "")),
               sh = m(g(sec.short || ""));
             const tt = bt + (sh && sh !== bt ? " · " + sh : "") + (m(g(ch.t)) !== sh ? " · " + m(g(ch.t)) : "");
             SN[tt] = (SN[tt] || 0) + 1;
-            return row(tt + (SN[tt] > 1 ? " (" + SN[tt] + ")" : ""), mdxSnip(html, +r[2] || 0), "v" + bv + "g" + r[1]);
+            return row(tt + (SN[tt] > 1 ? " (" + SN[tt] + ")" : ""), '<div class="cmx-tx" data-rf="' + r.join(":") + '"></div>', "v" + bv + "g" + r[1]);
           }).filter(Boolean);
         P.innerHTML = '<b class="mg-n">' + CMN[g_] + "</b>" + '<div class="mdx-hint">לחיצה על שם הספר פותחת אותו</div>' + A.join("") + Z.join("");
         P.dataset.st = "ok";
@@ -7143,7 +7158,10 @@ function MAIN(t) {
           (b) =>
             (b.onclick = (e) => {
               e.stopPropagation();
-              b.setAttribute("aria-expanded", b.parentElement.classList.toggle("op") ? "true" : "false");
+              const op = b.parentElement.classList.toggle("op");
+              b.setAttribute("aria-expanded", op ? "true" : "false");
+              const x = op && l(".cmx-tx", b.parentElement);
+              x && !x.dataset.st && cmxText(x);
             }),
         );
         1 === T.length && T[0].click();
@@ -7159,10 +7177,11 @@ function MAIN(t) {
     let t = html.slice(a, b).replace(/<[^<>]*$/, "").replace(/<\/?(small|b|i|span)[^<>]*>/g, "");
     return (a > 0 ? "… " : "") + t.trim() + (b < html.length ? " …" : "");
   }
-  function mdxSnip(html, off) {
+  function mdxSnip(html, off, k = 1) {
     // חלון סביב מראה המקום, נחתך ברווחים, בלי תגיות שבורות
-    let a = Math.max(0, off - 420),
-      b = Math.min(html.length, off + 560);
+    let a = Math.max(0, off - 420 * k),
+      b = Math.min(html.length, off + 560 * k);
+    ((a = Math.round(a)), (b = Math.round(b)));
     for (; a > 0 && " " !== html[a - 1]; ) a--;
     for (; b < html.length && " " !== html[b]; ) b++;
     let t = html.slice(a, b);
@@ -30662,6 +30681,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-27k", '<img class="ch-ic" src="ic/gem.webp" alt="">', 'חדש: ספרי ברסלב על כל פסוק ועל כל מאמר חז"ל', 'בתנ"ך עם המפרשים ובגמרא נוספה לשונית <b>ספרי ברסלב</b>: רואים איפה רבנו, רבי נתן, הרב מטשערין ואנשי שלומנו מדברים על הפסוק או המאמר. לחיצה על שם הספר פותחת את הקטע, ומשם אפשר לעבור לספר עצמו.'],
       ["2026-12-27i", '<img class="ch-ic" src="ic/books.webp" alt="">', 'לשונית חדשה: ספרי החיד"א', '16 ספרים של החיד"א הקדוש, ובהם עבודת הקודש (מורה באצבע, צפורן שמיר, כף אחת ועוד), מדבר קדמות, דבש לפי, נחל קדומים, פני דוד, ראש דוד, פתח עינים ומראית העין. הפירושים משובצים גם במקומם: לשונית <b>החיד"א</b> מתחת לפסוקים בתנ"ך, ובגמרא ובמשנה בין המפרשים.'],
       ["2026-12-27j", '<img class="ch-ic" src="ic/gem.webp" alt="">', "חדש בגמרא: חסידות, קבלה, מוסר ורמח\"ל על מאמרי חז\"ל", "מתחת לקטעי הגמרא נוספו לשוניות עם הספרים שמביאים את המאמר ומדברים עליו. לחיצה על שם הספר פותחת אותו."],
       ["2026-12-27h", '<img class="ch-ic" src="ic/books.webp" alt="">', "הזוהר הקדוש: עוד תרגום ללשון הקודש", "נוסף תרגום ללשון הקודש ל<b>ספרא דצניעותא</b> ול<b>אדרא זוטא</b> (גם בפרשת האזינו), ולרוב הקטעים ב<b>מדרש הנעלם</b>, ברעיא מהימנא ובסתרי אותיות, ולחלק מסתרי תורה, מהתוספות ומההשמטות. בוחרים למעלה: ארמית, לשון הקודש או משולב."],
