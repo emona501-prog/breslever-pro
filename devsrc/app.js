@@ -17157,11 +17157,21 @@ function MAIN(t) {
   function iyLoad() {
     return (
       IYP ||
-      (IYP = fetch("data/iyun.json")
-        .then((t) => t.json())
-        .then((t) => (IYX = t))
+      (IYP = Promise.all([fetch("data/iyun.json").then((t) => t.json()).catch(() => ({})), fetch("data/iyun_sip.json").then((t) => t.json()).catch(() => ({}))])
+        .then((t) => (IYX = Object.assign({}, t[0], t[1])))
         .catch(() => (IYX = {})))
     );
+  }
+  // היכן יש מצב עיון: ליקוטי מוהר"ן, ופרק המעשיות שבסיפורי מעשיות (לכל אחד מתג משלו – הסיפור הרגיל נשאר נקי)
+  const SIP_PUB = !1;
+  function iyHas(S) {
+    if (!S) return !1;
+    if ("V0" === S.g) return !0;
+    // סיפורי מעשיות בעיון: עד שיוסי מאשר – רק במכשיר של הבעלים. לשחרור לכולם: SIP_PUB = true
+    return "v2g1" === S.id && (SIP_PUB || admOn() || !!s.get("ghTok", "") || !!s.get("admDev", 0));
+  }
+  function iyKey(S) {
+    return "V0" === S.g ? "iyunOn" : "iyunSip";
   }
   function iyNorm(t) {
     return String(t || "")
@@ -17184,7 +17194,7 @@ function MAIN(t) {
     try {
       const p = Bt.p || {},
         S = n[p.si];
-      S && "V0" === S.g && (window.__iyRet = { sid: S.id, ci: p.ci, y: window.scrollY || document.documentElement.scrollTop || 0, t: Date.now() });
+      iyHas(S) && (window.__iyRet = { sid: S.id, ci: p.ci, y: window.scrollY || document.documentElement.scrollTop || 0, t: Date.now() });
     } catch (t) {}
     We(si, ci, focus || null);
   }
@@ -17283,13 +17293,15 @@ function MAIN(t) {
   }
   // סימון שיש עליו כמה מפרשים: כל המקורות בגיליון אחד, כל אחד עם כפתור פתיחה משלו
   function iyMulti(title, S) {
-    const L = S.map((x) => ({ lab: x[0], T: iyTgt([x[1], x[2]]), ii: x[3] })).filter((x) => x.T);
+    const L = S.map((x) => ({ lab: x[0], T: x[1] ? iyTgt([x[1], x[2]]) : null, ii: x[3], h: x[4] })).filter((x) => x.T || x.h);
     if (!L.length) return void st("הספר עוד לא זמין", 2500);
-    st("טוען…", 900);
-    __LZ.ensure([...new Set(L.map((x) => x.T.vol))]).then(
+    const need = [...new Set(L.filter((x) => !x.h).map((x) => x.T.vol))];
+    need.length && st("טוען…", 900);
+    const go = (x) => (Wt(), setTimeout(() => { const it = (x.T.ch.i || [])[x.ii]; iyOut(x.T.si, x.T.ci, it ? it.id : null); }, 380));
+    (need.length ? __LZ.ensure(need) : Promise.resolve()).then(
       () => {
-        const w = Ut("<h3>" + o(title) + "</h3>" + L.map((x, i) => { const it = (x.T.ch.i || [])[x.ii]; return '<div class="iy-ms"><div class="iy-mh"><b>' + o(x.lab) + '</b><button type="button" class="btn iy-mo" data-i="' + i + '">פתיחה בספר</button></div><div class="iy-sh">' + (it ? iyBlocks(it) : "<p>אין כאן טקסט.</p>") + "</div></div>"; }).join("") + '<div class="row2" style="margin-top:12px"><button class="btn" id="iyCl">סגירה</button></div>');
-        (a(".iy-mo", w).forEach((B) => (B.onclick = () => { const x = L[+B.dataset.i], it = (x.T.ch.i || [])[x.ii]; (Wt(), setTimeout(() => iyOut(x.T.si, x.T.ci, it ? it.id : null), 380)); })), (l("#iyCl", w).onclick = () => Wt()));
+        const w = Ut("<h3>" + o(title) + "</h3>" + L.map((x, i) => { const it = x.h ? null : (x.T.ch.i || [])[x.ii]; return '<div class="iy-ms' + (x.T ? "" : " iy-bk") + '"><div class="iy-mh"><b>' + o(x.lab) + "</b>" + (x.T ? '<button type="button" class="btn iy-mo" data-i="' + i + '">פתיחה בספר</button>' : "") + '</div><div class="iy-sh">' + (x.h ? x.h : it ? iyBlocks(it) : "<p>אין כאן טקסט.</p>") + "</div></div>"; }).join("") + '<div class="row2" style="margin-top:12px"><button class="btn" id="iyCl">סגירה</button></div>');
+        (a(".iy-mo", w).forEach((B) => (B.onclick = () => { const x = L[+B.dataset.i]; need.includes(x.T.vol) ? go(x) : (st("טוען…", 900), __LZ.ensure([x.T.vol]).then(() => go(x), () => st("לא הצלחתי לטעון את הספר", 3e3))); })), (l("#iyCl", w).onclick = () => Wt()));
       },
       () => st("לא הצלחתי לטעון את הספר", 3e3),
     );
@@ -17664,14 +17676,16 @@ function MAIN(t) {
   }
   function iyPrintSheet(e, key, X) {
     const G = iyPrGroups(X),
-      cfg = s.get("iyPr", {}) || {};
-    if (!G.length) return void st("אין בתורה הזו מקומות מסומנים עם מבארים", 3e3);
-    let def = G.filter((g) => (cfg.g ? cfg.g.includes(g[0]) : /פרפראות|ביאור הליקוטים/.test(g[0]))).map((g) => g[0]);
+      sip = !!n[e.si] && "V0" !== n[e.si].g,
+      cfK = sip ? "iyPrS" : "iyPr",
+      cfg = s.get(cfK, {}) || {};
+    if (!G.length) return void st("אין כאן מקומות מסומנים עם מבארים", 3e3);
+    let def = G.filter((g) => (cfg.g ? cfg.g.includes(g[0]) : sip || /פרפראות|ביאור הליקוטים/.test(g[0]))).map((g) => g[0]);
     def.length || (def = G.filter((g) => !/ליקוטי הלכות/.test(g[0])).map((g) => g[0]));
     def.length || (def = G.map((g) => g[0]));
-    const ch = (nm, v, t, sm) => '<label class="kp-o"><input type="radio" name="' + nm + '" value="' + v + '"' + ((cfg[nm] || ("ipL" === nm ? "side" : "n")) === v ? " checked" : "") + "><span><b>" + t + "</b>" + (sm ? "<small>" + sm + "</small>" : "") + "</span></label>";
+    const ch = (nm, v, t, sm) => '<label class="kp-o"><input type="radio" name="' + nm + '" value="' + v + '"' + ((cfg[nm] || ("ipL" === nm ? (sip ? "in" : "side") : "n")) === v ? " checked" : "") + "><span><b>" + t + "</b>" + (sm ? "<small>" + sm + "</small>" : "") + "</span></label>";
     Ut(
-      '<h3 style="margin:0 0 8px">הדפסת התורה עם המבארים</h3>' +
+      '<h3 style="margin:0 0 8px">הדפסה עם המבארים</h3>' +
         '<div class="kp-h">צורת העימוד</div>' +
         ch("ipL", "side", "ביאור בצד", "התורה בטור רחב, וכל מקום שיש עליו ביאור מסומן באות וקו – והביאור כתוב לידו בטור צדדי") +
         ch("ipL", "in", "ביאור משולב ברצף", "התורה בכתב גדול, והביאור נכנס בסוף המשפט בסוגריים ובכתב קטן – ואז התורה ממשיכה") +
@@ -17687,7 +17701,7 @@ function MAIN(t) {
       const gs = a(".ipG").filter((t) => t.checked).map((t) => G[+t.value][0]);
       if (!gs.length) return void st("צריך לבחור לפחות מבאר אחד", 2500);
       const O = { ipL: (l('input[name="ipL"]:checked') || {}).value || "side", ipZ: (l('input[name="ipZ"]:checked') || {}).value || "n", g: gs };
-      (s.set("iyPr", O), Wt(), iyPrint(e, X, O));
+      (s.set(cfK, O), Wt(), iyPrint(e, X, O));
     };
   }
   // נקודת סוף המשפט שאחרי הסימון (נקודה / נקודתיים שמחוץ לסוגריים), בתוך אותה פסקה
@@ -17717,8 +17731,8 @@ function MAIN(t) {
     st("⏳ מכין את ההדפסה…", 3e4);
     try {
       const side = "in" !== O.ipL,
-        marks = (X.marks || []).map((m) => ({ w: m.w, L: (m.s || []).filter((x) => O.g.includes(String(x[0]).split(" · ")[0])).map((x) => ({ lab: x[0], T: iyTgt([x[1], x[2]]), ii: x[3] })).filter((x) => x.T) })).filter((m) => m.L.length);
-      await __LZ.ensure([...new Set(marks.flatMap((m) => m.L.map((x) => x.T.vol)))]);
+        marks = (X.marks || []).map((m) => ({ w: m.w, L: (m.s || []).filter((x) => O.g.includes(String(x[0]).split(" · ")[0])).map((x) => ({ lab: x[0], T: x[1] ? iyTgt([x[1], x[2]]) : null, ii: x[3], h: x[4] })).filter((x) => x.T || x.h) })).filter((m) => m.L.length);
+      await __LZ.ensure([...new Set(marks.flatMap((m) => m.L.filter((x) => !x.h).map((x) => x.T.vol)))]);
       const ttl = String(CH.t || "").replace(/<[^>]+>/g, "").replace(/[\u0591-\u05C7]/g, "").replace(" - ", " – "),
         book = String((($t[+String(S.g).slice(1)] || {}).title || 'ליקוטי מוהר"ן') + (S.short && n.filter((t) => t.g === S.g).length > 1 ? " · " + S.short : "")).replace(/[\u0591-\u05C7]/g, "");
       let P = l("#iyPrint");
@@ -17729,6 +17743,7 @@ function MAIN(t) {
         "</div>";
       const items = a(".ipr-it", P),
         txt = (x, sep) => {
+          if (x.h) return x.h.replace(/^<p>|<\/p>$/g, "").replace(/<\/p><p>/g, sep);
           const it = (x.T.ch.i || [])[x.ii];
           return it && Array.isArray(it.b) ? it.b.filter((b) => "p" === b[0]).map((b) => b[1]).join(sep) : "";
         };
@@ -17810,13 +17825,14 @@ function MAIN(t) {
   }
   function iyApply(e) {
     const R = l("#reader");
-    if (!R || !e || null == e.si || !n[e.si] || "V0" !== n[e.si].g || Bt.p !== e || !IYX) return;
+    if (!R || !e || null == e.si || !iyHas(n[e.si]) || Bt.p !== e || !IYX) return;
     const S = n[e.si],
       key = S.id + ":" + (S._rc || S.c).indexOf(S.c[e.ci]),
       X = IYX[key];
     if (!X) return;
     window.__iy.last = [e, key, X];
-    const on = !!s.get("iyunOn", !1);
+    const on = !!s.get(iyKey(S), !1),
+      sip = "V0" !== S.g;
     let B = l("#iyBar", R);
     if (!B) {
       ((B = document.createElement("div")), (B.id = "iyBar"), R.insertBefore(B, R.firstChild));
@@ -17829,7 +17845,7 @@ function MAIN(t) {
     l("#iyKun", B) && (l("#iyKun", B).onclick = () => kunOpen(key));
     l("#iyPr", B) && (l("#iyPr", B).onclick = () => iyPrintSheet(e, key, X));
     l("#iyTg", B).onclick = () => {
-      (s.set("iyunOn", !on), on && (a(".iy-pn", R).forEach((t) => t.remove()), a(".iy-m,.iy-l", R).forEach((t) => t.replaceWith(...t.childNodes))), iyApply(e));
+      (s.set(iyKey(S), !on), on && (a(".iy-pn", R).forEach((t) => t.remove()), a(".iy-m,.iy-l", R).forEach((t) => t.replaceWith(...t.childNodes))), iyApply(e));
     };
     a(".iy-tb", B).forEach(
       (b) =>
@@ -17839,11 +17855,12 @@ function MAIN(t) {
           (a(".iy-tb", B).forEach((t) => t.classList.remove("on")), a(".iy-pn", R).forEach((t) => t.remove()));
           if (was) return;
           b.classList.add("on");
-          if (t.list) {
+          if (t.h) (B.insertAdjacentHTML("afterend", iyPanel(t.t, t.h)), iyBind(B.nextElementSibling));
+          else if (t.list) {
             B.insertAdjacentHTML(
               "afterend",
               iyPanel(
-                t.t + " על התורה הזו",
+                sip ? t.t : t.t + " על התורה הזו",
                 t.list
                   .map((r) => {
                     const g = iyTgt(r);
@@ -17853,7 +17870,7 @@ function MAIN(t) {
               ),
             );
             iyBind(B.nextElementSibling);
-          } else iyShow(B, "afterend", t.t, t.r);
+          } else iyShow(B, "afterend", t.t, t.r, t.r.length > 3 ? (I) => I.slice(t.r[2], t.r[3]) : null);
         }),
     );
     const RF0 = l("#iyRefs", R);
@@ -17892,7 +17909,7 @@ function MAIN(t) {
       const at = sp.closest("p") || sp.closest(".item") || sp;
       if (null != sp.dataset.m) {
         const m = X.marks[+sp.dataset.m];
-        if (m.s) return void iyMulti(m.s.length > 1 ? "מבארים על המקום הזה · " + m.s.length : "על המקום הזה", m.s);
+        if (m.s) return void iyMulti(sip ? "„" + sp.textContent.trim() + "”" : m.s.length > 1 ? "מבארים על המקום הזה · " + m.s.length : "על המקום הזה", m.s);
         const t = tab(m.k);
         return void (t && iySheet(t.t + " · על המקום הזה", t.r, (I) => [I[m.ii]].filter(Boolean)));
       }
@@ -17904,7 +17921,7 @@ function MAIN(t) {
   }
   function iyHook(e) {
     try {
-      if (!e || null == e.si || !n[e.si] || "V0" !== n[e.si].g) return;
+      if (!e || null == e.si || !iyHas(n[e.si])) return;
       (iyBack(e), iyLoad().then(() => [350, 1200, 2600].forEach((t) => setTimeout(() => iyApply(e), t))));
     } catch (t) {}
   }
@@ -30838,6 +30855,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-27p", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספר חדש: מכתבי שמואל", "85 מכתבים של רבי שמואל הלוי הורוויץ, דברי התחזקות וכיסופים לציון רבנו. הקטעים ביידיש – עם תרגום בלשונית נפתחת. בלשונית מכתבי אנשי שלומנו."],
       ["2026-12-27l", '<img class="ch-ic" src="ic/candle.webp" alt="">', "לוח ההילולות: דיבורים וסיפורים על אנשי שלומנו", "ליד השמות של רבנו, רבי נתן, תלמידיהם ואנשי שלומנו לדורותיהם נוסף כפתור <b>דיבורים וסיפורים</b>. הוא מראה איפה הם מוזכרים בשיח שרפי קודש, בימי שמואל, בכוכבי אור ובעוד ספרים, ופותח את הקטע."],
       ["2026-12-27m", '<img class="ch-ic" src="ic/books.webp" alt="">', "ארבעה ספרים חדשים מאנשי שלומנו", "<b>חכמה ותבונה</b> – ביאורים ורמזים של רבי אברהם בן רבי נחמן על סיפורי מעשיות, <b>שיחת הנפש</b> – על ההתבודדות, <b>שמחת הנפש</b>, ו<b>נתיב צדיק</b> – מכתבי רבי נתן ברבי יהודה מטבריה."],
       ["2026-12-27n", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "לשונית חדשה: מכתבי אנשי שלומנו", "כל ספרי המכתבים במקום אחד: נתיב צדיק, אב״י הנחל ועלים לתרופה (שנשאר גם בספרי רבי נתן)."],

@@ -1,0 +1,189 @@
+# פענוח מכתבי שמואל חלק ב מקובץ PDF (גופנים בקידוד פרטי). שלב 1: parse → p.pkl ; שלב 2: dec ; שלב 3: בניית letters.json
+# ---- parse.py
+import pypdf,re,collections,pickle
+r=pypdf.PdfReader('shmuel.pdf')
+from pypdf.generic import ContentStream
+ops=collections.Counter(); P=[]
+def by(x): 
+  return x.original_bytes if hasattr(x,'original_bytes') else bytes(x)
+def mul(a,b):
+  return [a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]]
+for pi,p in enumerate(r.pages):
+  W={}
+  for k,f in p['/Resources'].get('/Font',{}).items():
+    f=f.get_object(); W[k]=(f['/BaseFont'].split('+')[1],f['/FirstChar'],[float(x) for x in f['/Widths']])
+  tm=lm=[1,0,0,1,0,0]; font=None;fs=1;tc=tw=0;lead=0;out=[]
+  def show(b):
+    global tm
+    for c in b:
+      n,fc,w=W[font]; wd=w[c-fc]/1000 if 0<=c-fc<len(w) else 0
+      x0=tm[4];adv=wd*fs+tc+(tw if c==32 else 0)
+      out.append((n,c,round(tm[4],2),round(tm[5],2),round(tm[0]*fs,2),round(wd*fs*tm[0],2)))
+      tm=mul([1,0,0,1,adv,0],tm)
+  for a,o in ContentStream(p.get_contents(),r).operations:
+    o=o.decode(); ops[o]+=1
+    if o=='BT': tm=lm=[1,0,0,1,0,0]
+    elif o=='Tf': font=a[0];fs=float(a[1])
+    elif o=='Tm': tm=lm=[float(x) for x in a]
+    elif o in('Td','TD'):
+      if o=='TD': lead=-float(a[1])
+      lm=mul([1,0,0,1,float(a[0]),float(a[1])],lm);tm=lm
+    elif o=='T*': lm=mul([1,0,0,1,0,-lead],lm);tm=lm
+    elif o=='TL': lead=float(a[0])
+    elif o=='Tc': tc=float(a[0])
+    elif o=='Tw': tw=float(a[0])
+    elif o=='Tj': show(by(a[0]))
+    elif o=='TJ':
+      for x in a[0]:
+        if isinstance(x,(int,float)): tm=mul([1,0,0,1,-float(x)/1000*fs,0],tm)
+        else: show(by(x))
+  P.append(out)
+print(ops); pickle.dump(P,open('p.pkl','wb'))
+C=collections.Counter((c[0],c[1]) for p in P for c in p); print(len(C),C)
+# ---- dec.py
+import pickle,collections
+P=pickle.load(open('p.pkl','rb'))
+def M(s): 
+  d={}
+  for t in s.split(): 
+    k,v=t.split('=');d[int(k)]=v
+  return d
+FR=M('1=א 2=ה 3=נ 4=ל 5=ו 6=ע 7=מ 8=ח 9=ם 10=ן 11=ז 12=ק 13=פ 14=צ 15=ג 16=ף 17=טְ 27=נַ 34=״ 65=וו 70=יי 144=׳ 149=ט 150=ך 154=ץ 155=ר 156=ת 168=רָ 170=ד 175=זֵ 186=כ 198=ב 216=י 230=ס 248=ש')
+NA=M('1=ה 2=מ 3=ו 4=צ 5=ק 6=פ 7=ח 8=נ 9=ע 10=א 11=ל 12=ף 13=ג 14=ם 15=ן 16=ז 34=״ 144=׳ 149=ט 150=ך 154=ץ 155=ר 156=ת 170=ד 186=כ 198=ב 216=י 230=ס 248=ש')
+BG=M('1=א 2=מ 3=ל 4=ג 5=ה 6=ו 7=ז 8=ח 9=נ 10=ע 11=פ 34=״ 144=׳ 149=ט 170=ד 186=כ 198=ב 216=י 230=ס 134=? 135=? 165=? 76=ש 101=ך 122=ת')
+MG=M('1=ג 2=ה 3=ו 4=ז 5=ח 6=א 7=ל 8=מ 9=נ 10=ע 11=פ 12=צ 13=ק 149=ט 155=ר 170=ד 186=כ 198=ב 216=י 230=ס')
+MP={'Advfrank-n':FR,'Advnarkis-n':NA,'AdvMANTOVBG':BG,'AdvMANTOVMG':MG,'AdvTimes':{}}
+def dec(n,c): return MP[n].get(c) or chr(c)
+def lines(pi):
+  L=collections.defaultdict(list)
+  p=P[pi]
+  # superscripts: size<9 -> attach to nearest baseline below
+  base=[]
+  for ch in p:
+    if ch[4]>9: base.append(ch[3])
+  ys=sorted(set(base),reverse=True); g=[]
+  for y in ys:
+    if g and abs(g[-1]-y)<1.2: continue
+    g.append(y)
+  for ch in p:
+    y=ch[3]
+    if ch[4]<=9: 
+      k=min(g,key=lambda b:abs((y-b)-4.5) )
+    else: k=min(g,key=lambda b:abs(b-y))
+    L[k].append(ch)
+  o=[]
+  for y in sorted(L,reverse=True):
+    cs=sorted(L[y],key=lambda c:-(c[2]+c[5]))
+    segs=[];t='';px=None
+    for c in cs:
+      right=c[2]+c[5]
+      gap=0 if px is None else px-right
+      if px is not None and gap>13: segs.append(cur);px=None
+      if px is None: cur=dict(r=right,l=c[2],t='',s=collections.Counter(),f=collections.Counter(),y=y)
+      elif gap>1.35: cur['t']+=' '
+      if c[4]<=9 and chr(c[1]).isdigit(): cur['t']+='\x01'+chr(c[1])+'\x02'
+      else: cur['t']+=dec(c[0],c[1])
+      cur['s'][c[4]]+=1;cur['f'][c[0][3:8]]+=1;cur['l']=c[2];px=c[2]
+    segs.append(cur);o.append(segs)
+  return o
+if __name__=='__main__':
+  import sys
+  for a in sys.argv[1:]:
+    print('== page',int(a)+1)
+    for segs in lines(int(a)):
+      for s in segs: print(round(s['y']),round(s['r']),round(s['l']),s['f'].most_common(1)[0][0],s['s'].most_common(1)[0][0],s['t'].replace('\x02\x01','').replace('\x01','{').replace('\x02','}'),end=' || ')
+      print()
+# ---- shm.py
+import sys,re,json,collections
+from dec import P,dec,MP
+MP['Advfrank-n'].update({17:'\u05b0',27:'\u05b7',168:'\u05b8',175:'\u05b5'}); VOW='\u05b0\u05b7\u05b8\u05b5'
+SW={'(':')',')':'(','[':']',']':'['}
+SUP=10.6
+def rows(pi):
+    p=[c for c in P[pi] if c[3]<548]; g=[]
+    for y in sorted({c[3] for c in p if c[4]>SUP},reverse=True):
+        if not g or g[-1]-y>1.2: g.append(y)
+    R=collections.defaultdict(list)
+    for c in p:
+        k=min(g,key=lambda b:abs(c[3]-b-(5.5 if c[4]<=SUP else 0))); R[k].append(c)
+    return [(y,sorted(R[y],key=lambda c:-(c[2]+c[5]))) for y in sorted(R,reverse=True)]
+def text(cs):
+    t='';px=None
+    vs=[c for c in cs if dec(c[0],c[1]) in VOW]; cs=[c for c in cs if dec(c[0],c[1]) not in VOW]
+    at={}
+    for v in vs:
+        k=min(range(len(cs)),key=lambda i:abs(cs[i][2]+cs[i][5]/2-v[2]-v[5]/2)); at[k]=at.get(k,'')+dec(v[0],v[1])
+    for i,c in enumerate(cs):
+        r=c[2]+c[5]; ch=dec(c[0],c[1]); ch=SW.get(ch,ch)
+        if px is not None and px-r>1.35: t+=' '
+        t+=('\x01'+ch+'\x02' if c[4]<=SUP and (ch.isdigit() or ch=='*') else ch)+at.get(i,''); px=c[2]
+    t=t.replace('\x02\x01','')
+    t=re.sub(r'\d+(?:[.,:/]\d+)*',lambda m:m.group()[::-1],t)
+    return re.sub(r' +',' ',t).strip()
+L=[]; cur=None; prevn=False; side=None; bot=None; log=[]
+def note(st,t):      # מפצל שורת הערות לפי מספרים
+    global side,bot
+    for part in re.split('(\x01[^\x02]+\x02)',t):
+        if not part.strip(): continue
+        if part[0]=='\x01': 
+            n={'k':part[1:-1],'t':'','L':cur,'pg':pg}; cur['n'].append(n)
+            if st=='side': side=n
+            else: bot=n
+        else:
+            n=side if st=='side' else bot
+            if n is None: log.append((pg,st,part)); n={'k':'?','t':'','L':cur}; cur['n'].append(n); 
+            n['t']=(n['t']+' '+part.strip()).strip()
+for pg in range(len(P)):
+    firstrow=True
+    for y,cs in rows(pg):
+        big=[c for c in cs if c[0]=='AdvMANTOVBG']
+        if big: 
+            cur={'l':text(big),'p':[],'n':[],'pg':pg+1}; L.append(cur); prevn=False; cs=[c for c in cs if c not in big]
+            if not cs: continue
+        nb=[c for c in cs if c[0]!='AdvTimes'] or cs     # סוגריים מרובעים וכוכבית שייכים לסוג הטקסט שלידם
+        def kindfont(c):
+            if c[0]!='AdvTimes' or c[4]<=SUP: return c
+            q=min(nb,key=lambda d:min(abs(d[2]+d[5]-c[2]),abs(c[2]+c[5]-d[2]))); return q
+        KF={id(c):kindfont(c) for c in cs}
+        nk=[c for c in cs if KF[id(c)][0]=='Advnarkis-n']
+        Z=lambda c:KF[id(c)][4]
+        nt=[c for c in cs if c not in nk and (12.5<Z(c)<13.2 or 11.5<Z(c)<12.5 or Z(c)<9.9 or 10.6<Z(c)<11.2)]
+        mn=[c for c in cs if c not in nk and c not in nt]
+        # סימן הפניה (10.46) בתוך כותרת נרקיס
+        if nk and mn: nk=nk+mn; nk.sort(key=lambda c:-(c[2]+c[5])); mn=[]
+        for kind,q in (('d',nk),('p',mn)):
+            if not q: continue
+            t=text(q).replace('\x01*\x02','\x01*%d\x02'%pg)
+            if re.match(r'\x01\*\d+\x02 ?כנ״ל \d+\.$',t): nt=nt+q; continue
+            r=max(c[2]+c[5] for c in q); l=min(c[2] for c in q)
+            if kind=='d':
+                if cur['p'] and cur['p'][-1][0]=='d' and prevn: cur['p'][-1][1]+=' '+t
+                else: cur['p'].append(['d',t])
+                prevn=l<78
+            else:
+                new=(not cur['p'] or cur['p'][-1][0]!='p' or 345<r<358.5 and not (q[0][4]<11))
+                if new: cur['p'].append(['p',t])
+                else: cur['p'][-1][1]+=' '+t
+                prevn=False
+        if nt:
+            r=max(c[2]+c[5] for c in nt); note('bot' if r>300 or (bot and bot is (cur['n'] or [None])[-1] and r>=230) else 'side',text(nt))
+# שיוך כל הערה לאות שבה מופיע הסימון שלה
+allN=[n for x in L for n in x['n']]
+for x in L: x['n']=[]
+stars=iter([n for n in allN if n['k']=='*']); byk={n['k']:n for n in allN if n['k']!='*'}; used=set()
+for x in L:
+    for i,(k,t) in enumerate(x['p']):
+        for r in re.findall('\x01([^\x02]+)\x02',t):
+            n=next((z for z in allN if z['k']=='*' and z['pg']==int(r[1:])),None) if r[0]=='*' else byk.get(r)
+            if n: x['n'].append(dict(n,i=i)); used.add(id(n))
+for x in L: x['p']=[[k,re.sub('\x01\\*\\d+\x02','\x01*\x02',t)] for k,t in x['p']]
+print('unused',[(n['k'],n['pg']+1,n['t'][:80]) for n in allN if id(n) not in used], 'dups',len(allN)-len({n['k'] for n in allN}))
+print(len(L),[x['l'] for x in L]); print('log',log)
+bad=0
+for x in L:
+    refs=re.findall('\x01([^\x02]+)\x02',' '.join(t for k,t in x['p'])); ns=[n['k'] for n in x['n']]
+    if sorted(refs)!=sorted(ns): bad+=1; print(x['l'],x['pg'],'refs-only',[r for r in refs if r not in ns],'notes-only',[n for n in ns if n not in refs])
+for x in L: 
+    for n in x['n']: n.pop('L')
+json.dump(L,open('shm.json','w'),ensure_ascii=False)
+print('words',sum(len(t.split()) for x in L for k,t in x['p']),'notes',sum(len(x['n']) for x in L),sum(len(n['t'].split()) for x in L for n in x['n']))
