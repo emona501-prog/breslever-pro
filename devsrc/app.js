@@ -15665,6 +15665,7 @@ function MAIN(t) {
     }),
       (t.onpointermove = (e) => {
         if (!a) return;
+        if ("mouse" === e.pointerType && !e.buttons) return ((a = null), t.classList.remove("drag"), void sn());
         const c = e.clientX - a.x,
           l = e.clientY - a.y;
         (Math.abs(c) + Math.abs(l) > 8 && (a.m = 1), a.m && (i(a.l + c, a.t + l), t.classList.add("drag")));
@@ -26362,7 +26363,16 @@ function doGet(e){
       .concat(s.get("hilMore", !0) ? yo2[e] || [] : [])
       .filter((t) => !i.includes(t) && !i.includes(xo(e, t)))
       .map((t) => xo(e, t))
-      .concat(Fo()[e] || []);
+      .concat(Fo()[e] || [])
+      // אותו צדיק פעם אחת ביום (לפי השם, ובחסידי ברסלב גם לפי הדיבורים שעליו)
+      .filter((t, i, A) => {
+        const d = dibFind(t);
+        return A.findIndex((q) => q === t || (d && dibFind(q) === d)) === i;
+      })
+      // חסידי ברסלב תמיד ראשונים, והשאר בסדר הרגיל
+      .map((t, i) => [Qo(t) ? 0 : 1, i, t])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .map((t) => t[2]);
   }
   function Jo(t, e) {
     const i = Ut(
@@ -31662,7 +31672,53 @@ function doGet(e){
     }
     return !1;
   }
+  // 🖥 עדכון גרסה בתוכנה למחשב (desktop/main.js): מצב בהגדרות, ופס קטן כשהעדכון מוכן
+  let dkS = null,
+    dkAsk = 0;
+  function deskUi() {
+    if (!window.DESK || !dkS) return;
+    const d = dkS,
+      T = {
+        idle: "",
+        check: "בודק אם יש גרסה חדשה…",
+        none: "זו הגרסה האחרונה.",
+        down: "מוריד את גרסה " + d.v + "… " + (d.pct || 0) + "%",
+        ready: "גרסה " + d.v + " מוכנה להתקנה.",
+        err: "לא הצלחתי לבדוק או להוריד עדכון. בדקו את החיבור ונסו שוב.",
+      }[d.s] || "",
+      S = l("#dkSt"),
+      G = l("#dkGo"),
+      K = l("#dkChk");
+    if (S) {
+      ((S.innerHTML = "הגרסה במחשב הזה: <b>" + o(d.cur) + "</b>." + (T ? "<br>" + o(T) : "") + ("err" === d.s ? '<br><a href="https://github.com/emona501-prog/breslever-pro/releases" target="_blank" rel="noopener">להורדה ידנית מעמוד ההורדות</a>' : "")),
+        (G.style.display = "ready" === d.s ? "" : "none"),
+        (G.onclick = () => window.DESK.install()),
+        (K.disabled = "check" === d.s || "down" === d.s),
+        (K.onclick = () => deskCheck()));
+    }
+    let B = document.getElementById("dkBar");
+    if ("ready" !== d.s || dkAsk) return void (B && B.remove());
+    if (B) return;
+    ((B = document.createElement("div")),
+      (B.id = "dkBar"),
+      (B.innerHTML = "<span>גרסה " + o(d.v) + ' מוכנה</span><button type="button" class="btn pri sm" data-k="go">להפעיל מחדש ולעדכן</button><button type="button" class="btn sm" data-k="no">אחר כך</button>'),
+      (B.onclick = (e) => {
+        const k = e.target.dataset.k;
+        "go" === k ? ((B.innerHTML = "<span>מתקין את העדכון. התוכנה תיסגר ותיפתח לבד, זה יכול לקחת דקה או שתיים.</span>"), setTimeout(() => window.DESK.install(), 900)) : "no" === k && ((dkAsk = 1), B.remove());
+      }),
+      document.body.appendChild(B));
+  }
+  function deskCheck() {
+    (st("בודק…", 2e3),
+      window.DESK.check().then((d) => {
+        ((dkS = d), (dkAsk = 0), deskUi(), st("none" === d.s ? "זו הגרסה האחרונה (" + d.cur + ")" : "down" === d.s ? "נמצאה גרסה " + d.v + ". היא יורדת ברקע" : "ready" === d.s ? "גרסה " + d.v + " מוכנה להתקנה" : "לא הצלחתי לבדוק. נסו שוב", 3500));
+      }));
+  }
+  window.DESK &&
+    (window.DESK.onState((d) => ((dkS = d), deskUi())),
+    window.DESK.state().then((d) => ((dkS = d), deskUi())));
   async function yr(t) {
+    if (window.DESK) return t ? deskCheck() : void 0;
     if ((NAT.on && !kr) || t)
       try {
         const e = await (async function () {
@@ -39731,6 +39787,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               ("all" === s.get("updMode", "week") ? " selected" : "") +
               '>על כל עדכון</option></select><div class="sh-sub" style="margin:4px 0 8px">עדכון חשוב (תיקון בטקסט של ספר או תפילה) יקפוץ מיד בכל מקרה.</div></div><button class="btn sm" id="updNow">🔄 בדיקת עדכונים עכשיו</button>',
           )),
+        window.DESK &&
+          (r += n(
+            "📲 גרסה ועדכונים",
+            '<div class="dk-st" id="dkSt" style="font-size:14px;color:var(--ink2);margin-bottom:8px">…</div><div class="row2"><button class="btn sm" id="dkChk">בדיקת עדכונים עכשיו</button><button class="btn pri sm" id="dkGo" style="display:none">להפעיל מחדש ולעדכן</button></div><div class="sh-sub" style="margin:6px 0 0">העדכון יורד לבד ברקע, ומותקן בלחיצה או כשסוגרים את התוכנה.</div>',
+          )),
         (r += n(
           "💾 גיבוי ושחזור",
           '<div style="font-size:13.5px;color:var(--ink2);margin-bottom:8px">הסימניות, ההערות, החוברת, ההתקדמות והסטטיסטיקה נשמרים רק בדפדפן הזה. מומלץ לגבות מדי פעם — במיוחד לפני ניקוי נתונים או מעבר טלפון.</div><div class="row2"><button class="btn pri" id="bkExp">⬆ ייצא גיבוי</button><label class="btn" style="text-align:center">⬇ שחזר מגיבוי<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div><div class="auto-bk"><div>🛟 <b>גיבוי אוטומטי פעיל</b> — כל שינוי נשמר גם בזיכרון הקבוע של המכשיר, ונשמר עותק לכל יום (7 הימים האחרונים).</div><button class="btn sm" id="bkAuto">🕘 שחזור מגיבוי אוטומטי</button></div>',
@@ -40021,6 +40082,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       {
         const UM = l("#updModeS");
         UM && (UM.onchange = () => (s.set("updMode", UM.value), st("all" === UM.value ? "תקבלו הודעה על כל עדכון" : "תקבלו הודעה על עדכונים פעם בשבוע", 2500)));
+        deskUi();
         const t = l("#updNow");
         t &&
           (t.onclick = () => {
@@ -40619,7 +40681,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           }
           {
             const t = l("#fabUpd");
-            t && (t.style.display = NAT.on && !kr ? "" : "none");
+            t && (t.style.display = (NAT.on && !kr) || window.DESK ? "" : "none");
             const e = l("#fabWid");
             e && (e.style.display = NAT.on ? "" : "none");
           }
@@ -40823,6 +40885,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       "pointermove",
       (e) => {
         if (!a || e.pointerId !== a.id) return;
+        if ("mouse" === e.pointerType && !e.buttons) return (a.t.classList.remove("drag"), void (a = null));
         const dx = e.clientX - a.x,
           dy = e.clientY - a.y;
         if (!a.m && Math.abs(dx) + Math.abs(dy) < 10) return;

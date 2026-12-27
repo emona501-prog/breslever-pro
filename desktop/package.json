@@ -18,6 +18,7 @@
     "artifactName": "breslever-pro-setup.${ext}",
     "files": [
       "main.js",
+      "preload.js",
       "icon.png",
       "app/**/*",
       "package.json"
