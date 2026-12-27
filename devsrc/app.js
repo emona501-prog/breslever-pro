@@ -7087,6 +7087,70 @@ function MAIN(t) {
             .catch(() => (delete ZHX.p[t], {})))
       : Promise.resolve({});
   }
+  // 📚 אלשיך · חסידות · קבלה · מוסר · רמח"ל על הפסוק: אינדקס קטן לכל ספר; הטקסט נטען רק כשפותחים
+  const CMX = { c: {}, p: {} },
+    CMN = { a: "האלשיך הקדוש", h: "חסידות", k: "קבלה", m: "מוסר", r: 'רמח"ל' };
+  function cmxGet(fn) {
+    return CMX.c[fn]
+      ? Promise.resolve(CMX.c[fn])
+      : CMX.p[fn] ||
+          (CMX.p[fn] = fetch("data/" + fn)
+            .then((t) => {
+              if (!t.ok) throw new Error("cmx");
+              return t.json();
+            })
+            .then((e) => ((CMX.c[fn] = e), e))
+            .catch((e) => {
+              throw (delete CMX.p[fn], e);
+            }));
+  }
+  const cmxLoad = (v) => ($t[v] && "string" == typeof $t[v].cmx ? cmxGet($t[v].cmx).catch(() => null) : Promise.resolve(null));
+  function cmxFill(P) {
+    if (P.dataset.st) return;
+    P.dataset.st = "load";
+    P.innerHTML = '<div class="mg-ld">טוען…</div>';
+    const g_ = P.dataset.cmg,
+      v = +P.dataset.cmv,
+      key = P.dataset.cmk,
+      I = CMX.c[$t[v].cmx],
+      x = ((I.x || {})[key] || {})[g_] || [0, ""],
+      L = x[1] ? x[1].split("|").map((r) => r.split(":")) : [],
+      vols = [...new Set(L.map((r) => +r[0]))];
+    Promise.all([x[0] ? cmxGet(I.f[g_]) : null, LZ.on && LZ.miss(vols).length ? LZ.ensure(vols) : null])
+      .then(([D]) => {
+        const row = (t, h, go) =>
+          '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(t) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + h + (go ? '<div style="margin-top:6px"><button type="button" class="btn sm" data-goid="' + go + '">לפתוח בספר עצמו ‹</button></div>' : "") + "</div></div>";
+        const SN = {},
+          A = D ? (D.c[key] || []).map((q) => row(D.n[q[0]], q[1])) : [],
+          Z = L.map((r) => {
+            const bv = +r[0],
+              [si, ci, ii] = r[1].split(".").map(Number),
+              sec = n.find((q) => q && q.id === "v" + bv + "g" + si),
+              ch = sec && sec.c[ci],
+              it = ch && ch.i[ii];
+            if (!it) return "";
+            const html = (it.b || []).filter((b) => "p" === b[0]).map((b) => b[1])[0] || "",
+              bt = m(g(($t[bv] || {}).title || "")),
+              sh = m(g(sec.short || ""));
+            const tt = bt + (sh && sh !== bt ? " · " + sh : "") + (m(g(ch.t)) !== sh ? " · " + m(g(ch.t)) : "");
+            SN[tt] = (SN[tt] || 0) + 1;
+            return row(tt + (SN[tt] > 1 ? " (" + SN[tt] + ")" : ""), mdxSnip(html, +r[2] || 0), "v" + bv + "g" + r[1]);
+          }).filter(Boolean);
+        P.innerHTML = '<b class="mg-n">' + CMN[g_] + "</b>" + '<div class="mdx-hint">לחיצה על שם הספר פותחת אותו</div>' + A.join("") + Z.join("");
+        P.dataset.st = "ok";
+        const T = a(".mdx-tg", P);
+        T.forEach(
+          (b) =>
+            (b.onclick = (e) => {
+              e.stopPropagation();
+              b.setAttribute("aria-expanded", b.parentElement.classList.toggle("op") ? "true" : "false");
+            }),
+        );
+        1 === T.length && T[0].click();
+        a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), Ye(b.dataset.goid))));
+      })
+      .catch(() => ((P.dataset.st = ""), (P.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון. בדקו את החיבור ונסו שוב.</div>')));
+  }
   function zhxSnip(html, off) {
     // בזוהר הביאור בא אחרי הפסוק – מתחילים ממראה המקום
     let a = Math.max(0, off),
@@ -7249,12 +7313,15 @@ function MAIN(t) {
     const c = +e.slice(1, e.indexOf("g"));
     t.dataset.st = "load";
     t.innerHTML = '<div class="mg-ld">טוען מפרשים…</div>';
-    Promise.all([mgLoad(c), mdxLoad(c), zhxLoad(c)])
-      .then(([c, X, Z]) => {
+    Promise.all([mgLoad(c), mdxLoad(c), zhxLoad(c), cmxLoad(c)])
+      .then(([c, X, Z, K]) => {
         const l = c.c[e.slice(e.indexOf("g") + 1)] || [],
           md = t.dataset.nomd ? [] : (X || {})[e.slice(e.indexOf("g") + 1)] || [],
           zx = t.dataset.nomd ? [] : (Z || {})[e.slice(e.indexOf("g") + 1)] || [];
-        if (!l.length && !md.length && !zx.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
+        const kk = e.slice(e.indexOf("g") + 1),
+          KX = (K && K.x && K.x[kk]) || {},
+          kG = Object.keys(CMN).filter((q) => KX[q]);
+        if (!l.length && !md.length && !zx.length && !kG.length) return void (t.innerHTML = '<div class="mg-ld">אין מפרשים כאן</div>');
         const a = mgOpenNames(),
           mdOn = a.includes("מדרשים"),
           mdT = md.length ? '<button type="button" data-mgt="md"' + (mdOn ? ' class="on"' : "") + ">מדרשים · " + md.length + "</button>" : "",
@@ -7263,13 +7330,17 @@ function MAIN(t) {
           zxT = zx.length ? '<button type="button" data-mgt="zh"' + (zxOn ? ' class="on"' : "") + ">זוהר הקדוש · " + zx.length + "</button>" : "",
           zxP = zx.length ? '<div class="mg-p mdx-p' + (zxOn ? " open" : "") + '" data-mgp="zh" data-kind="zh" data-mgn="זוהר הקדוש" data-mdl="' + zx.join("|") + '"></div>' : "";
         setTimeout(() => {
-          t.querySelectorAll(".mdx-p.open").forEach((P) => mdxFill(P));
+          t.querySelectorAll(".mdx-p.open").forEach((P) => (P.dataset.cmg ? cmxFill(P) : mdxFill(P)));
         }, 0);
+        const kOn = (q) => a.includes(CMN[q]),
+          kT = kG.map((q) => '<button type="button" data-mgt="x' + q + '"' + (kOn(q) ? ' class="on"' : "") + ">" + CMN[q] + " · " + (KX[q][0] + (KX[q][1] ? KX[q][1].split("|").length : 0)) + "</button>").join(""),
+          kP = kG.map((q) => '<div class="mg-p mdx-p' + (kOn(q) ? " open" : "") + '" data-mgp="x' + q + '" data-mgn="' + o(CMN[q]) + '" data-cmg="' + q + '" data-cmv="' + e.slice(1, e.indexOf("g")) + '" data-cmk="' + kk + '"></div>').join("");
         t.innerHTML =
           '<div class="mg-tabs">' +
           l.map((t, e) => '<button type="button" data-mgt="' + e + '"' + (i || a.includes(c.n[t[0]]) ? ' class="on"' : "") + ">" + o(c.n[t[0]]) + "</button>").join("") +
           mdT +
           zxT +
+          kT +
           "</div>" +
           l
             .map(
@@ -7278,7 +7349,8 @@ function MAIN(t) {
             )
             .join("") +
           mdP +
-          zxP;
+          zxP +
+          kP;
         t.dataset.st = "ok";
       })
       .catch(() => {
@@ -7372,9 +7444,25 @@ function MAIN(t) {
       })
       .catch(() => st("לא הצלחתי לטעון את המפרשים. בדקו את החיבור ונסו שוב.", 3000));
   }
+  // ברשימת הפרשיות / הפרקים: קודם בוחרים איפה, ואז נפתח המפרש לבדו
+  function msPick(v) {
+    const S = n.map((q, k) => [q, k]).filter((q) => q[0] && q[0].g === "V" + v);
+    if (!S.length) return;
+    const chs = (k) => n[k].c.map((c, j) => '<button type="button" class="btn sm" data-msp="' + k + "," + j + '">' + o(m(g(c.t))) + "</button>").join(""),
+      w = Ut('<h3>מפרש לבדו</h3><div class="sh-sub">בחרו היכן להתחיל. בפנים עוברים בין המפרשים ובין הפרקים.</div>' + (1 === S.length ? '<div class="ms-pk">' + chs(S[0][1]) + "</div>" : S.map((q) => '<details class="ms-pd"><summary>' + o(m(g(q[0].short || ""))) + '</summary><div class="ms-pk">' + chs(q[1]) + "</div></details>").join("")));
+    w.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-msp]");
+      if (!b) return;
+      const q = b.dataset.msp.split(",").map(Number);
+      (Wt(), setTimeout(() => (LZ.on && LZ.miss([v]).length ? LZ.ensure([v]) : Promise.resolve()).then(() => msOpen(q[0], q[1])), 230));
+    });
+  }
   document.addEventListener("click", (t) => {
     const e = t.target.closest && t.target.closest("[data-mgsolo]");
-    e && Bt && "reader" === Bt.v && null != Bt.p.si && (t.preventDefault(), msOpen(Bt.p.si, Bt.p.ci || 0));
+    if (!e || !Bt) return;
+    t.preventDefault();
+    if ("reader" === Bt.v && null != Bt.p.si) return msOpen(Bt.p.si, Bt.p.ci || 0);
+    msPick(+e.dataset.mgsolo);
   });
   let mgFillT = 0;
   function mgFillSoon() {
@@ -7408,7 +7496,7 @@ function MAIN(t) {
       if (!c) return;
       const l = !c.classList.contains("open");
       (c.classList.toggle("open", l), e.classList.toggle("on", l));
-      l && c.dataset.mdl && mdxFill(c);
+      l && (c.dataset.cmg ? cmxFill(c) : c.dataset.mdl && mdxFill(c));
       if (!i.dataset.mgall) {
         let t = mgOpenNames().filter((t) => t !== c.dataset.mgn);
         (l && t.push(c.dataset.mgn), s.set("mgOpen", t.slice(-12)));
@@ -7543,7 +7631,7 @@ function MAIN(t) {
         i("std", "mishna" === e.cat ? "📖 משנה ומפרשים" : "gemara" === e.cat ? "📖 גמרא ומפרשים" : "📖 פסוק ומפרשים") +
         i("clean", "✨ תצוגה נקייה") +
         i("all", "📚 הכול פתוח") +
-        '<button type="button" data-mgsolo="1">מפרש לבדו</button>' +
+        '<button type="button" data-mgsolo="' + $t.indexOf(e) + '">מפרש לבדו</button>' +
         '</div><div class="tn-hint">' +
         hi(
           ('<b>📖 פסוק ומפרשים</b> – כל פסוק פעם אחת, ומתחתיו לחצן "מפרשים". לחיצה פותחת את שמות המפרשים שיש על הפסוק, ולחיצה על שם פותחת את הפירוש. המפרשים שפתחתם נפתחים מעצמם גם בפסוקים הבאים.<br><b>✨ תצוגה נקייה</b> – רק הפסוקים ברצף, ובסוף כל פסוק חץ קטן שפותח את המפרשים.<br><b>📚 הכול פתוח</b> – פסוק ואחריו כל המפרשים שלו, וכן הלאה.').replace(/הפסוקים/g, "mishna" === e.cat ? "המשניות" : "gemara" === e.cat ? "הקטעים" : "הפסוקים").replace(/פסוק/g, "mishna" === e.cat ? "משנה" : "gemara" === e.cat ? "קטע" : "פסוק") +
@@ -19435,6 +19523,37 @@ function MAIN(t) {
     { n: "רבי נתן מברסלב", al: ["רבי נתנ", "מוהרנת", "רנת", "נתנ מברסלב", "הרב נתנ"], born: ["Shevat", 15, 5540, "בנמירוב"], died: ["Tevet", 10, 5605, "בברסלב"], bur: "בברסלב", src: "v47g6.0.0", srcL: 'עלים לתרופה · ספור הסתלקות מוהרנ"ת' },
     { n: "רבי ישראל בעל שם טוב", al: ["הבעל שמ טוב", "בעל שמ טוב", "הבעשט", "בעשט", "הבעש\"ט"], born: ["Elul", 18, 5458, ""], died: ["Sivan", 6, 5520, "במז׳יבוז׳"], bur: "במז׳יבוז׳" },
   ];
+  // 📜 תאריכי פטירה שכתובים בפירוש בספרי ברסלב שבאפליקציה. al = כל הדרכים לשאול; v = התשובה; s = המקורות
+  const BOT_DIED = [
+    { al: ["שרה בת רבנו", "שרה בתו של רבנו", "שרה הבת של רבנו", "מרת שרה בת רבנו", "שרה מקרימנטשוק", "שרה בת רבי נחמן"], v: 'הצדקת מרת שרה, בת רבנו, נפטרה <b>בערב שבת חנוכה שנת תקצ"ב</b>, בקרימנטשוק – יום אחרי שנולד לה בן. לפי חשבון הלוח זה כ"ז כסלו.<br>אחרי פטירתה נשא בעלה, רבי אייזיק, את אחותה אדל.', s: ["v47g2.10.5", "v24g1.109.0"] },
+    { al: ["אדל בת רבנו", "אדל בתו של רבנו", "אדל הבת של רבנו", "אדיל בת רבנו", "אדל בת רבי נחמן"], v: 'הצדקת אדל, בת רבנו, נפטרה <b>בשנת תרי"ד</b>. היום והחודש לא כתובים שם.', s: ["v110g3.23.9"] },
+    { al: ["אדל בת הבעל שם טוב", "אדל בת הבעשט", "אדל הבת של הבעל שם טוב"], v: 'אדל, בת הבעל שם טוב, נפטרה <b>בשנת תקמ"ז</b>. היום והחודש לא כתובים שם.', s: ["v110g1.14.6"] },
+    { al: ["פייגא", "פיגא", "אמא של רבנו", "אמו של רבנו", "אם רבנו", "פייגא אמא של רבנו"], v: 'יום היארצייט של פייגא, אם רבנו, הוא <b>י"ט אדר</b>.', s: ["v9g1.13.1", "v110g1.15.9"] },
+    { al: ["אשת רבנו", "אשתו של רבנו", "סאשיא", "אשתו הראשונה של רבנו", "הרבנית אשת רבנו"], v: 'אשתו הראשונה של רבנו נפטרה <b>בערב שבועות שנת תקס"ז</b>, בזאסלב.', s: ["v24g1.22.0", "v110g1.10.20"] },
+    { al: ["שלמה אפרים", "הבן של רבנו", "בן רבנו", "בנו של רבנו", "שלמה אפרים בן רבנו"], v: 'שלמה אפרים, בנו של רבנו, נפטר <b>בחודש סיון שנת תקס"ו</b>.', s: ["v9g8.22.0", "v9g1.58.36"] },
+    { al: ["רבי נפתלי", "נפתלי תלמיד רבנו"], v: 'רבי נפתלי, תלמיד רבנו, נפטר <b>בי"ט אב שנת תר"כ</b>, בגיל שמונים.', s: ["v110g2.8.12"] },
+    { al: ["רבי אהרן", "רבי אהרון", "אהרן הרב מברסלב", "אהרן רב העיר ברסלב", "אהרן תלמיד רבנו"], v: 'רבי אהרן, רב העיר ברסלב, נפטר <b>בראש חודש אב שנת תר"ה</b>, בגיל שבעים.', s: ["v110g2.8.12", "v5g1.2.32"] },
+    { al: ["רבי נחמן מטולטשין", "נחמן טולטשינער", "נחמן מטאלטשין"], v: 'רבי נחמן מטולטשין נפטר <b>בכ"ו ניסן שנת תרמ"ד</b>.', s: ["v110g2.12.22", "v5g7.4.4"] },
+    { al: ["רבי נחמן מטשערין", "הרב מטשערין", "נחמן מטשרין", "הרב מטשרין", "נחמן מטשעהרין"], v: 'רבי נחמן, הרב מטשערין, נפטר <b>בתענית אסתר, י"ג אדר, שנת תרנ"ד</b>.', s: ["v5g6.0.1"] },
+    { al: ["רבי אברהם בן רבי נחמן", "אברהם בר נחמן", "אברהם חזן", "אברהם בן רבי נחמן מטולטשין"], v: 'רבי אברהם בן רבי נחמן נפטר <b>בערב ראש חודש טבת שנת תרע"ח</b>, בגיל ששים ותשע.', s: ["v110g2.21.23"] },
+    { al: ["רבי משה ברסלבר", "משה מברסלב"], v: 'על רבי משה ברסלבר כתובים בשיח שרפי קודש שני תאריכים: במקום אחד <b>ראש חודש טבת</b>, ובמקום אחר <b>ראש חודש שבט</b>. השנה לא כתובה שם.', s: ["v110g1.15.8", "v110g4.10.6"] },
+    { al: ["רבי הירש ליב", "הירש לייב מברסלב", "הירש ליב הרב מברסלב"], v: 'רבי הירש ליב, בנו של רבי אהרן ורב העיר ברסלב, נפטר <b>בתענית אסתר שנת תרכ"ח</b>.', s: ["v110g2.15.12"] },
+    { al: ["רבי ישראל קרדונר", "ישראל קורדונר", "ישראל קארדונער"], v: 'רבי ישראל קרדונר נפטר <b>בט\' חשון שנת תרע"ט</b>, בן חמשים ואחת.', s: ["v110g3.15.4"] },
+    { al: ["רבי שמשון בארסקי", "שמשון ברסקי"], v: 'רבי שמשון בארסקי נפטר <b>בערב ראש חודש סיון שנת תרצ"ה</b>.', s: ["v110g3.16.8"] },
+    { al: ["רבי אייזיק מאומן", "אייזיק אייזנשטיין"], v: 'רבי אייזיק אייזנשטיין מאומן נפטר <b>בי"ח טבת שנת תרפ"ד</b>.', s: ["v110g3.19.2"] },
+    { al: ["רבי דוד צבי", "דוד צבי אורבך", "חותן רבי נתן", "חותן מוהרנת", "חמיו של רבי נתן"], v: 'רבי דוד צבי, חותנו של רבי נתן, נפטר <b>ביום שני, י"ט אייר שנת תקס"ח</b>.', s: ["v24g1.25.13"] },
+    { al: ["אמא של רבי נתן", "אמו של רבי נתן", "אם רבי נתן", "אמא של מוהרנת"], v: 'אמו של רבי נתן נפטרה <b>ביום חמישי, ב\' כסלו שנת תקס"ד</b>.', s: ["v24g1.3.0"] },
+    { al: ["רבי נחמן מהורודנקא", "נחמן הורדענקער", "נחמן מהורדענקא", "סבא של רבנו", "סבו של רבנו"], v: 'רבי נחמן מהורודנקא, סבו של רבנו, נפטר <b>בב\' תמוז שנת תקכ"ה</b>, ומנוחתו בטבריה.', s: ["v110g4.20.14"] },
+  ];
+  // תשובה מהטבלה: כל מילות הכינוי נמצאות בשאלה, וכל מילה בשאלה שייכת לכינוי
+  function botDied(rest) {
+    const W = (x) => botNmN(x).trim().split(" ").filter((w) => w.length > 1 && !/^(מרת|הצדקת|בתו|הבת|בנו|הבנ|זל)$/.test(w)).map((w) => ({ רבינו: "רבנו", בעשט: "הבעשט", אמא: "אמ", אמו: "אמ", אימא: "אמ", אשת: "אשתו" })[w] || w),
+      T = W(rest),
+      key = (a) => [...new Set(a)].sort().join(" ");
+    if (!T.length) return null;
+    const S = key(T);
+    return BOT_DIED.find((f) => f.al.some((x) => key(W(x)) === S)) || null;
+  }
   // תאריך עברי (חודש באנגלית כמו בלוח, יום, שנה) → יום בשבוע ותאריך לועזי
   function botHebDay(mon, day, yr) {
     try {
@@ -19471,7 +19590,9 @@ function MAIN(t) {
       // כל המילים בשאלה שייכות לשם הזה (כדי ש"רבי נחמן מטשערין" לא יתחלף ברבנו)
       return toks.every((w) => OK.has(w)) && AL.some((A) => A.trim() && A.trim().split(" ").every((w) => rest.includes(" " + w + " ")));
     });
+    const DD = !born && !/ איפה | היכנ | נקבר | קבור | ציונ /.test(q) ? botDied(rest) : null;
     const src = (id, lb) => (id && y[id] ? '<button class="btn sm" data-fs="' + o(id) + '">📖 ' + o(lb || Msrc(y[id])) + "</button>" : "");
+    if (DD) return '<div class="bot-a bot-fact"><div class="bot-fa">' + DD.v + '</div><div class="bot-more">' + DD.s.map((x) => src(x)).join("") + '</div><div class="bot-note">התשובה מתוך הספרים שבאפליקציה – לחצו על המקור כדי לראות.</div></div>';
     if (F) {
       const W = / איפה | היכנ | נקבר | קבור | ציונ /.test(q) && !/ מתי | באיזה /.test(q);
       const ans = W ? F.n + " נקבר " + F.bur + "." : born ? F.n + " נולד " + botFactLine(F, "born") + "." : F.n + " נפטר " + botFactLine(F, "died") + ".";
@@ -19503,6 +19624,39 @@ function MAIN(t) {
       return '<div class="bot-fa">' + o(m(g(String(h_.nm)))) + " – יום ההילולא: " + o(gk(dd)) + " ב" + o(mo_) + "</div>" + (sr ? '<div class="bot-more">' + sr + "</div>" : "");
     });
     return '<div class="bot-a bot-fact">' + (HH.length > 1 ? '<div class="bot-note">מצאתי בלוח ההילולות:</div>' : "") + L.join("") + '<div class="bot-note">התאריך מלוח ההילולות שבאפליקציה. שנה ומקום – בספרים ("חיפוש בספרים").</div></div>';
+  }
+  // 🔎 "מתי נפטר פלוני" שאין עליו תשובה מוכנה: רק מקומות שבהם השם והפטירה סמוכים זה לזה – ואם אין, אומרים ביושר שאין
+  function botDieQ(t) {
+    const q = " " + botNorm(t) + " ";
+    if (!BOT_QDIE.test(q) || !BOT_QQ.test(q) || BOT_QBORN.test(q) || / איפה | היכנ | נקבר | קבור | ציונ /.test(q)) return null;
+    const r = botNmN(q.replace(/ (מתי|באיזה|איזה|איזו|באיזו|יומ|תאריכ|חודש|שנה|שנת|מה|התאריכ|של|את|היה|הוא|היא|נפטר|נפטרה|הסתלק|הסתלקה|נסתלק|נסתלקה|הסתלקות|פטירת|פטירה|הפטירה|הילולא|הילולה|ההילולא|ההילולה|יארצייט|תגיד|לי|בבקשה|אתה|יודע|יודעת)(?= )/g, " ")).trim();
+    return r.length > 1 ? r.split(" ").filter((w) => w.length > 1) : null;
+  }
+  function botDieSearch(W) {
+    const Q = botQAget(),
+      T = ic(),
+      F = (w) => w.split("").map((c, i) => ({ כ: "[כך]", מ: "[מם]", נ: "[נן]", פ: "[פף]", צ: "[צץ]" })[c] || (i && /[וי]/.test(c) ? c + "?" : c)).join("[וי]?"),
+      N = new RegExp("(?:^|[^א-ת])[ולמבהש]?" + W.map(F).join("[^א-ת]{1,3}(?:(?:רבי|ר|הרב|בר|בן|בת)[^א-ת]{1,3}){0,2}") + "(?![א-ת])", "g"),
+      DR = /(?:^|[^א-ת])[וש]{0,2}(נפטרה?|נסתלקה?|הסתלקה?|הסתלקותו|הסתלקותה|פטירתו|פטירתה|פטירת|הסתלקות|שבק[הא]? ל[אי]?ן? ?חיי?ם?|יארצייט|יאר צייט)(?![א-ת])/g,
+      BV = new Set(Q.BRES),
+      out = [];
+    for (let i = 0; i < h.length && out.length < 60; i++) {
+      if (!BV.has(+String(h[i].s.g || "v-1").slice(1))) continue;
+      const x = T[i];
+      let k;
+      N.lastIndex = 0;
+      for (; (k = N.exec(x)); ) {
+        const a_ = Math.max(0, k.index - 60),
+          w = x.slice(a_, k.index + k[0].length + 90);
+        DR.lastIndex = 0;
+        const d = DR.exec(w);
+        if (!d) continue;
+        const dt = /שנת|תשרי|חש[ו]?ון|כסלו|טבת|שבט|אדר|ניסן|אי?יר|סיו?ון|תמוז|(^| )אב |אלול|ערב/.test(w) ? 1 : 0;
+        out.push({ i, p: k.index, sc: 300 * dt - Math.abs(a_ + d.index - k.index) });
+        break;
+      }
+    }
+    return out.sort((x, z) => z.sc - x.sc).slice(0, 3);
   }
   window.__botFact = (t) => botFact(t);
   window.__botOpen = (t) => botOpen(t);
@@ -19604,6 +19758,24 @@ function MAIN(t) {
           const fa = botFact(t);
           if (fa) {
             c.innerHTML = fa;
+            a("[data-fs]", c).forEach((b_) => (b_.onclick = () => (Wt(), setTimeout(() => Ye(b_.dataset.fs), 230))));
+            return;
+          }
+          const dW = botDieQ(t);
+          if (dW) {
+            if (GATE(botQAget().BRES, "מחפש בספרי ברסלב…")) return;
+            const R_ = botDieSearch(dW),
+              nm_ = o(dW.join(" ").replace(/כ(?= |$)/g, "ך").replace(/מ(?= |$)/g, "ם").replace(/נ(?= |$)/g, "ן").replace(/פ(?= |$)/g, "ף").replace(/צ(?= |$)/g, "ץ"));
+            c.innerHTML = R_.length
+              ? '<div class="bot-a bot-qa"><b>📚 אין לי תאריך מוכן, אבל זה מה שכתוב בספרים</b>' +
+                R_.map((r) => {
+                  const x = ic()[r.i],
+                    a_ = Math.max(0, x.lastIndexOf(" ", Math.max(0, r.p - 80))),
+                    b_ = x.indexOf(" ", r.p + 190);
+                  return '<div class="bot-src"><div class="bot-where">📖 ' + o(Msrc(h[r.i])) + '</div><div class="bot-snip">' + (a_ ? "…" : "") + o(x.slice(a_, b_ < 0 ? void 0 : b_)) + (b_ < 0 ? "" : "…") + '</div><button class="btn sm pri" data-fs="' + o(h[r.i].id) + '">👈 לפתוח במקום</button></div>';
+                }).join("") +
+                "</div>"
+              : '<div class="bot-a bot-qa"><b>לא מצאתי</b><p>לא מצאתי בלוח ההילולות ולא בספרי ברסלב שבאפליקציה מתי נפטר/ה ' + nm_ + ". אולי השם כתוב אחרת? אפשר לנסות שם מלא יותר.</p></div>";
             a("[data-fs]", c).forEach((b_) => (b_.onclick = () => (Wt(), setTimeout(() => Ye(b_.dataset.fs), 230))));
             return;
           }
@@ -25482,7 +25654,10 @@ function doGet(e){
     Fo = () => s.get("hiladd", {}),
     Go = () => s.get("hildel", {}),
     Vo = () => s.get("hilbr", []),
-    Qo = (t) => t.includes("ברסלב") || Vo().includes(t) || bo.has(t),
+    // 🖍️ חסידי ברסלב בלוח – גם כשהמילה "ברסלב" לא כתובה ליד השם
+    QoX = /ברסלב|מוהרנ["״]ת|מטולטשין|נחמן מטשערין|(אדל|מרים|חיה|שרה) בת רבנו|פייגא אם רבנו|אשתו הראשונה של רבנו/,
+    Qo = (t) => QoX.test(t) || Vo().includes(t) || (bo.has(t) && /רבנו|רבי נתן/.test(t)),
+    QoM = (t) => (Qo(t) ? '<mark class="hil-br">' + o(Xo(t)) + "</mark>" : o(Xo(t))),
     Uo = /זיע"א|זצ"ל|זצוק"ל|ע"ה|זי"ע|נ"ע|הי"ד|ז"ל|זצ״ל|זיע״א|ע״ה/,
     Wo = ["יום הקדיש הכללי", "אליהו הנביא"],
     Yo = [
@@ -30481,6 +30656,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-27b", '<img class="ch-ic" src="ic/gem.webp" alt="">', "חדש: האלשיך, חסידות, קבלה ומוסר על כל פסוק", "בתנ\"ך עם המפרשים נוספו לשוניות מתחת לפסוק: האלשיך הקדוש, חסידות, קבלה, מוסר ורמח\"ל. בכל לשונית רשימת הספרים שמדברים על הפסוק, ולחיצה על שם הספר פותחת אותו. בין הספרים: באר מים חיים, מאור ושמש, רבינו בחיי, ריקאנטי, צרור המור, שער הפסוקים לאר\"י, מגלה עמוקות, ראשית חכמה, קדושת לוי ועוד."],
       ["2026-12-27a", '<img class="ch-ic" src="ic/gem.webp" alt="">', "מימרות ומעשיות: סיום כל הש\"ס", "נוספו כ-250 מימרות ממסכתות <b>זבחים, מנחות, חולין, בכורות, ערכין, תמורה, כריתות, תמיד ונידה</b>, ועוד מעשיות שלא היו: אלכסנדרוס מוקדון וזקני הנגב, פטירת שמעון הצדיק, רבי ויוסף הבבלי ועוד."],
 ["2026-12-26h", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספר הערוך – המילון הגדול של הש\"ס", "בספריה נפתחה לשונית <b>מילון הש\"ס</b>, ובה <b>ספר הערוך</b> לרבנו נתן מרומי: יותר מ-8,300 ערכים מהתלמוד, המדרשים והתרגום, מסודרים לפי האותיות."],
 ["2026-12-26g", '<img class="ch-ic" src="ic/gem.webp" alt="">', "סיום סדר נזיקין במימרות ובמעשיות", "נוספו 155 מימרות ו-12 מעשיות ממסכתות <b>מכות, שבועות, עבודה זרה והוריות</b> – ובזה הושלם כל סדר נזיקין."],
@@ -30563,7 +30739,7 @@ function doGet(e){
       ["2026-12-06c", '<img class="ch-ic" src="ic/calendar.webp" alt="">', "לימוד הלכות החג – 30 יום לפני", "שלושים יום לפני כל מועד נציע לכם סדר: הלכות החג בשולחן ערוך מחולקות לימים, עם או בלי שבתות, כך שתסיימו עד החג. הלימוד של היום מחכה במסך הבית."],
       ["2026-12-06", '<img class="ch-ic" src="ic/harp.webp" alt="">', "פסוק לשמי בתפילה", "בתהלים ← פסוקים לפי שמות ← פסוק לשם: לוחצים \"זה הפסוק שלי\", והפסוק יופיע בסידור בסוף כל תפילת עמידה – שחרית, מנחה, ערבית ומוסף – בדיוק לפני \"יהיו לרצון\" השני. כדי לשמור על ריכוז בתפילה, הפסוק מוצג רק כשהטלפון בשקט (מצב טיסה, השתקה או רטט)."],
       ["2026-12-03c", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "ששה סדרי משנה", "לשונית חדשה בספרייה – \"משנה\": כל 63 המסכתות, מנוקדות, מחולקות לפי הסדרים (זרעים, מועד, נשים, נזיקין, קדשים, טהרות). מתחת לכל משנה – לחצן \"מפרשים\": ברטנורא, פירוש המשניות לרמב\"ם, תוספות יום טוב ועיקר תוי\"ט, תפארת ישראל (יכין ובועז), מלאכת שלמה ותוספות רבי עקיבא איגר; ובפרקי אבות גם רבינו יונה."],
-      ["2026-12-03b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מפרשים חדשים לכל התנ\"ך", "בחומש מקראות גדולות: רשב\"ם, העמק דבר ומלבי\"ם. בנביאים: תרגום יונתן לכל הספרים, אבן עזרא ומלבי\"ם. בכתובים: אבן עזרא כמעט בכל ספר, רד\"ק על תהלים ודברי הימים, רלב\"ג ורמב\"ן על איוב, ספורנו על שיר השירים ועוד. פותחים מהלחצן \"מפרשים\" שמתחת לפסוק."],
+      ["2026-12-03b", '<img class="ch-ic" src="ic/books.webp" alt="">', "מפרשים חדשים לכל התנ\"ך", "בחומש מקראות גדולות: רשב\"ם, העמק דבר ומלבי\"ם. בנביאים: תרגום יונתן לכל הספרים ומלבי\"ם. בכתובים: רד\"ק על תהלים ודברי הימים, רמב\"ן על איוב, ספורנו על שיר השירים ועוד. פותחים מהלחצן \"מפרשים\" שמתחת לפסוק."],
       ["2026-12-03", '<img class="ch-ic" src="ic/torah.webp" alt="">', "11 ספרי תנ\"ך חדשים", "נכנסו ללשונית תנ\"ך: ירמיה, יחזקאל, הושע, יואל, יונה, איוב, איכה, אסתר, דניאל ודברי הימים א-ב – עם רש\"י, מצודת דוד, מצודת ציון ומלבי\"ם (במקום שקיימים), כל ספר במקומו לפי סדר התנ\"ך. גם כאן, ליד פסוק שרבנו או מוהרנ\"ת מבארים – תגית שפותחת את המקום בליקוטי מוהר\"ן ובליקוטי הלכות. וכל ההפטרות מספרים אלה מופיעות עכשיו במלואן בסוף הפרשה."],
       ["2026-11-27b", "🛠️", "שיפורים ותיקוני באגים", "שיפורים ותיקונים קטנים באפליקציה."],
       ["2026-12-02", '<img class="ch-ic" src="ic/torah.webp" alt="">', "הפטרה בסוף כל פרשה", "בחומש, בשניים מקרא ואחד תרגום ובמקראות גדולות: בסוף כל פרשה – הפטרת הפרשה לפי מנהג ארץ ישראל, בשלוש לשוניות: עדות המזרח, תימנים ואשכנזים. הנוסח שבוחרים נשמר לפעם הבאה."],
@@ -35791,7 +35967,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                   '" title="שיתוף" aria-label="שיתוף">📤</button><button class="hsh-b" data-hpin="' +
                   o(t) +
                   '" title="נעץ למסך" aria-label="נעץ">📌</button><span style="flex:1">🕯️ ' +
-                  o(Xo(t)) +
+                  QoM(t) +
                   ((Fo()[Ro(r.h)] || []).includes(t) ? ' <small style="font:600 11px var(--ui-font);color:var(--gold)">· הוספת</small>' : "") +
                   (function (t, e) {
                     const i = uo.hsrc[t] || (e ? uo.hsrc[Co(e, t)] : null);
@@ -35802,8 +35978,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                   '<button class="btn sm" data-hdel="' +
                   o(t) +
                   '" aria-label="הסר" style="color:var(--muted)">✕</button></div>',
-                eM = e.filter((t) => !yo2S.has(t)),
-                eX = e.filter((t) => yo2S.has(t));
+                eM = e.filter((t) => !yo2S.has(t) || Qo(t)),
+                eX = e.filter((t) => yo2S.has(t) && !Qo(t));
               return (
                 eM.map(hrow).join("") +
                 (eX.length ? (eM.length ? '<details class="hil-more"><summary>🕯️ עוד ' + eX.length + " צדיקים ביום זה</summary>" + eX.map(hrow).join("") + "</details>" : eX.map(hrow).join("")) : "")
@@ -35871,11 +36047,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               '</span><span class="t" style="font-size:15.5px">' +
               (function () {
                 // בשורה: רק השמות המקוריים של הלוח; ההוספות – בלשונית נפתחת מתחת
-                const m0 = c.filter((t) => !yo2S.has(t)),
-                  x0 = c.filter((t) => yo2S.has(t));
+                const m0 = c.filter((t) => !yo2S.has(t) || Qo(t)),
+                  x0 = c.filter((t) => yo2S.has(t) && !Qo(t));
                 t._hm = m0.length ? m0 : x0.slice(0, 3);
                 t._hx = m0.length ? x0 : x0.slice(3);
-                return t._hm.map((t) => o(Xo(t))).join(" · ");
+                return t._hm.map(QoM).join(" · ");
               })() +
               "<small>" +
               zt[t.g.getDay()] +
@@ -35888,7 +36064,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                   ' צדיקים</summary><button class="row" data-i="' +
                   i +
                   '"><span class="t" style="font-size:15px">' +
-                  t._hx.map((t) => o(Xo(t))).join(" · ") +
+                  t._hx.map(QoM).join(" · ") +
                   "</span></button></details>"
                 : ""),
           )
@@ -36268,7 +36444,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               '"><span class="cal-badge">' +
               k(w(t.day)) +
               '</span><span class="t">' +
-              o(t.n) +
+              (Qo(t.n) ? '<mark class="hil-br">' + o(t.n) + "</mark>" : o(t.n)) +
               (Qo(t.n) ? ' <small style="color:var(--gold)">✦</small>' : "") +
               "<small>" +
               (Lo[t.k] ? Lo[t.k][0] : k(w(t.day), !0) + " " + t.mon) +
