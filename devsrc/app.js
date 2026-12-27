@@ -37558,8 +37558,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     load() {
       return this.p || (this.p = fetch("data/milon.json").then((t) => t.json()).then((t) => (this.d = t)).catch(() => (this.p = null)));
     },
-    norm: (t) => t.replace(/[\u0591-\u05bd\u05bf-\u05c7\u200d]/g, "").replace(/[־\s]+/g, " ").replace(/[^א-ת׳״'" ]/g, "").replace(/['"׳״]+$/, "").trim(),
+    norm: (t) => t.replace(/[\u0591-\u05bd\u05bf-\u05c7\u200d]/g, "").replace(/[־\s]+/g, " ").replace(/[^א-ת׳״'" ]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/['"]+(?= |$)|(^| )['"]+/g, "$1").trim(),
     PRE: { ו: "ו", ד: "ש / של", ש: "ש", ל: "ל", ב: "ב", כ: "כ", מ: "מ", ה: "ה", א: "על" },
+    PRX: /^(ו[דבלכמ]|ד[בלמכ]|[כמבא]ד|וה|וכד|לכד|ומד|דכד|וד[בלמכ])$/,
+    // מילה של לשון הקודש שנראית כמו ארמית
+    heb(w) {
+      return (this.hs || (this.hs = new Set(String((this.d && this.d.h) || "").split(" ")))).has(w);
+    },
     // מחזיר {w: המילה, t: פירוש, pre: אותיות שימוש שהוסרו, ex: ביטויים}
     find(q) {
       const W = this.d && this.d.w;
@@ -37569,11 +37574,17 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       if (has(q)) hit = { w: q, t: W[q], pre: "" };
       else {
         const f = q.split(" ");
-        for (let k = 1; k <= 3 && !hit; k++) {
+        for (let k = 1; k <= 3 && !hit && !(f.length < 2 && this.heb(q)); k++) {
           const p = f[0].slice(0, k),
-            x = q.slice(k);
-          if (x.replace(/ .*/, "").length < 2) break;
+            x = q.slice(k),
+            r = x.replace(/ .*/, "");
+          if (r.length < 2) break;
           if (![...p].every((z) => this.PRE[z])) break;
+          // ואמר = ו+אמר, ולא "וא"+מר; שמונים אינו "שמו"+נים
+          if (this.HEB.test(x) && !/^(כולא|סיפא)$/.test(x)) break;
+          if (k > 1 && !this.PRX.test(p)) continue;
+          if (r.length < 3 && (k > 1 || !/[וד]/.test(p))) continue;
+          if (this.heb(x) && !(k === 1 && p === "ד")) continue;
           has(x) && (hit = { w: x, t: W[x], pre: p });
         }
         if (!hit && f.length > 1 && f.length < 5) {
@@ -37625,12 +37636,17 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             hit = { w: x, t: W[x], pre: "" };
             break;
           }
+          // לבר נש, דקודשא בריך הוא
+          if (/^[ודלבמכ]/.test(x) && has(x.slice(1)) && !this.heb(N[i])) {
+            hit = { w: x.slice(1), t: W[x.slice(1)], pre: x[0] };
+            break;
+          }
         }
-        hit || ((k = 1), N[i] && !(this.HEB.test(N[i]) && !/^(ולא|אלא|כולא|סיפא)$/.test(N[i])) && (hit = this.find(N[i])));
+        hit || ((k = 1), N[i] && !this.heb(N[i]) && !(this.HEB.test(N[i]) && !/^(ולא|אלא|כולא|סיפא)$/.test(N[i])) && (hit = this.find(N[i])));
         // דלא, ודהוא, דאין – ש + מילה עברית
         if (!hit) {
           const z = /^(ו?ד)(.{2,})$/.exec(N[i] || "");
-          z && this.HEB.test(z[2]) && (hit = { w: z[2], t: z[2], pre: z[1] });
+          z && this.HEB.test(z[2]) && !this.heb(N[i]) && (hit = { w: z[2], t: z[2], pre: z[1] });
         }
         out.push({ raw: T.slice(i, i + k).join(" "), q: N.slice(i, i + k).join(" "), h: hit && !hit.multi ? hit : null });
         i += k;
@@ -37644,7 +37660,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         x.q.split(" ").forEach((w) => {
           if (w.length < 2) return;
           n++;
-          if (this.HEB.test(w)) return;
+          if (this.HEB.test(w) || this.heb(w)) return;
           const same = x.h && !x.h.pre && String(x.h.t).split(/[;,]/)[0].trim() === w;
           (x.h && !same) || (/(תא|יא|נא|לא|רא|בא|דא|קא|מא|הו|ייה|ינן|יהו)$/.test(w) && w.length > 3) || /^(קא|דק|דא|ד[איה]|אי|מאי|הכי|האי|מר|ליה|להו)/.test(w) && w.length > 2 ? a++ : 0;
         });
@@ -37652,13 +37668,17 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       return n ? a / n : 0;
     },
     PR2: { ו: "ו", ד: "ש", ש: "ש", ל: "ל", ב: "ב", כ: "כ", מ: "מ", ה: "ה", א: "על " },
+    // בזוהר יש מילים שמשמען הרגיל אחר מבגמרא
+    ZT: { גופא: "גוף", בעלמא: "בעולם", מני: "מן", בעא: "רצה", בעי: "צריך", שמא: "שם", שרי: "שרי" },
+    // דמלכא = של המלך; דסלקא = שעולה
+    nom: (h) => /^(רבי|בר נש|קודשא בריך הוא)$/.test(h.w) || /[^ל]הון$|..יה$/.test(h.w) && !/^(ליה|ביה|עליה|מניה|איתיה|ליתיה|לגביה|בגיניה|בהון|עמהון|מיניה|גביה|בהדיה|קמיה|תותיה|אבתריה|בתריה|.*[תד]יניה)$/.test(h.w) && / ?..ו$|ם$/.test(String(h.t).split(/[;,]/)[0]) || /א$/.test(h.w) && !/^(אתא|בעא|חזא|חמא|סלקא|נפקא|קיימא|לא|דא|הא|ניחא|קרא|תנא|אתיא|תניא|בעיא|חזיא|הויא|עבידא|כתיבא|אנא|מצינא|שמענא|סליקא|פסיקא|שמיעא|צריכא|תאנא|יהא|נטלא|שלטא|תלייא|שריא|שרייא|מיתסרא|מתעטרא|מתתקנא|ליכא|איכא|מפקא|מציא|אילימא|אמינא|אתינא|מברא|ברא|ידענא|הוינא|ידיעא|סבירא|שויא|מהניא|דמיא|פליגא|קשיא)$/.test(h.w) && !/^(ו?ש|ה?יא |הוא )/.test(h.t),
     lit(P) {
       return P.map((x) => {
         if (!x.h) return x.raw;
-        const t = String(x.h.t).replace(/\([^)]*\)/g, "").split(/[;,\/]/)[0].trim(),
+        const t = this.ZW && this.ZT[x.h.w] ? this.ZT[x.h.w] : String(x.h.t).replace(/\([^)]*\)/g, "").split(/[;,\/?]/)[0].trim(),
           e = (x.raw.match(/[^א-ת\u0591-\u05c7]+$/) || [""])[0],
           b = (x.raw.match(/^[^א-ת]+/) || [""])[0];
-        return t ? b + [...x.h.pre].map((z) => this.PR2[z] || "").join("") + t + e : x.raw;
+        return t ? b + [...x.h.pre].map((z) => (z === "ד" && this.nom(x.h) ? "של " : this.PR2[z] || "")).join("") + (/[בלכ]$/.test(x.h.pre) ? t.replace(/^ה(?=שכינה|קדוש ברוך)/, "") : t) + e : x.raw;
       }).join(" ").replace(/[\u0591-\u05bd\u05bf-\u05c7\u200d]/g, "");
     },
     // כמה ארמית צריך כדי לתרגם: בגמרא ובזוהר מעט, בתנ"ך ובסידור הרבה (כדי שלא יקפוץ על לשון הקודש)
@@ -37673,12 +37693,11 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const w = c.words || "";
       return (
         '<div class="mil-s">' + (c.wait ? '<span class="ai-spin"></span> מתרגם את המשפט…' : o(c.t)) + "</div>" +
-        (c.note ? '<div class="mil-n">' + c.note + "</div>" : "") +
+        (c.note && !c.wait ? '<div class="mil-n">' + c.note + "</div>" : "") +
         (w ? '<button type="button" class="mil-wb' + (c.op ? " op" : "") + '" data-milw="1">מילה במילה <i>▾</i></button><div class="mil-w"' + (c.op ? "" : " hidden") + ">" + w + "</div>" : "")
       );
     },
-    // up = עדכון התיבה כשהתרגום מגיע
-    sent(txt, id, up) {
+    sent(txt, id) {
       if (this.SM[txt]) return;
       const P = this.parse(txt);
       if (this.aram(P) < this.lim(id)) return void (this.SM[txt] = { t: "", words: "", none: 1 });
@@ -37686,62 +37705,63 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         seen = {},
         words = P.filter((x) => x.h && !seen[x.q] && (seen[x.q] = 1)).map((x) => row(x.q, (x.h.pre ? [...x.h.pre].map((z) => this.PRE[z]).join(" ") + "־" : "") + x.h.t)).join(""),
         c = (this.SM[txt] = { t: "", words }),
-        ai = aiProv(),
-        lit = () => {
-          ((c.t = this.lit(P)), (c.note = "תרגום מילולי לפי המילון. מילה שאין במילון נשארה כמו שהיא." + (ai ? "" : ' <button type="button" class="mil-k" data-milk="1">לתרגום שוטף – חיבור בינה</button>')));
-        };
-      const v = +(/^v(\d+)g/.exec(id || "") || [])[1],
-        zk = id ? id.slice(id.indexOf("g") + 1) : "",
-        zh = !ai && $t[v] && "string" == typeof $t[v].zh;
-      if (zh) {
-        c.wait = 1;
-        zhLoad(v)
-          .then((z) => z.he[zk])
+        v = +(/^v(\d+)g/.exec(id || "") || [])[1],
+        bt = (k, l) => ' <button type="button" class="mil-k" data-milk="' + k + '">' + l + "</button>";
+      // תמיד מהמילון, בלי מפתח ובלי רשת. השאר – רק בלחיצה.
+      this.ZW = ($t[v] || {}).cat === "zohar";
+      c.t = this.lit(P);
+      c.note = "תרגום מילולי לפי המילון. מילה שאין במילון נשארה כמו שהיא." + ($t[v] && "string" == typeof $t[v].zh ? bt("zh", "תרגום הקטע כולו") : "") + (aiProv() && txt.length < 4e3 ? bt("ai", "תרגום שוטף בבינה") : "");
+      c.id = id;
+    },
+    // תרגום אחר לפי בקשה: zh = התרגום המוכן של הקטע, ai = בינה מלאכותית
+    more(k) {
+      const up = this.up,
+        txt = this.cur,
+        c = this.SM[txt];
+      if (!c || c.wait) return;
+      const id = c.id,
+        t0 = c.t,
+        n0 = c.note,
+        row = (w, t) => '<div class="mil-r"><b>' + o(w) + "</b> – " + o(t) + "</div>",
+        fail = (x) => ((c.t = t0), (c.note = n0 + "<br>" + o(x)));
+      c.wait = 1;
+      up();
+      if (k === "zh") {
+        zhLoad(+/^v(\d+)g/.exec(id)[1])
+          .then((z) => z.he[id.slice(id.indexOf("g") + 1)])
           .catch(() => "")
-          .then((h) => ((c.wait = 0), h ? ((c.t = m(g(h)).replace(/<[^>]+>/g, "")), (c.note = "תרגום הקטע כולו")) : lit(), up()));
+          .then((h) => (h ? ((c.t = m(g(h)).replace(/<[^>]+>/g, "")), (c.note = "תרגום הקטע כולו")) : fail("לקטע הזה אין תרגום מוכן."), (c.wait = 0), up()));
         return;
       }
-      if (!ai || !navigator.onLine) return lit();
-      if (txt.length > 4e3) return (lit(), (c.note = "סימנתם קטע ארוך מאוד, לכן זה תרגום מילולי לפי המילון. לתרגום שוטף סמנו פחות."));
-      c.wait = 1;
-      clearTimeout(this.tm);
-      this.tm = setTimeout(() => {
-        const X = id && y[id],
-          ctx = X ? aiTxt(X).slice(0, 5e3) : "";
-        aiCall(
-          "אתה מתרגם מארמית של הש״ס, המדרש והזוהר ללשון הקודש ברורה ופשוטה. תרגם נאמן ללשון, על פי הפשט ועל פי רש״י כשזו גמרא. אל תוסיף ביאור, חידוש, דין או רעיון שאינו כתוב. מילים שכבר בלשון הקודש השאר כמו שהן. אם מילה מסופקת – סמן אחריה (?).",
-          (ctx ? "ההקשר (לא לתרגם אותו, רק להבין ממנו):\n" + ctx + "\n\n" : "") + "תרגם רק את הקטע המסומן:\n«" + txt + "»\n\nהחזר בדיוק בתבנית הזאת, בלי שום דבר נוסף:\nשורה ראשונה: התרגום הרציף של כל הקטע.\nאחריה שורה שכתוב בה רק ===\nואחריה, לפי הסדר, שורה לכל מילה או ביטוי בארמית: המילה = פירושה כאן",
-          2500,
-        )
-          .then((r) => {
-            const [t, w] = String(r || "").split(/\n?\s*={3,}\s*\n?/);
-            if (!t || !t.trim()) throw new Error("");
-            c.t = t.replace(/\*\*/g, "").replace(/^[«"]|[»"]$/g, "").trim();
-            const L = (w || "").split("\n").map((x) => x.replace(/^[-*•\d.\s]+/, "").replace(/\*\*/g, "").split(/\s*=\s*/)).filter((x) => x.length > 1 && x[0] && x[1]);
-            L.length && (c.words = L.map((x) => row(x[0], x.slice(1).join(" = "))).join(""));
-            c.note = "תרגום בינה מלאכותית. כדאי לבדוק מול המפרשים.";
-          })
-          .catch((e) => {
-            lit();
-            c.note += e && e.message ? " <br>" + o("התרגום השוטף לא זמין: " + e.message) : "";
-          })
-          .then(() => ((c.wait = 0), up()));
-      }, 900);
+      const X = id && y[id],
+        ctx = X ? aiTxt(X).slice(0, 5e3) : "";
+      aiCall(
+        "אתה מתרגם מארמית של הש״ס, המדרש והזוהר ללשון הקודש ברורה ופשוטה. תרגם נאמן ללשון, על פי הפשט ועל פי רש״י כשזו גמרא. אל תוסיף ביאור, חידוש, דין או רעיון שאינו כתוב. מילים שכבר בלשון הקודש השאר כמו שהן. אם מילה מסופקת – סמן אחריה (?).",
+        (ctx ? "ההקשר (לא לתרגם אותו, רק להבין ממנו):\n" + ctx + "\n\n" : "") + "תרגם רק את הקטע המסומן:\n«" + txt + "»\n\nהחזר בדיוק בתבנית הזאת, בלי שום דבר נוסף:\nשורה ראשונה: התרגום הרציף של כל הקטע.\nאחריה שורה שכתוב בה רק ===\nואחריה, לפי הסדר, שורה לכל מילה או ביטוי בארמית: המילה = פירושה כאן",
+        2500,
+      )
+        .then((r) => {
+          const [t, w] = String(r || "").split(/\n?\s*={3,}\s*\n?/);
+          if (!t || !t.trim()) throw new Error("");
+          c.t = t.replace(/\*\*/g, "").replace(/^[«"]|[»"]$/g, "").trim();
+          const L = (w || "").split("\n").map((x) => x.replace(/^[-*•\d.\s]+/, "").replace(/\*\*/g, "").split(/\s*=\s*/)).filter((x) => x.length > 1 && x[0] && x[1]);
+          L.length && (c.words = L.map((x) => row(x[0], x.slice(1).join(" = "))).join(""));
+          c.note = "תרגום בינה מלאכותית. כדאי לבדוק מול המפרשים.";
+        })
+        .catch((e) => fail("התרגום השוטף לא זמין" + (e && e.message ? ": " + e.message : ".")))
+        .then(() => ((c.wait = 0), up()));
     },
     html(txt, id, up) {
       const q = this.norm(txt),
         w = q.split(" ").length;
       if (!q) return "";
       if (w > 2 && !Object.prototype.hasOwnProperty.call(this.d.w, q)) {
-        const c0 = this.SM[txt];
-        // סימון שהשתנה באמצע ההמתנה: הבקשה הקודמת בוטלה, אז מתחילים מחדש
-        c0 && c0.wait && this.cur !== txt && delete this.SM[txt];
         this.cur = txt;
-        this.sent(txt, id, up || (() => {}));
+        this.up = up || (() => {});
+        this.sent(txt, id);
         return this.SM[txt].none ? "" : this.sentHtml(txt);
       }
       this.cur = "";
-      clearTimeout(this.tm);
       const h = this.find(q),
         a = this.arukh(q),
         line = (x) => '<div class="mil-r"><b>' + (x.pre ? '<i>' + x.pre + "־</i>" : "") + x.w + "</b> – " + o(x.t) + "</div>";
@@ -37855,10 +37875,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             on = mw.classList.toggle("op");
           return ((mw.nextElementSibling.hidden = !on), void (z && (z.op = on)));
         }
-        if (t.target.closest("[data-milk]")) {
-          c.style.display = "none";
-          return void aiNoKey(() => {});
-        }
+        const mk = t.target.closest("[data-milk]");
+        if (mk) return void MIL.more(mk.dataset.milk);
         if (t.target.closest(".mil-box")) return;
         const e = t.target.closest("[data-s]"),
           o = l();
