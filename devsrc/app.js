@@ -7119,7 +7119,9 @@ function MAIN(t) {
           it = sec && sec.c[ci] && sec.c[ci].i[ii],
           html = ((it && it.b) || []).filter((b) => "p" === b[0]).map((b) => b[1])[+r[3] || 0] || "",
           nk = (html.slice(0, 400).match(/[\u05b0-\u05c7]/g) || []).length > 60;
-        x.innerHTML = mdxSnip(html, +r[2] || 0, nk ? 1.9 : 1);
+        const al = ((it && it.b) || []).filter((b) => "p" === b[0]).map((b) => b[1]),
+          fl = x.dataset.full && al.join("").length < (nk ? 9e3 : 5e3);
+        x.innerHTML = fl ? al.map((t) => "<p>" + t + "</p>").join("") : mdxSnip(html, +r[2] || 0, nk ? 1.9 : 1);
         x.dataset.st = "ok";
       })
       .catch(() => ((x.dataset.st = ""), (x.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון. בדקו את החיבור ונסו שוב.</div>')));
@@ -25799,6 +25801,77 @@ function doGet(e){
       "אברהם דנציג",
       'שלום מרדכי הכהן שבדרון (המהרש"ם',
     ];
+  // 📖 דיבורים וסיפורים על אנשי שלומנו: שם בלוח → כל המקומות שהוא מוזכר בהם בספרי ברסלב (gen_dib.py)
+  const DIB = ((BOOK.dib || {}).x || []).map((x) => [new RegExp(x[0]), x[1], x[2]]),
+    dibFind = (t) => DIB.find((x) => x[0].test(String(t).replace(/״/g, '"').replace(/׳/g, "'"))) || null,
+    dibK = (x) => DIB.indexOf(x),
+    dibBtn = (t) => {
+      const x = dibFind(t);
+      return x ? '<br><button type="button" class="dib-b" data-dib="' + dibK(x) + '"><img src="ic/book.webp" alt="">דיבורים וסיפורים · ' + x[1] + "</button>" : "";
+    };
+  let dibP = null;
+  function dibOpen(k_) {
+    const x = DIB[k_];
+    if (!x) return;
+    const w = Ut('<h3>' + o(x[2]) + '</h3><div class="sh-sub">איפה הוא מוזכר בספרי ברסלב. לחיצה על שורה פותחת את הקטע.</div><div id="dibBox"><div class="mg-ld">טוען…</div></div>');
+    (dibP || (dibP = fetch("data/" + BOOK.dib.f).then((r) => (r.ok ? r.json() : Promise.reject()))))
+      .then((D) => {
+        const R = (D.find((q) => q.n === x[2]) || { r: [] }).r,
+          B = [...new Set(R.map((r) => r[0]))],
+          box = l("#dibBox", w);
+        if (!box) return;
+        let bk = null,
+          mx = 30;
+        const draw = () => {
+          const L = R.filter((r) => null === bk || r[0] === bk).sort((a, b) => b[5] - a[5]);
+          box.innerHTML =
+            (B.length > 1
+              ? '<div class="mg-tabs">' +
+                [null].concat(B).map((v) => '<button type="button" data-dbk="' + (null === v ? "" : v) + '"' + (v === bk ? ' class="on"' : "") + ">" + (null === v ? "הכול · " + R.length : o(m(g(($t[v] || {}).title || ""))) + " · " + R.filter((r) => r[0] === v).length) + "</button>").join("") +
+                "</div>"
+              : "") +
+            L.slice(0, mx)
+              .map((r) => {
+                const [si, ci, ii] = r[1].split(".").map(Number),
+                  sec = n.find((q) => q && q.id === "v" + r[0] + "g" + si),
+                  ch = sec && sec.c[ci],
+                  it = ch && ch.i[ii],
+                  tt = [m(g(($t[r[0]] || {}).title || "")), sec && m(g(sec.short || "")), ch && !(it && it.n && / – /.test(ch.t || "")) && m(g(ch.t || "")), it && it.n].filter((a, i, A) => a && A.indexOf(a) === i).join(" · ");
+                return (
+                  '<div class="mdx-i mdx-acc dib-i"><button type="button" class="dib-h" aria-expanded="false"><span>' + o(r[4]) + "</span><small>" + o(tt) + '</small></button><div class="mdx-t"><div class="cmx-tx" data-rf="' + r[0] + ":" + r[1] + ":" + r[2] + ":" + r[3] + '" data-full="1"></div><div style="margin-top:6px"><button type="button" class="btn sm" data-dgo="v' + r[0] + "g" + r[1] + '">לפתוח בספר עצמו ‹</button></div></div></div>'
+                );
+              })
+              .join("") +
+            (L.length > mx ? '<div class="row2"><button type="button" class="btn" data-dmore>עוד (' + (L.length - mx) + ")</button></div>" : "") +
+            '<div class="sh-sub" style="margin-top:10px">הרשימה נאספה לפי השם שכתוב בספרים. ייתכן שמדי פעם יופיע קטע על אדם אחר באותו שם.</div>';
+        };
+        draw();
+        box.onclick = (e) => {
+          const t = e.target.closest("[data-dbk],[data-dmore],[data-dgo],.dib-h");
+          if (!t) return;
+          if (t.dataset.dgo) return (Wt(), void setTimeout(() => Ye(t.dataset.dgo), 230));
+          if (null != t.dataset.dmore) return ((mx += 60), draw());
+          if (null != t.dataset.dbk) return ((bk = "" === t.dataset.dbk ? null : +t.dataset.dbk), (mx = 30), draw());
+          const op = t.parentElement.classList.toggle("op"),
+            c = l(".cmx-tx", t.parentElement);
+          t.setAttribute("aria-expanded", op ? "true" : "false");
+          op && !c.dataset.st && cmxText(c);
+        };
+      })
+      .catch(() => {
+        dibP = null;
+        const b = l("#dibBox", w);
+        b && (b.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון. בדקו את החיבור ונסו שוב.</div>');
+      });
+  }
+  document.addEventListener(
+    "click",
+    (t) => {
+      const e = t.target.closest && t.target.closest("[data-dib]");
+      e && (t.preventDefault(), t.stopPropagation(), dibOpen(+e.dataset.dib));
+    },
+    !0,
+  );
   function Xo(t) {
     const e = (function (t) {
       return (
@@ -29252,7 +29325,7 @@ function doGet(e){
       t.length &&
         (p =
           '<div class="zm-hil"><b>🕯️ הילולת הצדיקים ביום זה</b>' +
-          t.map((t) => "<div>" + o(Xo(t)) + (Qo(t) ? " <small>✦</small>" : "") + "</div>").join("") +
+          t.map((t) => "<div>" + o(Xo(t)) + (Qo(t) ? " <small>✦</small>" : "") + dibBtn(t) + "</div>").join("") +
           '<small class="zm-small">ההילולה מתחילה כבר בערב שלפני, מצאת הכוכבים</small></div>');
     } catch (t) {}
     try {
@@ -29675,6 +29748,11 @@ function doGet(e){
       '</span><span class="ch"><i class="chv chl"></i></span></button>'),
       n.length && cs(l("#hilN"), n.map(Xo)),
       s.length && cs(l("#hilB"), s.map(Xo)));
+    // 📖 דיבורים וסיפורים על אנשי שלומנו שההילולא שלהם היום
+    s.map((t) => [t, dibFind(t)])
+      .filter((t) => t[1])
+      .slice(0, 3)
+      .forEach((t) => i.insertAdjacentHTML("beforeend", '<button class="hil-evc" data-dib="' + dibK(t[1]) + '">📖 דיבורים וסיפורים: ' + o(t[1][2]) + "</button>"));
     try {
       const e = Mo(Po(t), t);
       e.length &&
@@ -30760,6 +30838,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-27l", '<img class="ch-ic" src="ic/candle.webp" alt="">', "לוח ההילולות: דיבורים וסיפורים על אנשי שלומנו", "ליד השמות של רבנו, רבי נתן, תלמידיהם ואנשי שלומנו לדורותיהם נוסף כפתור <b>דיבורים וסיפורים</b>. הוא מראה איפה הם מוזכרים בשיח שרפי קודש, בימי שמואל, בכוכבי אור ובעוד ספרים, ופותח את הקטע."],
       ["2026-12-27m", '<img class="ch-ic" src="ic/books.webp" alt="">', "ארבעה ספרים חדשים מאנשי שלומנו", "<b>חכמה ותבונה</b> – ביאורים ורמזים של רבי אברהם בן רבי נחמן על סיפורי מעשיות, <b>שיחת הנפש</b> – על ההתבודדות, <b>שמחת הנפש</b>, ו<b>נתיב צדיק</b> – מכתבי רבי נתן ברבי יהודה מטבריה."],
       ["2026-12-27n", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "לשונית חדשה: מכתבי אנשי שלומנו", "כל ספרי המכתבים במקום אחד: נתיב צדיק, אב״י הנחל ועלים לתרופה (שנשאר גם בספרי רבי נתן)."],
       ["2026-12-27k", '<img class="ch-ic" src="ic/gem.webp" alt="">', 'חדש: ספרי ברסלב על כל פסוק ועל כל מאמר חז"ל', 'בתנ"ך עם המפרשים ובגמרא נוספה לשונית <b>ספרי ברסלב</b>: רואים איפה רבנו, רבי נתן, הרב מטשערין ואנשי שלומנו מדברים על הפסוק או המאמר. לחיצה על שם הספר פותחת את הקטע, ומשם אפשר לעבור לספר עצמו.'],
@@ -36088,6 +36167,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                     const i = uo.hsrc[t] || (e ? uo.hsrc[Co(e, t)] : null);
                     return i ? '<span class="src-row">' + So(i) + "</span>" : "";
                   })(t, Ro(r.h)) +
+                  dibBtn(t) +
                   "</span>" +
                   (Tf.on && !(Fo()[Ro(r.h)] || []).includes(t) ? '<button class="btn sm" data-hren="' + o(t) + '" aria-label="עריכה">✏️</button>' : "") +
                   '<button class="btn sm" data-hdel="' +
