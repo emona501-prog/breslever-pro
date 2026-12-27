@@ -37545,6 +37545,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   const MIL_ALL = !1;
   const MIL = {
     d: null,
+    cur: "",
+    tm: 0,
     p: null,
     on() {
       try {
@@ -37601,10 +37603,145 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const v = q.replace(/(.)[וי](?=.)/g, "$1");
       return !again && v !== q && v.length > 2 ? this.arukh(v, 1) : null;
     },
-    html(txt) {
+    // ===== סימון של משפט או כמה שורות: תרגום רציף, ומתחתיו "מילה במילה" בלשונית נפתחת =====
+    SM: {},
+    HEB: /^(הוא|היא|לא|בא|נא|צא|יבא|תבא|נמצא|ברא|קרא|נקרא|נשא|מלא|יצא|חטא|מצא|אלא|יהא|תהא|כסא|נביא|הביא|להביא|ולא|והוא|והיא|שהוא|שהיא|שלא|אין|בין|עין|יין|דין|ואין|שאין|אליו|אליהו|והנה|כולא|מביא|רופא|פלא|סיפא|אמר|אומר|רבי|מאיר|זה|על|את|כל|אם|גם|כי)$/,
+    toks(txt) {
+      return String(txt).replace(/[⋮📖]/gu, " ").split(/\s+/).filter((w) => /[א-ת]/.test(w));
+    },
+    // פילוק לביטויים (עד 4 מילים) ולמילים, לפי המילון
+    parse(txt) {
+      const T = this.toks(txt),
+        N = T.map((w) => this.norm(w)),
+        W = this.d.w,
+        has = (x) => Object.prototype.hasOwnProperty.call(W, x),
+        out = [];
+      for (let i = 0; i < T.length; ) {
+        let k = Math.min(4, T.length - i),
+          hit = null;
+        for (; k > 1; k--) {
+          const x = N.slice(i, i + k).join(" ");
+          if (has(x)) {
+            hit = { w: x, t: W[x], pre: "" };
+            break;
+          }
+        }
+        hit || ((k = 1), N[i] && !(this.HEB.test(N[i]) && !/^(ולא|אלא|כולא|סיפא)$/.test(N[i])) && (hit = this.find(N[i])));
+        // דלא, ודהוא, דאין – ש + מילה עברית
+        if (!hit) {
+          const z = /^(ו?ד)(.{2,})$/.exec(N[i] || "");
+          z && this.HEB.test(z[2]) && (hit = { w: z[2], t: z[2], pre: z[1] });
+        }
+        out.push({ raw: T.slice(i, i + k).join(" "), q: N.slice(i, i + k).join(" "), h: hit && !hit.multi ? hit : null });
+        i += k;
+      }
+      return out;
+    },
+    aram(P) {
+      let a = 0,
+        n = 0;
+      P.forEach((x) => {
+        x.q.split(" ").forEach((w) => {
+          if (w.length < 2) return;
+          n++;
+          if (this.HEB.test(w)) return;
+          const same = x.h && !x.h.pre && String(x.h.t).split(/[;,]/)[0].trim() === w;
+          (x.h && !same) || (/(תא|יא|נא|לא|רא|בא|דא|קא|מא|הו|ייה|ינן|יהו)$/.test(w) && w.length > 3) || /^(קא|דק|דא|ד[איה]|אי|מאי|הכי|האי|מר|ליה|להו)/.test(w) && w.length > 2 ? a++ : 0;
+        });
+      });
+      return n ? a / n : 0;
+    },
+    PR2: { ו: "ו", ד: "ש", ש: "ש", ל: "ל", ב: "ב", כ: "כ", מ: "מ", ה: "ה", א: "על " },
+    lit(P) {
+      return P.map((x) => {
+        if (!x.h) return x.raw;
+        const t = String(x.h.t).replace(/\([^)]*\)/g, "").split(/[;,\/]/)[0].trim(),
+          e = (x.raw.match(/[^א-ת\u0591-\u05c7]+$/) || [""])[0],
+          b = (x.raw.match(/^[^א-ת]+/) || [""])[0];
+        return t ? b + [...x.h.pre].map((z) => this.PR2[z] || "").join("") + t + e : x.raw;
+      }).join(" ").replace(/[\u0591-\u05bd\u05bf-\u05c7\u200d]/g, "");
+    },
+    // כמה ארמית צריך כדי לתרגם: בגמרא ובזוהר מעט, בתנ"ך ובסידור הרבה (כדי שלא יקפוץ על לשון הקודש)
+    lim(id) {
+      const v = +(/^v(\d+)g/.exec(id || "") || [])[1],
+        k = ($t[v] || {}).cat;
+      return /^(gemara|zohar|midrash|kabbalah|milon)$/.test(k) ? 0.12 : /^(tanach|teh|sidur)$/.test(k) ? 0.35 : 0.2;
+    },
+    sentHtml(txt) {
+      const c = this.SM[txt];
+      if (!c) return "";
+      const w = c.words || "";
+      return (
+        '<div class="mil-s">' + (c.wait ? '<span class="ai-spin"></span> מתרגם את המשפט…' : o(c.t)) + "</div>" +
+        (c.note ? '<div class="mil-n">' + c.note + "</div>" : "") +
+        (w ? '<button type="button" class="mil-wb' + (c.op ? " op" : "") + '" data-milw="1">מילה במילה <i>▾</i></button><div class="mil-w"' + (c.op ? "" : " hidden") + ">" + w + "</div>" : "")
+      );
+    },
+    // up = עדכון התיבה כשהתרגום מגיע
+    sent(txt, id, up) {
+      if (this.SM[txt]) return;
+      const P = this.parse(txt);
+      if (this.aram(P) < this.lim(id)) return void (this.SM[txt] = { t: "", words: "", none: 1 });
+      const row = (w, t) => '<div class="mil-r"><b>' + o(w) + "</b> – " + o(t) + "</div>",
+        seen = {},
+        words = P.filter((x) => x.h && !seen[x.q] && (seen[x.q] = 1)).map((x) => row(x.q, (x.h.pre ? [...x.h.pre].map((z) => this.PRE[z]).join(" ") + "־" : "") + x.h.t)).join(""),
+        c = (this.SM[txt] = { t: "", words }),
+        ai = aiProv(),
+        lit = () => {
+          ((c.t = this.lit(P)), (c.note = "תרגום מילולי לפי המילון. מילה שאין במילון נשארה כמו שהיא." + (ai ? "" : ' <button type="button" class="mil-k" data-milk="1">לתרגום שוטף – חיבור בינה</button>')));
+        };
+      const v = +(/^v(\d+)g/.exec(id || "") || [])[1],
+        zk = id ? id.slice(id.indexOf("g") + 1) : "",
+        zh = !ai && $t[v] && "string" == typeof $t[v].zh;
+      if (zh) {
+        c.wait = 1;
+        zhLoad(v)
+          .then((z) => z.he[zk])
+          .catch(() => "")
+          .then((h) => ((c.wait = 0), h ? ((c.t = m(g(h)).replace(/<[^>]+>/g, "")), (c.note = "תרגום הקטע כולו")) : lit(), up()));
+        return;
+      }
+      if (!ai || !navigator.onLine) return lit();
+      if (txt.length > 4e3) return (lit(), (c.note = "סימנתם קטע ארוך מאוד, לכן זה תרגום מילולי לפי המילון. לתרגום שוטף סמנו פחות."));
+      c.wait = 1;
+      clearTimeout(this.tm);
+      this.tm = setTimeout(() => {
+        const X = id && y[id],
+          ctx = X ? aiTxt(X).slice(0, 5e3) : "";
+        aiCall(
+          "אתה מתרגם מארמית של הש״ס, המדרש והזוהר ללשון הקודש ברורה ופשוטה. תרגם נאמן ללשון, על פי הפשט ועל פי רש״י כשזו גמרא. אל תוסיף ביאור, חידוש, דין או רעיון שאינו כתוב. מילים שכבר בלשון הקודש השאר כמו שהן. אם מילה מסופקת – סמן אחריה (?).",
+          (ctx ? "ההקשר (לא לתרגם אותו, רק להבין ממנו):\n" + ctx + "\n\n" : "") + "תרגם רק את הקטע המסומן:\n«" + txt + "»\n\nהחזר בדיוק בתבנית הזאת, בלי שום דבר נוסף:\nשורה ראשונה: התרגום הרציף של כל הקטע.\nאחריה שורה שכתוב בה רק ===\nואחריה, לפי הסדר, שורה לכל מילה או ביטוי בארמית: המילה = פירושה כאן",
+          2500,
+        )
+          .then((r) => {
+            const [t, w] = String(r || "").split(/\n?\s*={3,}\s*\n?/);
+            if (!t || !t.trim()) throw new Error("");
+            c.t = t.replace(/\*\*/g, "").replace(/^[«"]|[»"]$/g, "").trim();
+            const L = (w || "").split("\n").map((x) => x.replace(/^[-*•\d.\s]+/, "").replace(/\*\*/g, "").split(/\s*=\s*/)).filter((x) => x.length > 1 && x[0] && x[1]);
+            L.length && (c.words = L.map((x) => row(x[0], x.slice(1).join(" = "))).join(""));
+            c.note = "תרגום בינה מלאכותית. כדאי לבדוק מול המפרשים.";
+          })
+          .catch((e) => {
+            lit();
+            c.note += e && e.message ? " <br>" + o("התרגום השוטף לא זמין: " + e.message) : "";
+          })
+          .then(() => ((c.wait = 0), up()));
+      }, 900);
+    },
+    html(txt, id, up) {
       const q = this.norm(txt),
         w = q.split(" ").length;
-      if (!q || w > 5) return "";
+      if (!q) return "";
+      if (w > 2 && !Object.prototype.hasOwnProperty.call(this.d.w, q)) {
+        const c0 = this.SM[txt];
+        // סימון שהשתנה באמצע ההמתנה: הבקשה הקודמת בוטלה, אז מתחילים מחדש
+        c0 && c0.wait && this.cur !== txt && delete this.SM[txt];
+        this.cur = txt;
+        this.sent(txt, id, up || (() => {}));
+        return this.SM[txt].none ? "" : this.sentHtml(txt);
+      }
+      this.cur = "";
+      clearTimeout(this.tm);
       const h = this.find(q),
         a = this.arukh(q),
         line = (x) => '<div class="mil-r"><b>' + (x.pre ? '<i>' + x.pre + "־</i>" : "") + x.w + "</b> – " + o(x.t) + "</div>";
@@ -37615,6 +37752,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       return r;
     },
   };
+  window.__mil = MIL;
   !(function () {
     let t = !1,
       e = null,
@@ -37642,11 +37780,16 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         } catch (t) {}
         ((i = ""), kf(t.id, t.txt));
       },
-      milShow = (x) => {
+      milShow = (x, id) => {
         const b = c.querySelector(".mil-box");
         if (!MIL.on()) return void (b.style.display = "none");
         const go = () => {
-          const h = MIL.d ? MIL.html(x) : "";
+          const up = () => {
+              if (MIL.cur !== x || "none" === c.style.display) return;
+              const z = MIL.sentHtml(x);
+              ((b.innerHTML = z), (b.style.display = z ? "" : "none"));
+            },
+            h = MIL.d ? MIL.html(x, id, up) : "";
           ((b.innerHTML = h), (b.style.display = h ? "" : "none"));
         };
         MIL.d ? go() : ((b.style.display = "none"), MIL.load().then(() => MIL.d && go()));
@@ -37656,7 +37799,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         const o = l();
         o && !Gt
           ? ((c.style.display = "flex"),
-            milShow(o.txt),
+            milShow(o.txt, o.id),
             (l0 => l0 && (l0.style.display = Tf.on || PRF.me() ? "" : "none"))(c.querySelector('[data-s="fix"]')),
             !(Tf.on || PRF.me()) &&
             O.selAuto &&
@@ -37664,7 +37807,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               o.txt !== i &&
               (e = setTimeout(() => {
                 const e = l();
-                !e || t || Gt || e.txt !== o.txt || ((i = e.txt), a(e));
+                !e || c.querySelector(".mil-box").innerHTML || t || Gt || e.txt !== o.txt || ((i = e.txt), a(e));
               }, 1300)))
           : (c.style.display = "none");
       };
@@ -37705,6 +37848,16 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             window.getSelection().removeAllRanges();
           } catch (t) {}
           return void Ye(ma.dataset.mila);
+        }
+        const mw = t.target.closest("[data-milw]");
+        if (mw) {
+          const z = MIL.SM[MIL.cur],
+            on = mw.classList.toggle("op");
+          return ((mw.nextElementSibling.hidden = !on), void (z && (z.op = on)));
+        }
+        if (t.target.closest("[data-milk]")) {
+          c.style.display = "none";
+          return void aiNoKey(() => {});
         }
         if (t.target.closest(".mil-box")) return;
         const e = t.target.closest("[data-s]"),
