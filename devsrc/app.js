@@ -18837,7 +18837,39 @@ function MAIN(t) {
     const P = AI_P[p];
     return P && P.pr && r ? (r.i * P.pr[0] + r.o * P.pr[1]) / 1e6 : null;
   }
-  async function aiCall(sys, prompt, max, prov) {
+  const aiNoTh = {};
+  // קריאת תשובה בזרימה (SSE): cb מקבל את הטקסט שנכתב עד עכשיו
+  async function aiSse(r, pick, cb) {
+    const rd = r.body && r.body.getReader ? r.body.getReader() : null,
+      dc = new TextDecoder();
+    let buf = "",
+      out = "",
+      end = !1;
+    const line = (ln) => {
+      if (!/^data:/.test(ln)) return;
+      let j;
+      try {
+        j = JSON.parse(ln.slice(5));
+      } catch (t) {
+        return;
+      }
+      if (j.error) throw new Error("התשובה נקטעה באמצע – נסו שוב");
+      const t = pick(j);
+      t && ((out += t), cb && cb(out));
+    };
+    if (!rd) return ((await r.text()).split(/\r?\n/).forEach(line), out.trim());
+    for (; !end; ) {
+      const q = await rd.read().catch(() => {
+        throw new Error("החיבור נקטע באמצע – נסו שוב");
+      });
+      ((end = q.done), (buf += dc.decode(q.value || new Uint8Array(), { stream: !end })));
+      const L = buf.split(/\r?\n/);
+      ((buf = end ? "" : L.pop()), L.forEach(line));
+    }
+    return out.trim();
+  }
+  // cb – כשיש, התשובה מגיעה בזרימה ומוצגת תוך כדי כתיבה
+  async function aiCall(sys, prompt, max, prov, cb) {
     const p = prov || aiProv(),
       P = AI_P[p];
     if (!P) throw new Error("עוד לא הוגדר מפתח בינה מלאכותית");
@@ -18846,9 +18878,15 @@ function MAIN(t) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": aiClKey(), "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify({ model: P.md, max_tokens: max, system: sys, messages: [{ role: "user", content: prompt }] }),
+        body: JSON.stringify({ model: P.md, max_tokens: max, system: sys, messages: [{ role: "user", content: prompt }], ...(cb ? { stream: !0 } : {}) }),
       }).catch(() => null);
       if (!r) throw new Error("אין חיבור לאינטרנט");
+      if (cb && r.ok) {
+        let ui = 0,
+          uo = 0;
+        const t = await aiSse(r, (j) => (j.message && j.message.usage && (ui = j.message.usage.input_tokens || 0), j.usage && (uo = j.usage.output_tokens || uo), (j.delta && j.delta.text) || ""), cb);
+        return (aiUse(p, ui, uo), t);
+      }
       const j = await r.json().catch(() => ({})),
         em = (j.error && j.error.message) || "";
       if (!r.ok) {
@@ -18863,17 +18901,28 @@ function MAIN(t) {
       return (j.content || []).map((t) => t.text || "").join("").trim();
     }
     let last = "";
-    for (const md of P.md) {
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + md + ":generateContent", {
+    // ⚡ "חשיבה" קצרה: ברירת המחדל של המודל בינונית ומאטה, ולביאור ולתרגום די בנמוכה. מודל שלא מכיר את ההגדרה – שולחים אליו שוב בלעדיה
+    for (const [md, th] of P.md.flatMap((t) => [[t, 1], [t, 0]])) {
+      if (!!th === !!aiNoTh[md]) continue;
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + md + (cb ? ":streamGenerateContent?alt=sse" : ":generateContent"), {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": ocrKey() },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.max(max * 2, 8192) } }),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.max(max * 2, 8192), ...(th ? { thinkingConfig: { thinkingLevel: "low" } } : {}) } }),
       }).catch(() => null);
       if (!r) throw new Error("אין חיבור לאינטרנט");
       if (404 === r.status) continue;
+      if (cb && r.ok) {
+        let um = {};
+        const t = await aiSse(r, (j) => (j.usageMetadata && (um = j.usageMetadata), ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter((t) => !t.thought).map((t) => t.text || "").join("")), cb);
+        return (aiUse(p, um.promptTokenCount, um.candidatesTokenCount), t);
+      }
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         last = (j.error && j.error.message) || "שגיאה " + r.status;
+        if (400 === r.status && th && /think/i.test(last)) {
+          aiNoTh[md] = 1;
+          continue;
+        }
         if (400 === r.status && /api key/i.test(last)) throw new Error("המפתח של Gemini לא תקין");
         if (403 === r.status) throw new Error("המפתח של Gemini חסום או לא מורשה");
         if (429 === r.status) throw new Error("gemPro" === p ? "המודל Pro לא כלול במסלול החינמי – צריך להפעיל חיוב בחשבון גוגל, או לבחור Gemini Flash" : "נגמרה המכסה החינמית להיום / לדקה – נסו שוב מאוחר יותר");
@@ -18973,7 +19022,16 @@ function MAIN(t) {
     const src = S.list.map((t, i) => "[" + (i + 1) + "] " + t.lbl + "\n" + t.t).join("\n\n");
     return "<מקורות>\n" + src + "\n</מקורות>\n\n" + (S.whole && aiSumQ(q) ? "בקשה: " + q + "\nכתוב סיכום מעשי של התורה – מה עושים בפועל: כותרת קצרה לכל עניין, ובכל עניין נקודות מעשיות קצרות, נאמנות לדברי התורה. בסוף – שורה אחת של העיקר." : "שאלה / בקשה: " + q);
   }
-  async function aiRun(q, S, msg, PR) {
+  // ✍️ מציג את התשובה תוך כדי כתיבה (עד 5 פעמים בשנייה). שלב 1 = הטיוטה מוכנה ונבדקת מול המקורות
+  function aiLive(c, tok, S) {
+    let lt = 0;
+    return (t, stg) => {
+      if (c.dataset.aiTok !== tok || !c.isConnected || (!stg && Date.now() - lt < 200)) return;
+      lt = Date.now();
+      c.innerHTML = '<div class="ai-live"><span class="ai-spin"></span>' + (stg ? "מוכן לקריאה. בודק שוב מול המקור…" : "כותב…") + '</div><div class="bot-a ai-ans">' + aiMd(t, S) + "</div>";
+    };
+  }
+  async function aiRun(q, S, msg, PR, live) {
     const p = aiProv(),
       pr = PR || aiPrompt(q, S),
       chk = !1 !== s.get("aiCheck", !0);
@@ -19002,7 +19060,8 @@ function MAIN(t) {
       },
       tk = setInterval(paint, 500);
     try {
-      const out = await aiRun0(q, S, msg, pr, chk, p);
+      const out = await aiRun0(q, S, msg, pr, chk, p, live);
+      if (live) return out;
       // ✅ התשובה הגיעה – משלימים את הפס עד 100% בצורה חלקה (כשנייה וחצי) ורק אז מציגים
       clearInterval(tk);
       try {
@@ -19026,11 +19085,11 @@ function MAIN(t) {
       } catch (t) {}
     }
   }
-  async function aiRun0(q, S, msg, pr, chk, p) {
+  async function aiRun0(q, S, msg, pr, chk, p, live) {
     msg && msg("✨ " + AI_P[p].n + " כותב…");
-    let out = await aiCall(AI_SYS, pr, S.whole ? 5e3 : 2500);
+    let out = await aiCall(AI_SYS, pr, S.whole ? 5e3 : 2500, void 0, live && ((t) => live(t, 0)));
     if (chk && out) {
-      msg && msg("🔍 בדיקה כפולה מול המקורות…");
+      live ? live(out, 1) : msg && msg("🔍 בדיקה כפולה מול המקורות…");
       try {
         const c2 = await aiCall(
           AI_SYS + " אתה עכשיו בודק: קבל טיוטה, השווה כל משפט למקורות, מחק או תקן כל רעיון, דין או ציטוט שאינו כתוב במקורות, ושמור על אותו עיצוב. ביאורי מילים, תרגום מארמית ופתיחת ראשי תיבות – השאר אותם (תקן רק אם הם שגויים), ואל תקצר את ההסבר. החזר רק את הנוסח הסופי, בלי הערות.",
@@ -19122,7 +19181,7 @@ function MAIN(t) {
         (sel ? "בקשה: הסבר בלשון פשוטה וברורה רק את הקטע המסומן הזה מתוך המקור [1]: «" + sel.slice(0, 3000) + "». הסבר רק אותו – לא את שאר המקור; שאר המקור ניתן רק כדי להבין את ההקשר." : "בקשה: באר את המקור [1] בלשון פשוטה וברורה – פשט הדברים בלבד, לפי סדר הדברים.") +
         " אל תחזור על לשון המקור במילים אחרות – זה לא ביאור. הסבר מה הדברים אומרים בפועל, בעברית פשוטה של היום, כמו מלמד שמסביר לתלמיד." +
         " שים דגש מיוחד על הלשון: כל מילה קשה, נדירה או עשירה, כל ביטוי בלשון חכמים או בארמית וכל מושג – פרש אותם במפורש (למשל: „אמוד” – פירושו …). כל ראשי תיבות – פתח אותם." +
-        " בסוף ההסבר הוסף כותרת „## ביאור מילים” ובה רשימה קצרה: מילה – פירושה (רק מילים שבאמת צריכות ביאור; אם אין – דלג על הכותרת)." + +
+        " בסוף ההסבר הוסף כותרת „## ביאור מילים” ובה רשימה קצרה: מילה – פירושה (רק מילים שבאמת צריכות ביאור; אם אין – דלג על הכותרת)." +
         " אל תוסיף חידושים, מסקנות, דינים או רעיונות שאינם כתובים במקור, ואל תכריע בשום דבר." +
         (hal ? " זהו ספר הלכה: הסבר רק את לשון הספר, בלי לפסוק, בלי להכריע בין דעות ובלי להוסיף פרטי דינים שאינם כתובים כאן." : "") +
         " לפני „ביאור מילים” – שורה אחת שמתחילה ב„בקיצור:”.";
@@ -19143,7 +19202,7 @@ function MAIN(t) {
               PR.replace("\n</מקורות>", "\n\n" + MF.map((t, i) => "[" + (i + 2) + "] " + t.lbl + "\n" + t.t).join("\n\n") + "\n</מקורות>") +
               " במקורות [2] והלאה נמצאים מפרשי הפסוק. באר את הפסוק על דרך הפשט לפי המפרשים האלה, וציין כל פירוש בשם אומרו: כשיש כמה פירושים כתוב במפורש „לפי רש״י [2] … ולפי הרמב״ן [3] …”. אל תביא פירושים שאינם במקורות (חוץ מביאור מילים), ואל תכריע ביניהם."));
         }
-        let out = await aiRun(q, S, msg, PR2);
+        let out = await aiRun(q, S, msg, PR2, aiLive(c, tok, S));
         if (!out) throw new Error("לא התקבלה תשובה – נסו שוב");
         hal && (out = "**הסבר לשון הספר בלבד – אינני פוסק. לשאלה למעשה יש לשאול רב מורה הוראה.**\n\n" + out);
         const P = AI_P[aiProv()];
@@ -19375,7 +19434,7 @@ function MAIN(t) {
     c.dataset.aiTok = tok;
     const msg = (t) => c.dataset.aiTok === tok && (c.innerHTML = '<div class="bot-say ai-wait"><span class="ai-spin"></span>' + o(t) + "</div>");
     try {
-      const out = await aiRun(q, S, msg);
+      const out = await aiRun(q, S, msg, void 0, aiLive(c, tok, S));
       if (c.dataset.aiTok !== tok) return;
       const P = AI_P[aiProv()];
       const mk = S.whole && S.list[0] && (S.list[0].ids || [])[0] ? { id: S.list[0].ids[0], sel: "", q0: q } : null;
@@ -31311,6 +31370,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-28a", '<img class="ch-ic" src="ic/books.webp" alt="">', "חדש: מילון יידיש–עברית בסימון", "מסמנים מילה או משפט ביידיש – במכתבי אנשי שלומנו, בשיח שרפי קודש ובשאר הספרים – ופירוש המילים מופיע מיד, גם בלי אינטרנט. למי שחיבר מפתח בינה יש גם כפתור <b>תרגום שוטף</b>."],
       ["2026-12-27r", '<img class="ch-ic" src="ic/books.webp" alt="">', "שלושה ספרי מכתבים חדשים", "<b>מכתבי ר׳ ישראל קרדונר</b> (עם ״תיקוני הרב רבי נחמן״), <b>מכתבי ר׳ יצחק ברייטר</b> ו<b>מכתבי ר׳ אהרן לייב ציגלמן</b>. ובספר מכתבי אנ״ש נוספו 10 מכתבים, מהם 7 של רבי דוד צבי דאשיווסקע מאומן. בספרייה, בלשונית <b>מכתבי אנשי שלומנו</b>."],
       ["2026-12-27q", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספר חדש: מכתבי אנ״ש", "135 מכתבים של גדולי אנשי שלומנו: רבי נתן ב״ר יהודה מטבריה, רבי אברהם שטרנהרץ, רבי שמשון ברסקי, רבי יצחק ברייטר ועוד, מסודרים לפי הכותבים. בלשונית מכתבי אנשי שלומנו."],
       ["2026-12-27l", '<img class="ch-ic" src="ic/candle.webp" alt="">', "לוח ההילולות: דיבורים וסיפורים על אנשי שלומנו", "ליד השמות של רבנו, רבי נתן, תלמידיהם ואנשי שלומנו לדורותיהם נוסף כפתור <b>דיבורים וסיפורים</b>. הוא מראה איפה הם מוזכרים בשיח שרפי קודש, בימי שמואל, בכוכבי אור ובעוד ספרים, ופותח את הקטע."],
@@ -38247,6 +38307,123 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       .catch(() => {})
       .then(d);
   }
+  // 📖 יידיש–עברית: אותו חלון של המילון הארמי. מילה או משפט שסימנו בקטע שיש בו יידיש. data/yid.json (gen_yid.py)
+  const YID = {
+    d: null,
+    p: null,
+    K: null,
+    load() {
+      return (
+        this.p ||
+        (this.p = fetch("data/yid.json")
+          .then((t) => t.json())
+          .then((t) => {
+            const K = {};
+            (Object.keys(t.e).forEach((w) => {
+              const k = this.key(w);
+              k in K || (K[k] = t.e[w]);
+            }),
+              (this.K = K),
+              (this.d = t));
+          })
+          .catch(() => (this.p = null)))
+      );
+    },
+    norm: (t) => String(t).replace(/[\u0591-\u05c7\u200d]/g, "").replace(/ײ/g, "יי").replace(/ױ/g, "וי").replace(/װ/g, "וו").replace(/[״”“]/g, '"').replace(/[׳’`]/g, "'").replace(/^[^א-ת]+|[^א-ת]+$/g, ""),
+    // כתיב אחיד: גיוועזין = געוועזן, יאהר = יאר, אללע = אלע
+    key: (w) =>
+      w.replace(/['"]/g, "").replace(/[ךםןףץ]/g, (z) => "כמנפצ"["ךםןףץ".indexOf(z)]).replace(/וו/g, "W").replace(/וי/g, "O").replace(/יי/g, "Y").replace(/([^ו])\1/g, "$1").replace(/([אעיוOY])ה(?=[^אעיו]|$)/g, "$1").replace(/[עי]+/g, "e").replace(/^פ[אe]?ר(?=...)/, "פר").replace(/^ב[אe](?=[^אeוOY]..)/, "ב").replace(/(...)e(?=[נלר]$)/, "$1"),
+    // מילים שאינן אלא יידיש – לפיהן מזהים את הקטע
+    CORE: new Set("איך איז ניט נישט און זיך וואס וועט האב האט מען אויף דאס פון זאל דיר מיר אזוי דיא גאר נאר אויך וויא ווי אייך פין נאך מיין גיווען געווען זאלסט וועלט האבין האבן קען וועל וואלט דארף אבער דער דעם מיט זיי ביסט דוא דו שוין קיין זיין וויל ווייל זענען וועסט אז פאר עס ער".split(" ")),
+    yidW(w) {
+      return this.CORE.has(w) || (w.length > 3 && (/^(וו|גע|גיוו|אויס|אריי|פער)/.test(w) || /(ען|עט|קייט|ליך|סט)$/.test(w)));
+    },
+    // הקטע שסומן (או הסביבה שלו בספר) כתוב ביידיש?
+    is(txt, id) {
+      if (!this.d) return !1;
+      const f = (T) => T.map((w) => this.norm(w)).filter(Boolean),
+        S = f(String(txt).split(/\s+/)),
+        n = (A) => {
+          // מילים שונות; ומילים שיש גם בלשון הקודש או בארמית (אז, ער, האב, ווי) לא מספיקות לבדן
+          const Q = [...new Set(A.filter((w) => this.CORE.has(w)))];
+          return Q.some((w) => !/^(אז|ער|האב|ווי|מיין|זיין|שוין|דיר|דעם|דער|עס|פאר|מיר|פון|פין|קען|דו)$/.test(w)) ? Q.length : 0;
+        },
+        y = (A) => A.filter((w) => this.yidW(w)).length;
+      if (S.length > 5) return n(S) >= 2 && y(S) / S.length >= 0.25;
+      const X = id && y0(id);
+      if (!X) return n(S) >= 2;
+      const A = f(X.split(/\s+/));
+      for (let i = 0; i < A.length; i++) {
+        if (A[i] !== S[0] || (S[1] && A[i + 1] !== S[1])) continue;
+        const Z = A.slice(Math.max(0, i - 5), i + S.length + 5);
+        if (n(Z) >= 3) return !0;
+      }
+      return S.length > 2 && n(S) >= 2;
+    },
+    get(w) {
+      const D = this.d;
+      return Object.prototype.hasOwnProperty.call(D.e, w) ? D.t[D.e[w]] : null;
+    },
+    find(w) {
+      let h = this.get(w);
+      if (h) return { t: h, pre: "" };
+      const k = this.key(w),
+        kk = (z) => (Object.prototype.hasOwnProperty.call(this.K, z) ? this.d.t[this.K[z]] : null);
+      // מילים קצרות – רק כתיב מדויק, כדי לא להתבלבל עם לשון הקודש
+      if (w.length > 3 && (h = kk(k))) return { t: h, pre: "" };
+      let q = /^([סמכז])'(.+)$/.exec(w);
+      if (q && (h = this.get(q[2]) || kk(this.key(q[2])))) return { t: h, pre: { ס: "זה ", מ: "", כ: "אני ", ז: "זה " }[q[1]] };
+      if (/^א...+/.test(w) && (h = this.get(w.slice(1)) || (w.length > 4 && kk(this.key(w.slice(1)))))) return { t: h, pre: "" };
+      if ((q = /^(...+)(סטו|סטי)$/.exec(w)) && (h = this.get(q[1] + "סט") || kk(this.key(q[1] + "סט")))) return { t: h, pre: "אתה " };
+      if ((q = /^(....+?)(ער|ע|ן|ס|ט)$/.exec(w)) && (h = this.get(q[1])) && !h[1]) return { t: h, pre: "" };
+      return null;
+    },
+    parse(txt) {
+      const T = String(txt).replace(/[⋮📖]/gu, " ").split(/\s+/).filter((w) => /[א-ת]/.test(w)),
+        N = T.map((w) => this.norm(w)),
+        out = [];
+      for (let i = 0; i < T.length; ) {
+        let k = Math.min(4, T.length - i),
+          h = null;
+        for (; k > 1; k--) if ((h = this.get(N.slice(i, i + k).join(" ")))) break;
+        h ? (h = { t: h, pre: "" }) : ((k = 1), N[i] && (h = this.find(N[i])));
+        (out.push({ raw: T.slice(i, i + k).join(" "), q: N.slice(i, i + k).join(" "), h }), (i += k));
+      }
+      // אין / דין / מען – מילים שהן גם לשון הקודש: רק כשהשכן יידיש
+      out.forEach((x, i) => {
+        if (/^(אין|דין|גוף|קול|יא|דא|אם)$/.test(x.q) && !(out[i + 1] && out[i + 1].h && this.yidW(out[i + 1].q)) && !(out[i - 1] && out[i - 1].h && this.yidW(out[i - 1].q))) x.h = null;
+      });
+      return out;
+    },
+    // מילה או שתיים – הפירוש; משפט – מילה במילה (פתוח), וכפתור לתרגום שוטף. תרגום רציף מהמילון לא מוצג: ביידיש הוא יוצא מטעה.
+    html(txt, id, up) {
+      const P = this.parse(txt),
+        seen = {},
+        row = (x) => '<div class="mil-r"><b>' + o(x.q) + "</b> – " + o(this.show(x.h)) + "</div>",
+        H = P.filter((x) => x.h && x.h.t[0] !== x.q && !seen[x.q] && (seen[x.q] = 1));
+      if (P.length < 3) return ((MIL.cur = ""), H.map(row).join(""));
+      ((MIL.cur = txt), (MIL.up = up || (() => {})));
+      MIL.SM[txt] ||
+        (MIL.SM[txt] = {
+          y: 1,
+          id,
+          t: "",
+          op: 1,
+          words: H.map(row).join(""),
+          note: "יידיש – פירוש המילים לפי המילון." + (aiProv() && txt.length < 4e3 ? ' <button type="button" class="mil-k" data-milk="ai">תרגום שוטף בבינה</button>' : ""),
+        });
+      return H.length ? MIL.sentHtml(txt) : "";
+    },
+    show: (h) => h.pre + h.t[0] + (h.t[2] ? "; " + h.t[2] : ""),
+  };
+  const y0 = (id) => {
+    try {
+      const X = y[id];
+      return X ? m(aiTxt(X)) : "";
+    } catch (t) {
+      return "";
+    }
+  };
   // 📖 מילון ארמי–עברי: מסמנים מילה (לחיצה ארוכה) – והפירוש מופיע מעל סרגל הסימון; כפתור לערך בספר הערוך. data/milon.json (gen_milon.py)
   // עד לאישור – רק במכשיר המנהל; אחרי האישור: MIL_ALL = true
   const MIL_ALL = !0;
@@ -38263,7 +38440,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       }
     },
     load() {
-      return this.p || (this.p = fetch("data/milon.json").then((t) => t.json()).then((t) => (this.d = t)).catch(() => (this.p = null)));
+      return this.p || (this.p = Promise.all([fetch("data/milon.json").then((t) => t.json()), YID.load()]).then((t) => (this.d = t[0])).catch(() => (this.p = null)));
     },
     norm: (t) => t.replace(/[\u0591-\u05bd\u05bf-\u05c7\u200d]/g, "").replace(/[־\s]+/g, " ").replace(/[^א-ת׳״'" ]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/['"]+(?= |$)|(^| )['"]+/g, "$1").trim(),
     PRE: { ו: "ו", ד: "ש / של", ש: "ש", ל: "ל", ב: "ב", כ: "כ", מ: "מ", ה: "ה", א: "על" },
@@ -38399,7 +38576,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       if (!c) return "";
       const w = c.words || "";
       return (
-        '<div class="mil-s">' + (c.wait ? '<span class="ai-spin"></span> מתרגם את המשפט…' : o(c.t)) + "</div>" +
+        (c.wait || c.t ? '<div class="mil-s">' : '<div class="mil-s" hidden>') + (c.wait ? '<span class="ai-spin"></span> מתרגם את המשפט…' : o(c.t)) + "</div>" +
         (c.note && !c.wait ? '<div class="mil-n">' + c.note + "</div>" : "") +
         (w ? '<button type="button" class="mil-wb' + (c.op ? " op" : "") + '" data-milw="1">מילה במילה <i>▾</i></button><div class="mil-w"' + (c.op ? "" : " hidden") + ">" + w + "</div>" : "")
       );
@@ -38443,7 +38620,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const X = id && y[id],
         ctx = X ? aiTxt(X).slice(0, 5e3) : "";
       aiCall(
-        "אתה מתרגם מארמית של הש״ס, המדרש והזוהר ללשון הקודש ברורה ופשוטה. תרגם נאמן ללשון, על פי הפשט ועל פי רש״י כשזו גמרא. אל תוסיף ביאור, חידוש, דין או רעיון שאינו כתוב. מילים שכבר בלשון הקודש השאר כמו שהן. אם מילה מסופקת – סמן אחריה (?).",
+        c.y ? "אתה מתרגם מיידיש חסידית ישנה (כתיב של לפני מאה שנה, מעורבת בלשון הקודש) לעברית ברורה ופשוטה. תרגם נאמן ללשון ולכוונה, בלשון של כבוד. אל תוסיף ביאור, חידוש, דין או רעיון שאינו כתוב. את החלקים שכבר בלשון הקודש השאר כמו שהם. אם מילה אינה ברורה – השאר אותה כמו שהיא ואל תנחש." : "אתה מתרגם מארמית של הש״ס, המדרש והזוהר ללשון הקודש ברורה ופשוטה. תרגם נאמן ללשון, על פי הפשט ועל פי רש״י כשזו גמרא. אל תוסיף ביאור, חידוש, דין או רעיון שאינו כתוב. מילים שכבר בלשון הקודש השאר כמו שהן. אם מילה מסופקת – סמן אחריה (?).",
         (ctx ? "ההקשר (לא לתרגם אותו, רק להבין ממנו):\n" + ctx + "\n\n" : "") + "תרגם רק את הקטע המסומן:\n«" + txt + "»\n\nהחזר בדיוק בתבנית הזאת, בלי שום דבר נוסף:\nשורה ראשונה: התרגום הרציף של כל הקטע.\nאחריה שורה שכתוב בה רק ===\nואחריה, לפי הסדר, שורה לכל מילה או ביטוי בארמית: המילה = פירושה כאן",
         2500,
       )
@@ -38453,7 +38630,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           c.t = t.replace(/\*\*/g, "").replace(/^[«"]|[»"]$/g, "").trim();
           const L = (w || "").split("\n").map((x) => x.replace(/^[-*•\d.\s]+/, "").replace(/\*\*/g, "").split(/\s*=\s*/)).filter((x) => x.length > 1 && x[0] && x[1]);
           L.length && (c.words = L.map((x) => row(x[0], x.slice(1).join(" = "))).join(""));
-          c.note = "תרגום בינה מלאכותית. כדאי לבדוק מול המפרשים.";
+          c.note = c.y ? "תרגום בינה מלאכותית מיידיש. ייתכנו טעויות." : "תרגום בינה מלאכותית. כדאי לבדוק מול המפרשים.";
         })
         .catch((e) => fail("התרגום השוטף לא זמין" + (e && e.message ? ": " + e.message : ".")))
         .then(() => ((c.wait = 0), up()));
@@ -38462,6 +38639,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       const q = this.norm(txt),
         w = q.split(" ").length;
       if (!q) return "";
+      if (YID.is(txt, id)) return YID.html(txt, id, up);
       if (w > 2 && !Object.prototype.hasOwnProperty.call(this.d.w, q)) {
         this.cur = txt;
         this.up = up || (() => {});
