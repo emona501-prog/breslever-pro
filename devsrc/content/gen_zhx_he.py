@@ -18,7 +18,9 @@ for v,he in R.items():
     if he: put(int(v),he,0)
 OWN={}
 for f in sorted(glob.glob(HERE+'/zohar_he/V*.txt')):
-    v=int(re.search(r'V(\d+)',f)[1]); OWN[v]={'0.'+l.split('|',1)[0]:esc(l.rstrip('\n').split('|',1)[1]) for l in open(f,encoding='utf-8') if '|' in l}; k0=next(iter(OWN[v])); OWN[v][k0]='<small>(תרגום מילולי שלנו, בלי ביאור)</small> '+OWN[v][k0]; put(v,OWN[v],1)
+    v=int(re.search(r'V(\d+)',f)[1]); OWN[v]={('' if l.split('|',1)[0].count('.')>1 else '0.')+l.split('|',1)[0]:esc(l.rstrip('\n').split('|',1)[1]) for l in open(f,encoding='utf-8') if '|' in l}; k0=next(iter(OWN[v])); OWN[v][k0]='<small>(תרגום מילולי שלנו, בלי ביאור)</small> '+OWN[v][k0]; put(v,OWN[v],1)
+# אדרא זוטא (V129) מתוך התרגום של פרשת האזינו (V125): /tmp/v129.json
+if os.path.exists('/tmp/v129.json'): put(129,json.load(open('/tmp/v129.json')),1)
 # המקבילה בגוף הזוהר (/tmp/zrev.json – rev.py)
 if os.path.exists('/tmp/zrev.json'):
     for v,he in json.load(open('/tmp/zrev.json')).items(): put(int(v),he,0)
