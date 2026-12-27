@@ -7,7 +7,7 @@ nq=lambda t: re.sub('[֑-ׇ]','',t)
 G=dict(zip('אבגדהוזחטיכלמנסעפצקרשת',[1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400])); gem=lambda t: sum(G.get(x,0) for x in t)
 FIN=str.maketrans('ךםןףץ','כמנפצ')
 def wd(t):
-    t=nq(re.sub('<[^>]+>',' ',t)).replace('־',' ').replace('-',' ')
+    t=nq(re.sub('<[^>]+>',' ',t).replace('־',' ')).replace('-',' ')
     t=re.sub(r"(?<![א-ת])ה['׳](?![א-ת])",' יהוה ',t); t=re.sub(r"(?<![א-ת])ד['׳](?![א-ת])",' יהוה ',t)
     r=[]
     for w in re.findall(r"[א-ת]+(?:[\"״'׳][א-ת]+)*",t):
@@ -56,7 +56,9 @@ def parse(t,last):
     mm=re.match('^שם(?: ('+NUM+'))?$',t)
     if mm and last: return (last[0],last[1],gem(mm.group(1)) if mm.group(1) else None)
     return None
-GR={'chasidut':'h','musar':'m','kabbalah':'k','ramchal':'r'}
+GR={'chasidut':'h','musar':'m','kabbalah':'k','ramchal':'r','hida':'d'}
+HD='/home/claude/hidasrc'   # ספרי החיד"א מספריא (ראו gen_hida.py)
+HDIR={'Hida '+x for x in ('Nachal Kedumim','Penei David','Nachal Sorek','Tzaverei Shalal','Nachal Eshkol')}   # משובצים בטקסט מלא
 IDX=collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list)))   # vi → key → grp → refs
 st=collections.Counter()
 PK={re.sub('[וי]','',p):p for p in PAR if p}
@@ -87,7 +89,7 @@ def add(g,k,ref):
     L.append(ref); st[g]+=1
 for vi,b in enumerate(B):
     g=b and GR.get(b.get('cat'))
-    if not g: continue
+    if not g or b.get('mkey') in HDIR: continue
     for si,sc in enumerate(json.load(open(glob.glob(W+'b*_V%d.*.json'%vi)[0]))):
         for ci,ch in enumerate(sc['c']):
             last=None; P=parsha(ch['t'],sc.get('short')) if g=='h' else None
@@ -147,8 +149,8 @@ for f in sorted(os.listdir(SRC)):
     for p,nm in (('Marot_HaTzoveot_on_','אלשיך – מראות הצובאות'),('Romemot_El_on_','אלשיך – רוממות אל'),('Rav_Peninim_on_','אלשיך – רב פנינים'),('Chelkat_Mechokek_on_Job','אלשיך – חלקת מחוקק'),('Devarim_Nichumim_on_','אלשיך – דברים ניחומים'),('Devarim_Tovim_on_','אלשיך – דברים טובים'),('Einei_Moshe_on_','אלשיך – עיני משה'),('Masat_Moshe_on_','אלשיך – משאת משה'),('Shoshanat_HaAmakim_on_','אלשיך – שושנת העמקים'),('Chavatzelet_HaSharon_on_','אלשיך – חבצלת השרון')):
         if f.startswith(p):
             bk=EN[f.split('_on_')[1]]; verses('a',nm,bk,J(f))
-    if f.startswith('Chomat_Anakh_on_') and not f.endswith('Torah'): verses('k','חומת אנך (החיד"א)',EN[f[16:]],J(f))
-torah('h','באר מים חיים','Be_er_Mayim_Chaim'); torah('k','רבינו בחיי','Rabbeinu_Bahya'); torah('k','צרור המור','Tzror_HaMor_on_Torah'); torah('k','שפתי כהן','Siftei_Kohen_on_Torah'); torah('k','חומת אנך (החיד"א)','Chomat_Anakh_on_Torah')
+    if f.startswith('Chomat_Anakh_on_') and not f.endswith('Torah'): verses('d','חומת אנך',EN[f[16:]],J(f))
+torah('h','באר מים חיים','Be_er_Mayim_Chaim'); torah('k','רבינו בחיי','Rabbeinu_Bahya'); torah('k','צרור המור','Tzror_HaMor_on_Torah'); torah('k','שפתי כהן','Siftei_Kohen_on_Torah'); torah('d','חומת אנך','Chomat_Anakh_on_Torah')
 # ספרים לפי פרשה: הפסקה משויכת לפסוק שבו היא פותחת; פסקאות המשך מצטרפות אליה
 PE={'Bereshit':'בראשית','Noach':'נח','Lech Lecha':'לך לך','Vayera':'וירא','Chayei Sara':'חיי שרה','Toldot':'תולדות','Vayetzei':'ויצא','Vayishlach':'וישלח','Vayeshev':'וישב','Miketz':'מקץ','Vayigash':'ויגש','Vayechi':'ויחי','Shemot':'שמות','Vaera':'וארא','Bo':'בא','Beshalach':'בשלח','Yitro':'יתרו','Mishpatim':'משפטים','Terumah':'תרומה','Tetzaveh':'תצוה','Ki Tisa':'כי תשא','Vayakhel':'ויקהל','Pekudei':'פקודי','Vayikra':'ויקרא','Tzav':'צו','Shmini':'שמיני','Tazria':'תזריע','Metzora':'מצורע','Achrei Mot':'אחרי מות','Kedoshim':'קדושים','Emor':'אמור','Behar':'בהר','Bechukotai':'בחוקותי','Bamidbar':'במדבר','Nasso':'נשא',"Beha'alotcha":'בהעלותך',"Sh'lach":'שלח','Korach':'קרח','Chukat':'חקת','Balak':'בלק','Pinchas':'פנחס','Matot':'מטות','Masei':'מסעי','Devarim':'דברים','Vaetchanan':'ואתחנן','Eikev':'עקב',"Re'eh":'ראה','Shoftim':'שופטים','Ki Teitzei':'כי תצא','Ki Tavo':'כי תבוא','Nitzavim':'נצבים','Vayeilech':'וילך',"Ha'Azinu":'האזינו',"V'Zot HaBerachah":'וזאת הברכה'}
 miss=set()
@@ -168,13 +170,61 @@ for g,nm,f in (('k','ריקאנטי','Recanati_on_the_Torah'),('k','שער הפ�
             elif cur and len(buf)<14 and sum(map(len,buf))<9000: buf.append(x)
         fin()
     print(nm,'paras',tp,'linked',lk)
+# ספרי החיד"א: נחל קדומים, נחל אשכול – לפי פסוק; פני דוד – הפסוק פותח כל סימן; נחל שורק וצוארי שלל – על ההפטרות
+JH=lambda f: json.load(open(HD+'/'+f+'.json'))
+for q,v in JH('Nachal_Kedumim_on_Torah')['text'].items():
+    if q in EN: verses('d','נחל קדומים',EN[q],v)
+for q,bk in (('Song_of_Songs','שיר השירים'),('Ruth','רות'),('Lamentations','איכה'),('Ecclesiastes','קהלת'),('Esther','אסתר')): verses('d','נחל אשכול',bk,JH('Nachal_Eshkol_on_'+q)['text'])
+def pks(q):
+    q=re.sub(r'\s+',' ',q); r=[]
+    for a,h in sorted(PE.items(),key=lambda z:-len(z[0])):
+        if re.search(r'(^| )'+re.escape(a)+r'( |$)',q): r+=PAR.get(parsha(h),[]); q=q.replace(a,'')
+    return r
+tp=lk=0; bad=[]
+for q,v in JH('Penei_David')['text'].items():
+    if not isinstance(v,dict): continue
+    for p,cs in v.items():
+        KS=pks(p); assert KS,p; cur=None
+        for c0 in cs:
+            x=list(fl(c0))
+            if not x: continue
+            tp+=1; r,k=run(wd(x[0])[:14],KS,2,2)
+            if not k or (r<3 and len(wd(x[0]))>3): k=lead(x[1],KS) if len(x)>1 else None
+            if k: lk+=1; put('d','פני דוד',k,x)
+            else: bad.append((p,x[0][:60]))
+print('פני דוד',tp,lk,bad[:8])
+NV=[k for k in VM if 82<VM[k][0] and k[0] not in ('בראשית','שמות','ויקרא','במדבר','דברים')]; _ix=collections.defaultdict(set)
+for k in NV:
+    for i in range(len(VW[k])-1): _ix[tuple(VW[k][i:i+2])].add(k)
+def hopen(x):
+    mb=re.match(r'\s*(?:[א-ת]{1,3}\.\s*)?<b>(.*?)</b>',x,re.S); return wd(mb.group(1))[:12] if mb else wd(re.sub(r'^[א-ת]{1,3}\.\s*','',x))[:10]
+for f,nm in (('Nachal_Sorek','נחל שורק'),('Tzaverei_Shalal','צוארי שלל')):
+    tp=lk=0; bad=[]
+    for q,v in JH(f)['text'].items():
+        if 'Title' in q: continue
+        IT=[list(fl(x)) for x in v]; IT=[x for x in IT if x]; vote=collections.Counter(); W1=[]
+        for x in IT:
+            ws=hopen(x[0]); cand=set().union(*[_ix.get(tuple(ws[i:i+2]),()) for i in range(min(3,max(0,len(ws)-1)))]) if len(ws)>1 else set(); W1.append((ws,cand))
+            z=sorted(((run(ws,[k],2,3)[0],k) for k in cand),key=lambda t:-t[0])
+            if z:
+                for r,k in z:
+                    if r==z[0][0]: vote[k[0]]+=r/(len([1 for t in z if t[0]==z[0][0]]))
+        if not vote: bad.append((q,IT[0][0][:60])); tp+=len(IT); continue
+        bk=vote.most_common(1)[0][0]; cur=None
+        for x,(ws,cand) in zip(IT,W1):
+            tp+=1; r,k=run(ws,sorted(k for k in cand if k[0]==bk),2,3)
+            if not k:
+                r,k=run(ws,sorted(cand),3,3)
+            if k: lk+=1; put('d',nm,k,[re.sub(r'^\s*[א-ת]{1,3}\.\s*(?=<b>)','',x[0])]+x[1:])
+            else: bad.append((q,x[0][:60]))
+    print(nm,tp,lk,bad[:8])
 print('direct',dict(cnt)); print('unmapped',sorted(miss)[:60])
 os.makedirs(W+'cmx',exist_ok=True)
 for x in glob.glob(W+'cmx/*.json'): os.remove(x)
 tot=0
 for vi in sorted(set(IDX)|set(DIR)):
     ix={}; fs={}
-    for g in 'ahkmr':
+    for g in 'ahdkmr':
         D=DIR[vi].get(g) if vi in DIR else None
         if D:
             js=json.dumps({'n':NM[g],'c':{k:[[NM[g].index(a),t] for a,t in v] for k,v in D.items()}},ensure_ascii=False,separators=(',',':')); fn='cmx/V%d%s.%s.json'%(vi,g,hashlib.md5(js.encode()).hexdigest()[:8]); open(W+fn,'w',encoding='utf-8').write(js); fs[g]=fn; tot+=len(js.encode())

@@ -427,7 +427,7 @@ try {
     document.documentElement.classList.add("simple");
     2 === SIMPLE && document.documentElement.classList.add("simple-br");
     if (2 === SIMPLE) {
-      const H = ["tanach", "mishna", "gemara", "milon", "midrash", "dorot", "zohar", "kabbalah", "sa", "musar", "ramchal", "chasidut"];
+      const H = ["tanach", "mishna", "gemara", "milon", "midrash", "dorot", "zohar", "kabbalah", "sa", "musar", "ramchal", "hida", "chasidut"];
       (BOOK.books || []).forEach((b) => b && H.includes(b.cat) && (b.hidden = !0));
       BOOK.libTabs = (BOOK.libTabs || []).filter((t) => !H.includes(t.id));
     }
@@ -7089,7 +7089,7 @@ function MAIN(t) {
   }
   // 📚 אלשיך · חסידות · קבלה · מוסר · רמח"ל על הפסוק: אינדקס קטן לכל ספר; הטקסט נטען רק כשפותחים
   const CMX = { c: {}, p: {} },
-    CMN = { a: "האלשיך הקדוש", h: "חסידות", k: "קבלה", m: "מוסר", r: 'רמח"ל' };
+    CMN = { a: "האלשיך הקדוש", d: 'החיד"א', h: "חסידות", k: "קבלה", m: "מוסר", r: 'רמח"ל' };
   function cmxGet(fn) {
     return CMX.c[fn]
       ? Promise.resolve(CMX.c[fn])
@@ -7634,7 +7634,7 @@ function MAIN(t) {
         i = (e, i) => '<button type="button" data-mgm="' + e + '"' + (t === e ? ' class="on"' : "") + ">" + i + "</button>";
       return (
         '<div class="tn-bar">' +
-        i("std", "mishna" === e.cat ? "📖 משנה ומפרשים" : "gemara" === e.cat ? "📖 גמרא ומפרשים" : "📖 פסוק ומפרשים") +
+        i("std", "mishna" === e.cat ? "📖 משנה ומפרשים" : "gemara" === e.cat ? "📖 גמרא ומפרשים" : "midrash" === e.cat ? "📖 הלכה ומפרשים" : "📖 פסוק ומפרשים") +
         i("clean", "✨ תצוגה נקייה") +
         i("all", "📚 הכול פתוח") +
         '<button type="button" data-mgsolo="' + $t.indexOf(e) + '">מפרש לבדו</button>' +
@@ -30662,6 +30662,8 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-27i", '<img class="ch-ic" src="ic/books.webp" alt="">', 'לשונית חדשה: ספרי החיד"א', '16 ספרים של החיד"א הקדוש, ובהם עבודת הקודש (מורה באצבע, צפורן שמיר, כף אחת ועוד), מדבר קדמות, דבש לפי, נחל קדומים, פני דוד, ראש דוד, פתח עינים ומראית העין. הפירושים משובצים גם במקומם: לשונית <b>החיד"א</b> מתחת לפסוקים בתנ"ך, ובגמרא ובמשנה בין המפרשים.'],
+      ["2026-12-27j", '<img class="ch-ic" src="ic/gem.webp" alt="">', "חדש בגמרא: חסידות, קבלה, מוסר ורמח\"ל על מאמרי חז\"ל", "מתחת לקטעי הגמרא נוספו לשוניות עם הספרים שמביאים את המאמר ומדברים עליו. לחיצה על שם הספר פותחת אותו."],
       ["2026-12-27h", '<img class="ch-ic" src="ic/books.webp" alt="">', "הזוהר הקדוש: עוד תרגום ללשון הקודש", "נוסף תרגום ללשון הקודש ל<b>ספרא דצניעותא</b> ול<b>אדרא זוטא</b> (גם בפרשת האזינו), ולרוב הקטעים ב<b>מדרש הנעלם</b>, ברעיא מהימנא ובסתרי אותיות, ולחלק מסתרי תורה, מהתוספות ומההשמטות. בוחרים למעלה: ארמית, לשון הקודש או משולב."],
       ["2026-12-27g", '<img class="ch-ic" src="ic/books.webp" alt="">', "חדש: מילון ארמי–עברי בסימון", "מסמנים מילה או כמה שורות בגמרא, בזוהר ובכל ספר – ומקבלים מיד תרגום מילולי מהמילון, בלי אינטרנט. אפשר לפתוח גם פירוש מילה במילה."],
       ["2026-12-27f", '<img class="ch-ic" src="ic/gem.webp" alt="">', "מסך חדש לזמני השבת", "כל זמני השבת בכרטיס אחד נקי: הפרשה וההפטרה, הדלקת נרות, צאת השבת ורבנו תם, עם בחירת מנהג, לוח ועיר, ושיתוף."],
