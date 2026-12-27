@@ -374,6 +374,18 @@ const NAT = {
       return /cancel/i.test(String((t && t.message) || t));
     }
   },
+  async shareImages(F, i) {
+    const c = this.P("Filesystem"),
+      l = this.P("Share");
+    if (!c || !l) return !1;
+    try {
+      const U = [];
+      for (const f of F) U.push((await c.writeFile({ path: f[0], data: await this.b64(f[1]), directory: "CACHE" })).uri);
+      return (await l.share(1 === U.length ? { text: i || "", files: U, url: U[0], dialogTitle: "שיתוף תמונה" } : { text: i || "", files: U, dialogTitle: "שיתוף תמונות" }), !0);
+    } catch (t) {
+      return /cancel/i.test(String((t && t.message) || t));
+    }
+  },
   openUrl(t) {
     const e = this.P("AppLauncher"),
       i = this.P("Browser");
@@ -2372,6 +2384,7 @@ function MAIN(t) {
   window.addEventListener("popstate", (t) => {
     if (Rt) return void Rt--;
     if (l("#styV")) return void styClose(1);
+    if (l("#dzV")) return l("#dzV").classList.contains("big") ? (l("#dzV").classList.remove("big"), void history.pushState({ v: Bt.v, p: Bt.p, dz: 1 }, "")) : void dzClose(1);
     if (Gt) return void Wt(!0);
     if (!l("#printPreview").classList.contains("hidden")) return (l("#printPreview").classList.add("hidden"), void ($a = !1));
     const e = t.state || { v: "home", p: {}, root: !0 };
@@ -25838,10 +25851,14 @@ function doGet(e){
           box = l("#dibBox", w);
         if (!box) return;
         let bk = null,
-          mx = 30;
+          mx = 30,
+          pk = !1;
+        const sel = new Map(),
+          rk = (r) => r[0] + ":" + r[1] + ":" + r[3];
         const draw = () => {
           const L = R.filter((r) => null === bk || r[0] === bk).sort((a, b) => b[5] - a[5]);
           box.innerHTML =
+            (dzOn() && R.length ? '<button type="button" class="dib-ds' + (pk ? " on" : "") + '" data-dpk><img src="ic/frame.webp" alt=""><span>' + (pk ? "לבטל את הבחירה" : "ליצור דף מעוצב מדיבורים נבחרים") + "</span></button>" + (pk ? '<div class="sh-sub">סמנו בריבוע את הדיבורים שייכנסו לדף. לחיצה על הטקסט פותחת אותו לקריאה.</div>' : "") : "") +
             (B.length > 1
               ? '<div class="mg-tabs">' +
                 [null].concat(B).map((v) => '<button type="button" data-dbk="' + (null === v ? "" : v) + '"' + (v === bk ? ' class="on"' : "") + ">" + (null === v ? "הכול · " + R.length : o(m(g(($t[v] || {}).title || ""))) + " · " + R.filter((r) => r[0] === v).length) + "</button>").join("") +
@@ -25855,18 +25872,34 @@ function doGet(e){
                   it = ch && ch.i[ii],
                   tt = [m(g(($t[r[0]] || {}).title || "")), sec && m(g(sec.short || "")), ch && !(it && it.n && / – /.test(ch.t || "")) && m(g(ch.t || "")), it && it.n].filter((a, i, A) => a && A.indexOf(a) === i).join(" · ");
                 return (
-                  '<div class="mdx-i mdx-acc dib-i"><button type="button" class="dib-h" aria-expanded="false"><span>' + o(r[4]) + "</span><small>" + o(tt) + '</small></button><div class="mdx-t"><div class="cmx-tx" data-rf="' + r[0] + ":" + r[1] + ":" + r[2] + ":" + r[3] + '" data-full="1"></div><div style="margin-top:6px"><button type="button" class="btn sm" data-dgo="v' + r[0] + "g" + r[1] + '">לפתוח בספר עצמו ‹</button></div></div></div>'
+                  '<div class="mdx-i mdx-acc dib-i' + (pk ? " pk" : "") + '">' + (pk ? '<label class="dib-ck"><input type="checkbox" data-dck="' + rk(r) + '"' + (sel.has(rk(r)) ? " checked" : "") + ' aria-label="לבחור את הדיבור"></label>' : "") + '<button type="button" class="dib-h" aria-expanded="false"><span>' + o(r[4]) + "</span><small>" + o(tt) + '</small></button><div class="mdx-t"><div class="cmx-tx" data-rf="' + r[0] + ":" + r[1] + ":" + r[2] + ":" + r[3] + '" data-full="1"></div><div style="margin-top:6px"><button type="button" class="btn sm" data-dgo="v' + r[0] + "g" + r[1] + '">לפתוח בספר עצמו ‹</button></div></div></div>'
                 );
               })
               .join("") +
             (L.length > mx ? '<div class="row2"><button type="button" class="btn" data-dmore>עוד (' + (L.length - mx) + ")</button></div>" : "") +
-            '<div class="sh-sub" style="margin-top:10px">הרשימה נאספה לפי השם שכתוב בספרים. ייתכן שמדי פעם יופיע קטע על אדם אחר באותו שם.</div>';
+            '<div class="sh-sub" style="margin-top:10px">הרשימה נאספה לפי השם שכתוב בספרים. ייתכן שמדי פעם יופיע קטע על אדם אחר באותו שם.</div>' +
+            (pk ? '<div class="dib-bar"><span id="dibN"></span><button type="button" class="btn pri" data-dgn>להמשיך לעיצוב ‹</button></div>' : "");
+          cnt();
+        };
+        const cnt = () => {
+          const N = l("#dibN", box);
+          N && ((N.textContent = sel.size ? (1 === sel.size ? "נבחר דיבור אחד" : "נבחרו " + sel.size + " דיבורים") : "עוד לא נבחרו דיבורים"), (l("[data-dgn]", box).disabled = !sel.size));
         };
         draw();
+        box.onchange = (e) => {
+          const k = e.target.dataset && e.target.dataset.dck;
+          if (!k) return;
+          if (!e.target.checked) sel.delete(k);
+          else if (sel.size >= 40) ((e.target.checked = !1), st("אפשר לבחור עד 40 דיבורים בדף אחד", 3e3));
+          else sel.set(k, R.find((r) => rk(r) === k));
+          cnt();
+        };
         box.onclick = (e) => {
-          const t = e.target.closest("[data-dbk],[data-dmore],[data-dgo],.dib-h");
+          const t = e.target.closest("[data-dbk],[data-dmore],[data-dgo],[data-dpk],[data-dgn],.dib-h");
           if (!t) return;
           if (t.dataset.dgo) return (Wt(), void setTimeout(() => Ye(t.dataset.dgo), 230));
+          if (null != t.dataset.dpk) return ((pk = !pk) || sel.clear(), draw());
+          if (null != t.dataset.dgn) return void (sel.size && dzOpen(x, [...sel.values()]));
           if (null != t.dataset.dmore) return ((mx += 60), draw());
           if (null != t.dataset.dbk) return ((bk = "" === t.dataset.dbk ? null : +t.dataset.dbk), (mx = 30), draw());
           const op = t.parentElement.classList.toggle("op"),
@@ -25880,6 +25913,391 @@ function doGet(e){
         const b = l("#dibBox", w);
         b && (b.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון. בדקו את החיבור ונסו שוב.</div>');
       });
+  }
+  // 🖼 "דף מעוצב": מסמנים דיבורים של צדיק אחד, ונוצר דף (או כמה דפים) עם השם בגדול, הדיבורים, המקורות והקרדיט – לתמונות, ל-PDF ולהדפסה
+  const DZ_ALL = !1, // נפתח לכולם אחרי אישור
+    dzOn = () => DZ_ALL || !!s.get("ghTok", ""),
+    DZ_TH = [
+      { n: "קלף", bg: ["#fdf6e4", "#efdfb8"], ink: "#33230f", ac: "#8f5f14", sub: "#73572e", fr: "#b38a3e" },
+      { n: "לבן להדפסה", bg: ["#ffffff", "#ffffff"], ink: "#1c1a17", ac: "#8a5d12", sub: "#5d5547", fr: "#b08a45" },
+      { n: "לילה וזהב", bg: ["#1b2850", "#0b1230"], ink: "#f6efdc", ac: "#f3d78e", sub: "#c9d2ea", fr: "#d8b25c", dk: 1 },
+      { n: "תכלת", bg: ["#f3f9ff", "#c9e1f8"], ink: "#14284a", ac: "#28539a", sub: "#3d5577", fr: "#7ea6d6" },
+    ],
+    DZ_F = { a4: [1240, 1754, "דף A4"], st: [1080, 1920, "סטטוס"] },
+    DZ_FT = "'Frank Ruhl Libre','David Libre',serif",
+    DZ_UI = "'Heebo',system-ui,sans-serif",
+    dzImg = {};
+  let dz = null;
+  function dzLoad() {
+    const L = { candle: "ic/candle.webp", app: "ic/qr_app.png", yt: "ic/qr_yt.png" };
+    return Promise.all(
+      Object.keys(L)
+        .map(
+          (k) =>
+            new Promise((ok) => {
+              if (dzImg[k]) return ok();
+              const i = new Image();
+              ((i.onload = () => ((dzImg[k] = i), ok())), (i.onerror = () => ok()), (i.src = L[k]));
+            }),
+        )
+        .concat(["400 40px 'Frank Ruhl Libre'", "700 40px 'Frank Ruhl Libre'", "700 40px 'Heebo'"].map((f) => (document.fonts && document.fonts.load ? document.fonts.load(f, "אבג").catch(() => {}) : 0))),
+    );
+  }
+  function dzPlain(h) {
+    const d = document.createElement("div");
+    d.innerHTML = String(h).replace(/<sup class="fnr">.*?<\/sup>/g, "").replace(/<br\s*\/?>/g, " ");
+    return d.textContent.replace(/\s+/g, " ").trim();
+  }
+  // הטקסט של דיבור אחד: p = הפסקה שבה הוא מוזכר, all = כל הדיבור
+  function dzText(r) {
+    const [si, ci, ii] = r[1].split(".").map(Number),
+      sec = n.find((q) => q && q.id === "v" + r[0] + "g" + si),
+      ch = sec && sec.c[ci],
+      it = ch && ch.i[ii],
+      P = ((it && it.b) || []).filter((b) => "p" === b[0]).map((b) => dzPlain(b[1])),
+      nm = [m(g(($t[r[0]] || {}).title || "")), sec && m(g(sec.short || "")), ch && !(it && it.n && / – /.test(ch.t || "")) && m(g(ch.t || "")), it && it.n && m(g(it.n))]
+        .map((t) => (t ? String(t).replace(/^\s*\*\s*|\s*\*\s*$/g, "").replace(/^([^[\]]*)\]\s*$/, "$1").trim() : ""))
+        .filter((a, i, A) => a && A.indexOf(a) === i),
+      all = P.filter(Boolean).join("\n"),
+      p = P[r[3]] || P.find(Boolean) || "";
+    return { p, all, src: nm.join(" · "), full: all.length <= 1200 };
+  }
+  // התאריך והשם כפי שהם בלוח ההילולות
+  function dzHil(x) {
+    try {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      for (let i = 0; i < 386; i++, d.setDate(d.getDate() + 1)) {
+        const t = _o(Po(d)).find((t) => dibFind(t) === x);
+        if (t) return { nm: dzPlain(Xo(t)).replace(/\s*\([^)]*\)/g, "").trim(), dt: String(is(d)).replace(/\s+\S+$/, "") };
+      }
+    } catch (t) {}
+    return {};
+  }
+  function dzWrap(c, txt, W, F, FB) {
+    const out = [];
+    String(txt)
+      .split(/\n+/)
+      .filter((t) => t.trim())
+      .forEach((par, pi) => {
+        const ws = par.trim().split(/\s+/);
+        let ln = [],
+          w = 0;
+        c.font = F;
+        const sp = c.measureText(" ").width;
+        ws.forEach((t, i) => {
+          const b = FB && 0 === pi && 0 === i;
+          c.font = b ? FB : F;
+          const q = c.measureText(t).width;
+          ln.length && w + sp + q > W && (out.push({ ln, w, sp }), (ln = []), (w = 0));
+          (ln.push([t, q, b]), (w += (ln.length > 1 ? sp : 0) + q));
+        });
+        ln.length && out.push({ ln, w, sp, end: 1 });
+      });
+    return out;
+  }
+  function dzLayout(D, f) {
+    const [W, H] = DZ_F[D.fmt],
+      c = document.createElement("canvas").getContext("2d"),
+      mx = D.fmt === "a4" ? 120 : 100,
+      top = D.fmt === "a4" ? 120 : 150,
+      bot = H - (D.fmt === "a4" ? 120 : 150),
+      TW = W - 2 * mx,
+      fs = D.fs * f,
+      lh = fs * 1.5,
+      F = "400 " + fs + "px " + DZ_FT,
+      FB = "700 " + Math.round(fs * 1.35) + "px " + DZ_FT,
+      ss = Math.max(22, fs * 0.62),
+      SF = "700 " + ss + "px " + DZ_UI,
+      CR = 330,
+      pages = [[]];
+    c.direction = "rtl";
+    let y = top,
+      P = pages[0],
+      np = () => ((P = []), pages.push(P), (y = top + 20));
+    // כותרת
+    (P.push({ k: "bsd", y: top - 8 }), (y += 6), P.push({ k: "img", y, h: 96 }), (y += 116));
+    (P.push({ k: "c", y: y + 34, t: "דיבורים וסיפורים על", f: "500 36px " + DZ_FT, c: "sub" }), (y += 52));
+    let ns = 132,
+      NL;
+    for (; ns > 58; ns -= 4) {
+      NL = dzWrap(c, D.name, TW - 20, "700 " + ns + "px " + DZ_FT);
+      if (NL.length <= (ns > 96 ? 1 : 2)) break;
+    }
+    NL.forEach((q) => (P.push({ k: "c", y: y + ns * 0.9, t: q.ln.map((t) => t[0]).join(" "), f: "700 " + ns + "px " + DZ_FT, c: "ac" }), (y += ns * 1.12)));
+    D.sub && dzWrap(c, D.sub, TW, "500 40px " + DZ_FT).forEach((q) => (P.push({ k: "c", y: y + 42, t: q.ln.map((t) => t[0]).join(" "), f: "500 40px " + DZ_FT, c: "sub" }), (y += 52)));
+    ((y += 30), P.push({ k: "div", y }), (y += 40));
+    // הדיבורים
+    D.items.forEach((it, i) => {
+      const L = dzWrap(c, it.t, TW, F, FB),
+        S = D.src && it.src ? dzWrap(c, it.src, TW * 0.9, SF) : [],
+        sh = S.length * ss * 1.35 + (S.length ? 10 : 0);
+      if (!L.length) return;
+      if (i) {
+        if (y + 46 + 2 * lh > bot) np();
+        else (P.push({ k: "orn", y: y + 20 }), (y += 46));
+      }
+      L.forEach((q, j) => {
+        const last = j === L.length - 1,
+          need = lh + (last ? sh : 0) + (0 === j && L.length > 1 ? lh : 0);
+        (y + need > bot && np(), P.push({ k: "t", y: y + fs * 1.08, q, F, FB, W: TW, x: W - mx, tx: 1 }), (y += lh), q.end && !last && (y += fs * 0.25));
+      });
+      S.length && ((y += 10), S.forEach((q) => (P.push({ k: "s", y: y + ss, t: q.ln.map((t) => t[0]).join(" "), f: SF, x: mx }), (y += ss * 1.35))));
+      y += 14;
+    });
+    if (y + CR - 36 > bot) np();
+    P.push({ k: "cr", y: bot - CR + 60 });
+    return { pages, W, H, free: bot - CR + 60 - y, tail: P.filter((t) => t.tx).length };
+  }
+  function dzFit(D) {
+    let L = dzLayout(D, 1);
+    if (1 === L.pages.length) {
+      // דף אחד – מגדילים את האותיות עד שהדף מתמלא
+      for (let f = 1.05; f <= 1.61; f += 0.05) {
+        const q = dzLayout(D, f);
+        if (q.pages.length > 1) break;
+        L = q;
+      }
+      return L;
+    }
+    // הקטנה קלה שחוסכת דף שלם
+    for (const f of [0.97, 0.94, 0.91]) {
+      const q = dzLayout(D, f);
+      if (q.pages.length < L.pages.length && (1 === q.pages.length || q.tail >= 4)) return q;
+    }
+    if (L.tail >= 4) return L;
+    for (const f of [0.97, 0.94, 0.91, 1.04, 1.08, 1.12]) {
+      const q = dzLayout(D, f);
+      if (1 === q.pages.length || q.tail >= 4) return q;
+    }
+    return L;
+  }
+  function dzDraw(cv, D, L, i, k) {
+    const { W, H } = L,
+      T = DZ_TH[D.th] || DZ_TH[0];
+    ((cv.width = Math.round(W * k)), (cv.height = Math.round(H * k)));
+    const c = cv.getContext("2d");
+    (c.scale(k, k), (c.direction = "rtl"), (c.textBaseline = "alphabetic"));
+    const G = c.createLinearGradient(0, 0, 0, H);
+    (G.addColorStop(0, T.bg[0]), G.addColorStop(1, T.bg[1]), (c.fillStyle = G), c.fillRect(0, 0, W, H));
+    // מסגרת כפולה עם פינות מעוגלות פנימה
+    const fr = (m_, r, w) => {
+      (c.beginPath(),
+        c.moveTo(m_ + r, m_),
+        c.lineTo(W - m_ - r, m_),
+        c.arc(W - m_, m_, r, Math.PI, Math.PI / 2, !0),
+        c.lineTo(W - m_, H - m_ - r),
+        c.arc(W - m_, H - m_, r, 1.5 * Math.PI, Math.PI, !0),
+        c.lineTo(m_ + r, H - m_),
+        c.arc(m_, H - m_, r, 0, 1.5 * Math.PI, !0),
+        c.lineTo(m_, m_ + r),
+        c.arc(m_, m_, r, Math.PI / 2, 0, !0),
+        c.closePath(),
+        (c.strokeStyle = T.fr),
+        (c.lineWidth = w),
+        c.stroke());
+    };
+    (fr(36, 44, 5), fr(52, 44, 1.6));
+    const dia = (x, y, r) => (c.save(), c.translate(x, y), c.rotate(Math.PI / 4), (c.fillStyle = T.fr), c.fillRect(-r, -r, 2 * r, 2 * r), c.restore());
+    [[46, 46], [W - 46, 46], [46, H - 46], [W - 46, H - 46]].forEach((p) => dia(p[0], p[1], 9));
+    const rule = (y, w) => {
+      ((c.strokeStyle = T.fr), (c.lineWidth = 2), c.beginPath(), c.moveTo(W / 2 - w, y), c.lineTo(W / 2 - 34, y), c.moveTo(W / 2 + 34, y), c.lineTo(W / 2 + w, y), c.stroke());
+      (dia(W / 2, y, 8), dia(W / 2 - 22, y, 4), dia(W / 2 + 22, y, 4));
+    };
+    L.pages[i].forEach((p) => {
+      if ("bsd" === p.k) ((c.textAlign = "right"), (c.font = "700 28px " + DZ_FT), (c.fillStyle = T.sub), c.fillText("בס״ד", W - 110, p.y + 8));
+      else if ("img" === p.k) {
+        const im = dzImg.candle;
+        if (im) {
+          const w = (p.h * im.naturalWidth) / im.naturalHeight;
+          c.drawImage(im, W / 2 - w / 2, p.y, w, p.h);
+        }
+      } else if ("c" === p.k) ((c.textAlign = "center"), (c.font = p.f), (c.fillStyle = T[p.c]), c.fillText(p.t, W / 2, p.y));
+      else if ("div" === p.k) rule(p.y, 0.3 * W);
+      else if ("orn" === p.k) (dia(W / 2, p.y, 6), dia(W / 2 - 24, p.y, 3.5), dia(W / 2 + 24, p.y, 3.5));
+      else if ("s" === p.k) ((c.textAlign = "left"), (c.font = p.f), (c.fillStyle = T.ac), c.fillText(p.t, p.x, p.y));
+      else if ("t" === p.k) {
+        const q = p.q,
+          gp = q.ln.length > 1 && !q.end ? (p.W - q.ln.reduce((t, e) => t + e[1], 0)) / (q.ln.length - 1) : q.sp;
+        let x = p.x;
+        ((c.textAlign = "right"), q.ln.forEach((t) => ((c.font = t[2] ? p.FB : p.F), (c.fillStyle = t[2] ? T.ac : T.ink), c.fillText(t[0], x, p.y), (x -= t[1] + gp))));
+      } else if ("cr" === p.k) {
+        const y = p.y;
+        (rule(y + 6, 0.3 * W), (c.textAlign = "center"), (c.font = "700 38px " + DZ_FT), (c.fillStyle = T.ac), c.fillText(D.fem ? "זְכוּתָהּ תָּגֵן עָלֵינוּ, אָמֵן" : "זְכוּתוֹ תָּגֵן עָלֵינוּ, אָמֵן", W / 2, y + 62));
+        const q = (im, x, a1, a2) => {
+          ((c.fillStyle = "#fff"), c.fillRect(x - 66, y + 72, 132, 132), im && ((c.imageSmoothingEnabled = !1), c.drawImage(im, x - 59, y + 79, 118, 118), (c.imageSmoothingEnabled = !0)));
+          ((c.font = "500 21px " + DZ_UI), (c.fillStyle = T.sub), c.fillText(a1, x, y + 230), (c.font = "800 23px " + DZ_UI), (c.fillStyle = T.ink), c.fillText(a2, x, y + 257));
+        };
+        const e = D.fmt === "a4" ? 215 : 185;
+        (q(dzImg.app, W - e, "אפליקציית", "ברסלב PRO"), q(dzImg.yt, e, "ערוץ היוטיוב", "גאולה וישועה"));
+        let ly = 0;
+        try {
+          ly = Or(c, W / 2, y + 80, 220, T.ink) || 0;
+        } catch (t) {}
+        const by = y + 82 + Math.min(ly, 110) + 34;
+        ((c.font = "500 24px " + DZ_UI), (c.fillStyle = T.sub), c.fillText("מוגש בהוקרה על ידי מערכת", W / 2, by), (c.font = "800 32px " + DZ_UI), (c.fillStyle = T.ink), c.fillText("חי אפליקציות", W / 2, by + 36), (c.font = "500 24px " + DZ_UI), (c.fillStyle = T.sub), c.fillText("לזיכוי הרבים", W / 2, by + 66));
+      }
+    });
+    if (L.pages.length > 1) {
+      const t = "דף " + (i + 1) + " מתוך " + L.pages.length + (i < L.pages.length - 1 ? "  ·  ברסלב PRO  ·  חי אפליקציות" : "");
+      ((c.textAlign = "center"), (c.font = "600 20px " + DZ_UI), (c.fillStyle = T.sub), c.fillText(t, W / 2, H - 70));
+    }
+  }
+  // PDF מתמונות JPEG (דף לכל תמונה)
+  function dzPdf(J) {
+    const enc = new TextEncoder(),
+      parts = [],
+      off = [];
+    let len = 0;
+    const put = (t) => {
+        const b = "string" == typeof t ? enc.encode(t) : t;
+        (parts.push(b), (len += b.length));
+      },
+      obj = (i, f) => ((off[i] = len), put(i + " 0 obj\n"), f(), put("\nendobj\n"));
+    put("%PDF-1.4\n");
+    (obj(1, () => put("<</Type/Catalog/Pages 2 0 R>>")), obj(2, () => put("<</Type/Pages/Count " + J.length + "/Kids[" + J.map((t, i) => 3 + 3 * i + " 0 R").join(" ") + "]>>")));
+    J.forEach((q, i) => {
+      const o_ = 3 + 3 * i,
+        w = 595.28,
+        h = +((w * q.h) / q.w).toFixed(2),
+        s_ = "q " + w + " 0 0 " + h + " 0 0 cm /I Do Q";
+      (obj(o_, () => put("<</Type/Page/Parent 2 0 R/MediaBox[0 0 " + w + " " + h + "]/Resources<</XObject<</I " + (o_ + 1) + " 0 R>>>>/Contents " + (o_ + 2) + " 0 R>>")),
+        obj(o_ + 1, () => (put("<</Type/XObject/Subtype/Image/Width " + q.w + "/Height " + q.h + "/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length " + q.b.length + ">>stream\n"), put(q.b), put("\nendstream"))),
+        obj(o_ + 2, () => put("<</Length " + s_.length + ">>stream\n" + s_ + "\nendstream")));
+    });
+    const N = 3 + 3 * J.length,
+      xr = len;
+    put("xref\n0 " + N + "\n0000000000 65535 f \n");
+    for (let i = 1; i < N; i++) put(String(off[i]).padStart(10, "0") + " 00000 n \n");
+    put("trailer<</Size " + N + "/Root 1 0 R>>\nstartxref\n" + xr + "\n%%EOF");
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  async function dzJpgs(k) {
+    const L = dzFit(dz),
+      cv = document.createElement("canvas"),
+      R = [];
+    for (let i = 0; i < L.pages.length; i++) {
+      (st("⏳ מכין דף " + (i + 1) + " מתוך " + L.pages.length + "…", 6e4), await new Promise((t) => setTimeout(t, 0)));
+      dzDraw(cv, dz, L, i, k);
+      const b = await new Promise((t) => cv.toBlob(t, "image/jpeg", 0.92));
+      if (!b) throw new Error("canvas");
+      R.push({ bl: b, w: cv.width, h: cv.height });
+    }
+    return ((cv.width = cv.height = 0), st("", 1), R);
+  }
+  async function dzOut(t) {
+    if (dz.busy) return;
+    dz.busy = 1;
+    try {
+      const J = await dzJpgs("img" === t ? (dz.fmt === "a4" ? 1.3 : 1) : 1.8);
+      if ("pdf" === t) {
+        for (const q of J) q.b = new Uint8Array(await q.bl.arrayBuffer());
+        await NAT.saveFile("breslov-pro-dibburim.pdf", dzPdf(J), "application/pdf", "הקובץ נשמר בהורדות");
+      } else if ("print" === t) {
+        const U = J.map((q) => URL.createObjectURL(q.bl));
+        let P = l("#kunPrint");
+        (P && P.remove(), (P = document.createElement("div")), (P.id = "kunPrint"), (P.innerHTML = U.map((u) => '<div class="kpr-s kprA"><img src="' + u + '"></div>').join("")), document.body.appendChild(P));
+        const css = document.createElement("style");
+        ((css.textContent = "@media print{@page{size:A4 portrait;margin:0}html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}body>*:not(#kunPrint){display:none!important}body>#kunPrint{display:block!important;position:static!important;margin:0!important;padding:0!important}}"), document.head.appendChild(css));
+        await Promise.all(a("#kunPrint img").map((t) => (t.decode ? t.decode().catch(() => {}) : 0)));
+        const done = () => setTimeout(() => (P.remove(), css.remove(), U.forEach((u) => URL.revokeObjectURL(u))), 1500);
+        (window.addEventListener("afterprint", done, { once: !0 }), NAT.print(), setTimeout(done, 12e4));
+      } else {
+        const ts = Date.now().toString(36),
+          F = J.map((q, i) => ["breslov-pro-" + ts + "-" + (i + 1) + ".jpg", q.bl]),
+          cap = "✦ דיבורים וסיפורים על " + dz.name + "\n\n" + ut("");
+        (bt(cap), setTimeout(gt, 1200));
+        if (NAT.on && (await NAT.shareImages(F, cap))) return;
+        const A = F.map((f) => new File([f[1]], f[0], { type: "image/jpeg" }));
+        if (navigator.canShare && navigator.canShare({ files: A })) await navigator.share({ files: A, text: cap }).catch(() => {});
+        else for (const f of F) await NAT.saveFile(f[0], f[1], "image/jpeg", "התמונות נשמרו בהורדות");
+      }
+    } catch (t) {
+      st("לא הצלחתי להכין את הדף. נסו שוב, או בחרו פחות דיבורים.", 4e3);
+    } finally {
+      dz && (dz.busy = 0);
+    }
+  }
+  function dzClose(pop) {
+    const V = l("#dzV");
+    if (!V) return;
+    (V.remove(), document.body.classList.remove("dz-on"), pop || (Rt++, history.back()));
+  }
+  function dzOpen(x, R) {
+    const B = [...new Set(R.map((r) => r[0]))];
+    st("טוען את הדיבורים…", 3e4);
+    Promise.all([LZ.on && LZ.miss(B).length ? LZ.ensure(B) : 0, dzLoad()])
+      .then(() => {
+        st("", 1);
+        const h = dzHil(x),
+          fem = /(^|, )(אשת|בת|אם) /.test(x[2]);
+        dz = { name: h.nm || x[2], sub: h.dt ? "יומא דהילולא: " + h.dt : "", fem, fmt: s.get("dzFmt", "a4"), th: +s.get("dzTh", 0) || 0, fs: 42, src: 1, pg: 0 };
+        dz.items = R.map((r) => {
+          const t = dzText(r);
+          return { p: t.p, all: t.all, src: t.src, m: t.full ? "all" : "p", t: t.full ? t.all : t.p };
+        }).filter((t) => t.t);
+        if (!dz.items.length) return st("לא מצאתי טקסט בדיבורים שנבחרו", 3e3);
+        DZ_F[dz.fmt] || (dz.fmt = "a4");
+        const V = document.createElement("div");
+        ((V.id = "dzV"),
+          (V.innerHTML =
+            '<div class="dz-top"><button type="button" class="ibtn" data-dz="x" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><b>עיצוב דף דיבורים</b></div><div class="dz-pv"><canvas id="dzCv" data-dz="big"></canvas><div class="dz-nav"><button type="button" data-dz="pv" aria-label="הדף הקודם">‹</button><span id="dzPg"></span><button type="button" data-dz="nx" aria-label="הדף הבא">›</button></div></div><div class="dz-op"><div class="dz-acts"><button type="button" data-dz="img"><img src="ic/share.webp" alt="">שיתוף תמונה</button><button type="button" data-dz="pdf"><img src="ic/scroll.webp" alt="">קובץ PDF</button><button type="button" data-dz="print"><img src="ic/printer.webp" alt="">הדפסה</button></div><div class="seg">' +
+            Object.keys(DZ_F).map((k) => '<button type="button" data-dzf="' + k + '">' + DZ_F[k][2] + "</button>").join("") +
+            '</div><div class="seg">' +
+            DZ_TH.map((t, i) => '<button type="button" data-dzt="' + i + '">' + t.n + "</button>").join("") +
+            '</div><label class="dz-r"><span>גודל האותיות</span><input type="range" id="dzFs" min="26" max="64" step="2" value="42"></label><label class="dz-f"><span>השם בכותרת</span><input type="text" id="dzN"></label><label class="dz-f"><span>השורה שמתחת לשם</span><input type="text" id="dzS"></label><label class="dz-c"><input type="checkbox" id="dzSr" checked> להציג את המקור מתחת לכל דיבור</label><h4>הדיבורים בדף</h4><div id="dzIt"></div></div>'),
+          document.body.appendChild(V),
+          document.body.classList.add("dz-on"));
+        history.pushState({ v: Bt.v, p: Bt.p, dz: 1 }, "");
+        ((l("#dzN").value = dz.name), (l("#dzS").value = dz.sub));
+        let L = null,
+          tm = 0;
+        const paint = () => {
+            ((dz.pg = Math.max(0, Math.min(dz.pg, L.pages.length - 1))), dzDraw(l("#dzCv"), dz, L, dz.pg, 0.8));
+            l("#dzPg").textContent = "דף " + (dz.pg + 1) + " מתוך " + L.pages.length;
+            V.querySelector(".dz-nav").classList.toggle("one", L.pages.length < 2);
+          },
+          re = () => ((L = dzFit(dz)), paint()),
+          soon = () => (clearTimeout(tm), (tm = setTimeout(() => l("#dzV") === V && re(), 160))),
+          segs = () => {
+            (a("[data-dzf]", V).forEach((b) => b.classList.toggle("on", b.dataset.dzf === dz.fmt)), a("[data-dzt]", V).forEach((b) => b.classList.toggle("on", +b.dataset.dzt === dz.th)));
+          },
+          list = () => {
+            l("#dzIt").innerHTML = dz.items
+              .map(
+                (t, i) =>
+                  '<div class="dz-i" data-i="' + i + '"><div class="dz-ih"><small>' + o(t.src) + '</small><button type="button" data-dzi="up" aria-label="להעלות"' + (i ? "" : " disabled") + '>▲</button><button type="button" data-dzi="dn" aria-label="להוריד"' + (i < dz.items.length - 1 ? "" : " disabled") + '>▼</button><button type="button" data-dzi="rm" aria-label="להסיר"' + (dz.items.length > 1 ? "" : " disabled") + ">×</button></div>" +
+                  (t.all !== t.p ? '<div class="seg"><button type="button" data-dzi="p"' + ("p" === t.m ? ' class="on"' : "") + '>רק הפסקה הזאת</button><button type="button" data-dzi="all"' + ("all" === t.m ? ' class="on"' : "") + ">כל הדיבור</button></div>" : "") +
+                  '<details' + (t.op ? " open" : "") + "><summary>" + o(t.t.slice(0, 70)) + '… <b>לקצר או לערוך</b></summary><textarea rows="7">' + o(t.t) + "</textarea></details></div>",
+              )
+              .join("");
+          };
+        (segs(), list(), re());
+        ((l("#dzFs").oninput = (e) => ((dz.fs = +e.target.value), soon())), (l("#dzN").oninput = (e) => ((dz.name = e.target.value.trim() || x[2]), soon())), (l("#dzS").oninput = (e) => ((dz.sub = e.target.value.trim()), soon())), (l("#dzSr").onchange = (e) => ((dz.src = e.target.checked ? 1 : 0), re())));
+        l("#dzIt").oninput = (e) => {
+          const b = e.target.closest(".dz-i");
+          b && "TEXTAREA" === e.target.tagName && ((dz.items[+b.dataset.i].t = e.target.value), soon());
+        };
+        V.onclick = (e) => {
+          const t = e.target.closest("[data-dz],[data-dzf],[data-dzt],[data-dzi]");
+          if (!t) return;
+          const k = t.dataset.dz;
+          if ("x" === k) return V.classList.contains("big") ? V.classList.remove("big") : dzClose();
+          if ("big" === k) return V.classList.toggle("big");
+          if ("pv" === k) return (dz.pg--, paint());
+          if ("nx" === k) return (dz.pg++, paint());
+          if (k) return dzOut(k);
+          if (t.dataset.dzf) return ((dz.fmt = t.dataset.dzf), s.set("dzFmt", dz.fmt), segs(), re());
+          if (t.dataset.dzt) return ((dz.th = +t.dataset.dzt), s.set("dzTh", dz.th), segs(), paint());
+          const i = +t.closest(".dz-i").dataset.i,
+            I = dz.items,
+            q = t.dataset.dzi;
+          (a(".dz-i details", V).forEach((d, j) => (I[j].op = d.open)),
+            "up" === q ? I.splice(i - 1, 2, I[i], I[i - 1]) : "dn" === q ? I.splice(i, 2, I[i + 1], I[i]) : "rm" === q ? I.splice(i, 1) : ((I[i].m = q), (I[i].t = I[i][q])));
+          (list(), re());
+        };
+      })
+      .catch((e) => (console.error(e), st("לא הצלחתי לטעון את הדיבורים. בדקו את החיבור ונסו שוב.", 4e3)));
   }
   document.addEventListener(
     "click",
@@ -43060,6 +43478,8 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
               ? void 0
               : document.getElementById("chanOv")
               ? chanClose()
+              : document.getElementById("dzV")
+              ? history.back()
               : gd
               ? gd.remove()
               : e && e.classList.contains("show")
