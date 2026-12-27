@@ -26155,7 +26155,7 @@ function doGet(e){
       },
       obj = (i, f) => ((off[i] = len), put(i + " 0 obj\n"), f(), put("\nendobj\n"));
     put("%PDF-1.4\n");
-    (obj(1, () => put("<</Type/Catalog/Pages 2 0 R>>")), obj(2, () => put("<</Type/Pages/Count " + J.length + "/Kids[" + J.map((t, i) => 3 + 3 * i + " 0 R").join(" ") + "]>>")));
+    (obj(1, () => put("<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</Direction/R2L>>>>")), obj(2, () => put("<</Type/Pages/Count " + J.length + "/Kids[" + J.map((t, i) => 3 + 3 * i + " 0 R").join(" ") + "]>>")));
     J.forEach((q, i) => {
       const o_ = 3 + 3 * i,
         w = 595.28,
