@@ -435,6 +435,13 @@ const SM_NAME = 2 === SIMPLE ? "ספריית ברסלב" : "ברסלב PRO בס�
 const SM_Q = SIMPLE
   ? { uiNew: !1, uiOffer: 1, homeLay: { k: "cur" }, instNever: 1, tipsOn: !1, seaOn: !1, botFab: !1, botTips: !1, nudgeOn: !1, hkCta: !1, mdAsk: !1, edAsked: !0, edMsg: !1, wPromoSeen: 1, moedFx: !1, tcOn: !1, tfOn: !1, trvOn: !1, wxSay: !1, asPinAsked: !0, iyunOn: !1, pins: [], hlIntro: 1, pvBarTip: 1, zmAlert: !1, zmFlash: !1, readBox: !1, aiMode: !1, updModeAsked: 1, tourRd: 1, libJump: !1 }
   : null;
+// 🧪 ספרים בבדיקה (tst) – נראים רק במכשיר של המנהל, עד שהוא מאשר
+try {
+  const o = 1 === JSON.parse(localStorage.getItem(SPFX + "admDev") || "0") || !!JSON.parse(localStorage.getItem(SPFX + "ghTok") || '""');
+  o || (BOOK.books || []).forEach((b) => b && b.tst && (b.hidden = !0));
+} catch (t) {
+  (BOOK.books || []).forEach((b) => b && b.tst && (b.hidden = !0));
+}
 try {
   if (SIMPLE) {
     document.documentElement.classList.add("simple");
@@ -638,6 +645,8 @@ async function loadSkel(t) {
   LZ.on = !0;
   S.order.forEach((v) => {
     const K = S.v[v];
+    // 🧪 ספר בבדיקה – אצל משתמש רגיל לא נטען בכלל (גם לא בחיפוש ובקישור ישיר)
+    if (BOOK.books && BOOK.books[v] && BOOK.books[v].tst && BOOK.books[v].hidden) return;
     ((LZ.url[v] = K.u), (LZ.dep[v] = K.d || []), (LZ.fill[v] = []), (LZ.ir[v] = []));
     K.s.forEach((sc) => {
       (sc.c || []).forEach((ch) =>
