@@ -8333,13 +8333,13 @@ function MAIN(t) {
     ((Ue = { si: t.si, ci: t.ci }), (l("#rTitle").innerHTML = o(m(i.t)) + '<span class="sub" id="rSub">' + o(m(L(e))) + "</span>"));
     let c =
       // 🕎 קונטרס חנוכה: לשוניות בראש הקורא לכל חלקי הקונטרס
-      ("V36" === e.g && e.c.length > 1
+      (("V36" === e.g || KUN[e.id]) && e.c.length > 1
         ? '<div class="rd-chips">' +
           e.c
             .map(
               (x, j) =>
                 '<button type="button" class="rd-chip' + (j === t.ci ? " on" : "") + '" data-rdc="' + j + '">' +
-                o(m(x.t).replace(/לשמונת ימי חנ[ו]?כה/, "לכל נר").replace(/ לימי חנ[ו]?כה| מימי חנ[ו]?כה| על חנ[ו]?כה/, "").replace(/^סדר הדלקת נרות חנ[ו]?כה$/, "סדר ההדלקה")) +
+                o(m(x.t).replace(/לשמונת ימי חנ[ו]?כה/, "לכל נר").replace(/ לימי חנ[ו]?כה| מימי חנ[ו]?כה| על חנ[ו]?כה/, "").replace(/^סדר הדלקת נרות חנ[ו]?כה$/, "סדר ההדלקה").replace(/^[א-ת]{1,2} · /, "").replace(/, .*$/, "")) +
                 "</button>",
             )
             .join("") +
@@ -8357,6 +8357,10 @@ function MAIN(t) {
       // 🕎 סדר הדלקת הנרות – דף למינציה להורדה
       ("V36" === e.g && /הדלקת/.test(m(i.t))
         ? '<a class="pdf-dl" href="files/chanuka-hadlaka-A4.pdf" target="_blank" rel="noopener" download="סדר הדלקת נר חנוכה - דף למינציה.pdf"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg><span><b>סדר הדלקת נר חנוכה – דף להדפסה ולמינציה</b><small>קובץ PDF · 2 עמודים A4 · לחצו להורדה</small></span></a>'
+        : "") +
+      // 📖 קונטרס מוכן: פתיחה מעוצבת לקריאה ולהדפסה
+      (KUN[e.id]
+        ? '<button type="button" class="pdf-dl" data-kunb="' + e.id + '"><img src="ic/printer.webp" alt="" width="36" height="36"><span><b>' + o(KUN[e.id].t) + " – הקונטרס המעוצב</b><small>קריאה כספר, הדפסה רגילה או כקונטרס, והורדת הקבצים</small></span></button>"
         : "") +
       ("tikkun" !== e.id ? me(+String(e.g || "").slice(1), "rd") : "") +
       pi(+String(e.g || "").slice(1)) +
@@ -14018,6 +14022,7 @@ function MAIN(t) {
       ["📖", "תוכנית לימוד", "תוכנית לסיום ספר עד תאריך שתבחרו.", "תוכנית לימוד סיום", () => It("plan")],
       ["🍞", "ברכת המזון", "ברכת המזון בנוסחים השונים.", "ברכת המזון", () => It("birkat")],
       ["🕎", "למנצח בצורת המנורה", "מזמור \"למנצח בנגינות\" כתוב על קני מנורת זהב – מתוך קונטרס חנוכה, בסדר הדלקת הנרות. נגיעה במנורה מגדילה אותה.", "מנורה צורת המנורה למנצח בנגינות מזמור שיר אלהים יחננו מנורת זהב", () => mnrOpen()],
+      ["📖", "קונטרס השובבי\"ם", "דיבורים, הנהגות ותפילות לימי השובבי\"ם – קונטרס מורחב וקונטרס מקוצר, לקריאה, להדפסה רגילה או כקונטרס מקופל.", "שובבים שובבי\"ם שובבי״ם קונטרס השובבים ימי השובבים תפילה לשובבים", () => shovKun(0)],
       ["📱", "הגדרות הווידג'ט", "בוחרים מה יופיע בווידג'ט, דיבור מתחלף, לוגו הערוץ ועוד.", "ווידגט מסך הבית", () => botSettings("wdgCard")],
       ["📣", "הודעות מהעורך", "מדי פעם הודעה קצרה מעורך האפליקציה – מפעילים בהגדרות.", "הודעות עורך", () => botSettings("edMsgC")],
       ["🅰", "גודל האותיות, גופן, ניקוד ומצב לילה", "בהגדרות ← \"תצוגת הטקסט\": מגדילים או מקטינים את האותיות, בוחרים גופן, מציגים או מסתירים ניקוד, ומעבירים למצב לילה (כהה). גם הכפתור א בסרגל העליון של הספר משנה את גודל האותיות.", "גודל אותיות אות גופן ניקוד לילה כהה מגדילים מקטינים", () => botSettings(() => botCard("תצוגת הטקסט"))],
@@ -17039,6 +17044,31 @@ function MAIN(t) {
     } catch (t) {}
   }
   window.__chanMaaseAsk = chanMaaseAsk;
+  // 📖 ימי השובבי"ם (שבוע פרשת שמות עד משפטים) – פעם אחת בשנה: הצעה לפתוח את הקונטרס
+  function shovKun(k) {
+    const si = n.findIndex((t) => t.id === (k ? "v520g1" : "v520g0"));
+    return si >= 0 && (It("reader", { si: si, ci: 0 }), !0);
+  }
+  function shovAsk() {
+    try {
+      if (document.getElementById("shovOv") || !/^פרשת (שמות|וארא|בא|בשלח|יתרו|משפטים)$/.test(Ts(0).n || "")) return;
+      const d = new Date(),
+        y = d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear();
+      if (s.get("shovAsk", 0) === y) return;
+      if (document.getElementById("splash") || (window.__fastT && Date.now() < window.__fastT) || document.querySelector("#chanOv,#maaseOv,#guideOv,#updModeOv,#kunV,#wnOv,#wnSheet,#tourOv,#hlIntro,#tfOv,#sbxOv") || document.querySelector(".sheet.on,.sheet.open") || ("undefined" != typeof Bt && Bt && "home" !== Bt.v)) return void setTimeout(shovAsk, 9e3);
+      s.set("shovAsk", y);
+      const w = document.createElement("div");
+      w.id = "shovOv";
+      w.innerHTML =
+        '<div class="um-box"><div class="um-ic"><img src="ic/scroll.webp" alt="" style="width:110px;height:auto"></div><h2>יְמֵי הַשּׁוֹבָבִי״ם</h2><p>קונטרס חדש לימים אלו: דיבורים, הנהגות אנשי שלומנו ותפילות, ובסופו תיקון הכללי. אפשר לקרוא כאן או להדפיס.</p><button type="button" class="um-ok" id="shovGo">הקונטרס המורחב</button><small style="margin-top:14px"><button type="button" id="shovS" style="background:none;border:0;color:inherit;font:inherit;text-decoration:underline">הקונטרס המקוצר</button></small><small><button type="button" id="shovNo" style="background:none;border:0;color:inherit;font:inherit;text-decoration:underline">לא עכשיו</button></small><small>הקונטרס נמצא תמיד בלשונית "קונטרסים וחוברות"</small></div>';
+      document.body.appendChild(w);
+      w.querySelector("#shovGo").onclick = () => (w.remove(), shovKun(0));
+      w.querySelector("#shovS").onclick = () => (w.remove(), shovKun(1));
+      w.querySelector("#shovNo").onclick = () => w.remove();
+    } catch (t) {}
+  }
+  window.__shovAsk = shovAsk;
+  setTimeout(shovAsk, 2e4);
   setTimeout(chanMaaseAsk, 15e3);
   function chanTick() {
     try {
@@ -17340,7 +17370,14 @@ function MAIN(t) {
     "v0g0:5": { f: "klalim", t: 'י"ח הכללים · ליקוטי מוהר"ן, תורה ד' },
     "v0g1:1": { f: "t2b", t: 'ליקוטי מוהר"ן תנינא, תורה ב' },
     "v0g1:24": { f: "t25", t: 'ליקוטי מוהר"ן תנינא, תורה כה' },
+    // קונטרסים מוכנים לפי מזהה החלק בספר. dl – שם הקבצים להורדה (‎-a5 קריאה, ‎-a4 הדפסה רגילה, ‎-k קונטרס מקופל)
+    v520g0: { f: "shov-m", t: "קונטרס השובבי״ם המורחב", dl: "קונטרס השובבים המורחב" },
+    v520g1: { f: "shov-s", t: "קונטרס השובבי״ם המקוצר", dl: "קונטרס השובבים המקוצר" },
   };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-kunb]");
+    b && (e.preventDefault(), kunOpen(b.dataset.kunb));
+  });
   async function kunLib() {
     window.pdfjsLib ||
       (await new Promise((t, e) => {
@@ -17400,7 +17437,7 @@ function MAIN(t) {
     try {
       history.pushState({ kun: 1 }, "");
     } catch (t) {}
-    const onPop = () => (l("#kunV") === V && (V.remove(), document.body.classList.remove("kv-open"), window.removeEventListener("resize", onRs)), window.removeEventListener("popstate", onPop));
+    const onPop = () => (history.state && history.state.kun && !history.state.sheet && l("#kunV") === V) ? void 0 : (l("#kunV") === V && (V.remove(), document.body.classList.remove("kv-open"), window.removeEventListener("resize", onRs)), window.removeEventListener("popstate", onPop));
     window.addEventListener("popstate", onPop);
     l("[data-kx]", V).onclick = close;
     const spread = () => window.innerWidth > window.innerHeight * 1.05;
@@ -17619,7 +17656,13 @@ function MAIN(t) {
         ch(["aE", "דו-צדדי ידני: צד ב (עמודים זוגיים)"]) +
         '<label class="kp-c"><input type="checkbox" id="kpRev" checked> צד ב בסדר הפוך <small>(מתאים לרוב המדפסות הביתיות. אם צד ב יצא על הדפים הלא נכונים – לבטל את הסימון)</small></label>' +
         '<div class="kp-note"><b>לפני שמדפיסים:</b> בחלון ההדפסה לוודא שגודל הנייר הוא <b>A4</b> ולא Letter, וקנה מידה 100%. מומלץ לנסות קודם דף אחד.</div>' +
-        '<button class="btn" id="kpGo" style="width:100%;margin-top:10px">הדפסה</button>',
+        '<button class="btn" id="kpGo" style="width:100%;margin-top:10px">הדפסה</button>' +
+        (K.dl
+          ? '<div class="kp-h" style="margin-top:16px">הורדת הקובץ (PDF)</div>' +
+            [["a5", "לקריאה", "עמוד אחרי עמוד, נוח לטלפון"], ["a4", "הדפסה רגילה", "עמוד A4 בכל דף"], ["k", "קונטרס", "A4 לרוחב, כל הצדדים ברצף, לקיפול באמצע"]]
+              .map((x) => '<a class="pdf-dl sm" href="kuntres/' + K.f + "-" + x[0] + '.pdf" data-fn="' + o(K.dl + " - " + x[1]) + '.pdf"><span><b>' + x[1] + "</b><small>" + x[2] + "</small></span></a>")
+              .join("")
+          : ""),
     );
     l("#kpGo").onclick = () => {
       const m = (l('input[name="kpm"]:checked') || {}).value || "kA",
@@ -31382,6 +31425,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-28k", '<img class="ch-ic" src="ic/books.webp" alt="">', "קונטרס השובבי״ם", "חדש בלשונית קונטרסים וחוברות: קונטרס השובבי״ם, מורחב ומקוצר. דיבורים, הנהגות אנשי שלומנו ותפילות, ובסופו תיקון הכללי. אפשר לקרוא כספר, להדפיס רגיל או כקונטרס מקופל, ולהוריד את הקבצים."],
       ["2026-12-28i", '<img class="ch-ic" src="ic/books.webp" alt="">', "תפילת רבנו תם", "נוספה בלשונית תפילות ובקשות, בתוך תפילות גדולי הדורות: תפילה לשמירה ולהצלחה בדרך."],
       ["2026-12-28h", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "כל ספרי הזוהר בלשון הקודש", "גם כרכי ההוספות – רעיא מהימנא, מדרש הנעלם, סתרי תורה, סתרי אותיות, תוספות והשמטות – מתורגמים עכשיו ללשון הקודש."],
       ["2026-12-28g", '<img class="ch-ic" src="ic/scroll.webp" alt="">', "זוהר חדש בלשון הקודש – הושלם", "כל פרשת יתרו (רזא דרזין, מעשה מרכבה ומתן תורה), ומאמר קו המידה מפרשת ואתחנן, מתורגמים עכשיו ללשון הקודש, תרגום מילולי בלי ביאור."],
@@ -38072,7 +38116,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           if (!r.ok) throw 0;
           return r.blob();
         })
-        .then((bl) => NAT.saveFile(b.getAttribute("href").split("/").pop(), bl, "application/pdf", "הקובץ נשמר בהורדות ✓"))
+        .then((bl) => NAT.saveFile(b.dataset.fn || b.getAttribute("href").split("/").pop(), bl, "application/pdf", "הקובץ נשמר בהורדות ✓"))
         .catch(() => NAT.openUrl("https://emona501-prog.github.io/breslever-pro/" + b.getAttribute("href")));
     },
     !0,
@@ -43763,7 +43807,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           t.addListener("backButton", () => {
             const e = document.getElementById("remModal"),
               gd = document.getElementById("guideOv");
-            document.getElementById("updModeOv")
+            document.getElementById("shovOv")
+              ? document.getElementById("shovOv").remove()
+              : document.getElementById("updModeOv")
               ? void 0
               : document.getElementById("chanOv")
               ? chanClose()
