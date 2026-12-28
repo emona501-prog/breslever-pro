@@ -6783,6 +6783,206 @@ function MAIN(t) {
     }
     return i ? null : l;
   }
+  // 📖 (ברכות ב.) / (שבת קי"ח ע"ב) / (אבות ב, ד) / (פאה פ"א מ"א) – קישור לדף הגמרא או למשנה
+  let GMR = null;
+  function gmInit() {
+    const B = {},
+      M = {},
+      AL = { ערובין: "עירובין", קדושין: "קידושין", גטין: "גיטין", תעניות: "תענית", ערכים: "ערכין", כתבות: "כתובות", יבמת: "יבמות", מקוואות: "מקואות", ידיים: "ידים", עוקצין: "עוקצים", בכורים: "ביכורים", עדויות: "עדיות", מידות: "מדות", אוהלות: "אהלות" },
+      AB = { רה: "ראש השנה", בק: "בבא קמא", במ: "בבא מציעא", בב: "בבא בתרא", עז: "עבודה זרה", מוק: "מועד קטן", מק: "מועד קטן" };
+    $t.forEach((b, i) => {
+      if (!b || !b.mkey) return;
+      const t = m(b.title || "").replace("מסכת ", "").replace("פרקי אבות", "אבות").trim();
+      /^Bavli /.test(b.mkey) ? (B[t] = i) : (/^Mishnah /.test(b.mkey) || "Pirkei Avot" === b.mkey) && (M[t] = i);
+    });
+    for (const k in AL) (B[AL[k]] && (B[k] = B[AL[k]]), M[AL[k]] && (M[k] = M[AL[k]]));
+    const j = (o) => Object.keys(o).sort((t, e) => e.length - t.length).join("|"),
+      P = "(?:[^)א-ת]|^)(?:עיין |ועיין |עין |ועין |ראה |כמו שאמרו |כמאמרם |כמבואר |גמרא |בגמרא |במסכת |מסכת |משנה |במשנה )?";
+    M["פרקי אבות"] = M["אבות"];
+    return (GMR = {
+      B, M, AB, D: {},
+      // עם עמוד: בכל מקום בתוך סוגריים. בלי עמוד: רק כשזה כל הסוגריים
+      a: B["ברכות"] && new RegExp(P + "((" + j(B) + "|" + j(AB) + "),?\\s+(?:פרק [א-ת]{1,2},?\\s+)?(?:ב?דף\\s+)?([א-ת]{1,3})(?:\\s*([.:])|\\s*,?\\s*(?:ע|עמוד\\s+|ע\\s)([אב])))(?![א-ת])", "g"),
+      b: B["ברכות"] && new RegExp("\\((?:עיין |ועיין |ראה |גמרא |מסכת )?(" + j(B) + ")\\s+(?:ב?דף\\s+)?([א-ת]{1,3})\\s*\\)", "g"),
+      c: M["אבות"] && new RegExp("\\((?:עיין |ועיין |ראה |משנה |מסכת )?(אבות|פרקי אבות)\\s+(?:ב?פרק\\s+|פ)?([א-ו])(?:\\s*[,:]?\\s*(?:משנה\\s+|מ)?([א-כ][א-ט]?))?\\s*\\)", "g"),
+      d: M["אבות"] && new RegExp("\\((?:עיין |ועיין |ראה |משנה |מסכת )?(" + j(M) + ")\\s+(?:ב?פרק\\s+|(פ))([א-ל][א-ט]?)(?:\\s*,?\\s*(?:משנה\\s+|מ)([א-כ][א-ט]?))?\\s*\\)", "g"),
+    });
+  }
+  // מפת הדפים של מסכת: "2א" → [חלק, פרק]
+  function gmDaf(v) {
+    if (GMR.D[v]) return GMR.D[v];
+    const D = {};
+    n.forEach((q, si) => {
+      q.g === "V" + v && q.c.forEach((h, ci) => {
+        const x = m(g(h.t || "")).replace(/["'׳״]/g, "").match(/דף ([א-ת]+) ע([אב])/);
+        x && !D[w(x[1]) + x[2]] && (D[w(x[1]) + x[2]] = si + ":" + ci);
+      });
+    });
+    return (GMR.D[v] = D);
+  }
+  function gmRefs(raw, A, add) {
+    const G = GMR || gmInit(),
+      o = A.b,
+      Q = (x, z) => /["'׳״]/.test(raw.slice(A.m[x], A.m[z - 1] + 1));
+    let r;
+    if (o.indexOf("(") < 0) return;
+    if (G.a)
+      for (G.a.lastIndex = 0; (r = G.a.exec(o)); ) {
+        const z = r.index + r[0].length,
+          x = z - r[1].length,
+          op = o.lastIndexOf("(", x),
+          bf = o.slice(op + 1, x);
+        G.a.lastIndex = z;
+        if (op < 0 || bf.indexOf(")") >= 0 || /ירושלמי|תוספתא|זוהר|זהר|הלכות|הל |רמבם|טור|שוע/.test(bf)) continue;
+        const ab = !G.B[r[2]];
+        if (ab && !Q(x, x + r[2].length)) continue;
+        const v = G.B[ab ? G.AB[r[2]] : r[2]],
+          k = gmDaf(v)[w(r[3]) + (r[5] || (":" === r[4] ? "ב" : "א"))];
+        // כשזה כל הסוגריים – הקישור כולל אותם
+        const all = "(" === o[x - 1] && ")" === o[z];
+        k && add(all ? x - 1 : x, all ? z + 1 : z, k);
+      }
+    if (G.c)
+      for (G.c.lastIndex = 0; (r = G.c.exec(o)); ) {
+        const e = ci(G.M["אבות"], w(r[2]), 0) || mishCh(G.M["אבות"], w(r[2]));
+        e && add(r.index, r.index + r[0].length, e.si + ":" + e.ci + (r[3] ? "::" + w(r[3]) : ""));
+      }
+    if (G.d)
+      for (G.d.lastIndex = 0; (r = G.d.exec(o)); ) {
+        // "שבת פב" בלי גרשיים הוא דף פ"ב, לא פרק ב
+        if (r[2] && G.B[r[1]] && !(r[4] && Q(r.index, r.index + r[0].length))) continue;
+        const e = mishCh(G.M[r[1]], w(r[3]));
+        e && add(r.index, r.index + r[0].length, e.si + ":" + e.ci + (r[4] ? "::" + w(r[4]) : ""));
+      }
+    if (G.b)
+      for (G.b.lastIndex = 0; (r = G.b.exec(o)); ) {
+        const D = gmDaf(G.B[r[1]]),
+          d = w(r[2]),
+          k = D[d + "א"] || D[d + "ב"];
+        k && add(r.index, r.index + r[0].length, k + (D[d + "א"] && D[d + "ב"] ? ":" + D[d + "ב"].split(":")[1] : ""));
+      }
+  }
+  function mishCh(v, p) {
+    for (let si = 0; si < n.length; si++)
+      if (n[si].g === "V" + v)
+        for (let c = 0; c < n[si].c.length; c++) {
+          const x = m(g(n[si].c[c].t || "")).replace(/["'׳״]/g, "").match(/פרק ([א-ת]+)/);
+          if (x && w(x[1]) === p) return { si, ci: c };
+        }
+    return null;
+  }
+  // פתיחת הדף, במקום המדויק של הציטוט
+  function gmGo(k, q) {
+    const [si, c1, c2, mi] = k.split(":"),
+      v = +String((n[+si] || {}).g || "").slice(1),
+      go = () => {
+        let ci_ = +c1,
+          id = null;
+        if (mi) {
+          const it = n[+si].c[ci_].i[+mi - 1];
+          id = it && it.id;
+        } else {
+          const R = [+c1].concat(c2 ? [+c2] : []).map((c) => [c, xBest(+si, c, q)]).filter((x) => x[1]);
+          R.sort((a, b) => b[1][1] - a[1][1]);
+          R[0] && ((ci_ = R[0][0]), (id = R[0][1][0]));
+        }
+        (We(+si, ci_, id), id && xMark(id, [q.b.slice(-24), q.a.slice(0, 24)]));
+      };
+    LZ.on && LZ.miss([v]).length ? (st("📚 טוען את הספר…", 2e3), LZ.ensure([v]).then(go).catch(() => st("לא הצלחתי לטעון – בדקו את החיבור", 3e3))) : go();
+  }
+  // הרצף המשותף הארוך ביותר בין שתי רשימות מילים: [אורך, התחלה ב-V]
+  function xRun(W, V) {
+    let b = [0, 0],
+      P = [];
+    for (let i = 0; i < W.length; i++) {
+      const C = [];
+      for (let j = 0; j < V.length; j++) W[i] === V[j] && ((C[j] = (P[j - 1] || 0) + 1), C[j] > b[0] && (b = [C[j], j - C[j] + 1]));
+      P = C;
+    }
+    return b;
+  }
+  function xBest(si, ci, q) {
+    let b = null;
+    const ch = n[si] && n[si].c[ci];
+    ((ch && ch.i) || []).forEach((i) => {
+      const e = y[i.id];
+      if (!e || !e.it || !e.it.b) return;
+      const V = lhNorm(x(e.it)),
+        s = Math.max(xRun(q.b.slice(-24), V)[0], xRun(q.a.slice(0, 24), V)[0]);
+      s >= 2 && (!b || s > b[1]) && (b = [i.id, s]);
+    });
+    return b;
+  }
+  // 🎯 מרקר לכמה רגעים על המקום המדויק בתוך הקטע, וגלילה אליו
+  function xMark(id, lists) {
+    let k = 0;
+    const tm = setInterval(() => {
+      const el = document.getElementById(Ke(id)),
+        tx = el && (el.querySelector(".txt") || el);
+      if (!tx || !tx.textContent.trim()) return void (++k > 40 && clearInterval(tm));
+      clearInterval(tm);
+      const T = [],
+        tw = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.parentElement.closest("button,.mg-pn,.mdx-t,.zh-heb") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      let nd;
+      for (; (nd = tw.nextNode()); ) {
+        const re = /[א-ת](?:[א-ת'"׳״\u0591-\u05BD\u05BF\u05C1-\u05C7])*/g;
+        let r;
+        for (; (r = re.exec(nd.data)); ) lhNorm(r[0]).forEach((z) => T.push([z, nd, r.index, r.index + r[0].length]));
+      }
+      const V = T.map((t) => t[0]),
+        R = lists.map((L) => xRun(L, V)).sort((a, b) => b[0] - a[0])[0];
+      if (!R || R[0] < 2) return;
+      const by = new Map();
+      T.slice(R[1], R[1] + R[0]).forEach((t) => {
+        const c = by.get(t[1]);
+        c ? (c[1] = t[3]) : by.set(t[1], [t[2], t[3]]);
+      });
+      const MK = [];
+      by.forEach(([a, b], t) => {
+        const g = document.createRange();
+        (g.setStart(t, a), g.setEnd(t, b));
+        const e = document.createElement("mark");
+        ((e.className = "xmk"), g.surroundContents(e), MK.push(e));
+      });
+      const go = () => MK[0].isConnected && window.scrollTo(0, Math.max(0, MK[0].getBoundingClientRect().top + window.scrollY - 0.3 * window.innerHeight));
+      (go(), setTimeout(go, 350), setTimeout(go, 900));
+      // הזמן נספר רק כשהמקום באמת נראה (לא כשיש מעליו חלון כמו "לפני הלימוד")
+      let vis = 0,
+        all = 0;
+      const vt = setInterval(() => {
+        const q = MK[0].isConnected && MK[0].getClientRects()[0],
+          h = q && document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        q && (h && MK.includes(h.closest("mark")) ? vis++ : vis < 2 && all < 400 && all % 4 === 0 && h && !el.contains(h) && go());
+        if (q && vis < 14 && ++all < 600) return;
+        clearInterval(vt);
+        MK.forEach((e) => e.classList.add("off"));
+        setTimeout(
+          () =>
+            MK.forEach((e) => {
+              const p = e.parentNode;
+              if (!p) return;
+              for (; e.firstChild; ) p.insertBefore(e.firstChild, e);
+              (e.remove(), p.normalize());
+            }),
+          1200,
+        );
+      }, 500);
+    }, 120);
+  }
+  // כפתור "לפתוח בספר עצמו": id + מקום בטקסט (rf = ספר:קטע:תו:פסקה)
+  function xGo(id, rf) {
+    Ye(id, !0);
+    try {
+      const r = rf.split(":"),
+        h = ((y[id].it.b || []).filter((b) => "p" === b[0]).map((b) => b[1])[+r[3] || 0]) || "",
+        o = +r[2] || 0,
+        cl = (t) => t.replace(/^[^<>]*>/, "").replace(/<[^<>]*$/, "").replace(/<[^<>]*>/g, "");
+      if (!h) return;
+      const pre = lhNorm(cl(h.slice(Math.max(0, o - 260), o))).slice(o > 260 ? 1 : 0).slice(-9),
+        post = lhNorm(cl(h.slice(o, o + 420))).slice(0, 14);
+      xMark(id, [pre.concat(post)]);
+    } catch (e) {}
+  }
   function li(t, e, i, c) {
     const l = t.data;
     if (!l || l.length < 6) return 0;
@@ -6889,6 +7089,7 @@ function MAIN(t) {
           e && (s.some((t) => n.index < t[1] && n.index + n[0].length > t[0]) || s.push([n.index, n.index + n[0].length, "lh", e]));
         }
     }
+    gmRefs(l, a, (x, z, v) => s.some((t) => x < t[1] && z > t[0]) || s.push([x, z, "gm", v]));
     if (!s.length) return 0;
     s.sort((t, e) => t[0] - e[0]);
     const f = document.createDocumentFragment();
@@ -6907,6 +7108,10 @@ function MAIN(t) {
             f.appendChild(t),
             void (d = s)
           );
+        }
+        if ("gm" === i) {
+          const t = document.createElement("a");
+          return ((t.className = "torln"), (t.dataset.gm = c), (t.textContent = l.slice(o, s)), f.appendChild(t), void (d = s));
         }
         const n = document.createElement("a");
         ((n.className = "torln"), (n.dataset.tk = i + ":" + c), (n.title = ma(i, c)), (n.textContent = l.slice(o, s)), f.appendChild(n), (d = s));
@@ -6950,6 +7155,17 @@ function MAIN(t) {
       const e = t.target.closest && t.target.closest(".torln");
       if (!e) return;
       if (t.target.closest(".iy-l")) return; // מצב עיון מטפל בעצמו
+      if (e.dataset.gm) {
+        (t.preventDefault(), t.stopPropagation());
+        const q = { b: [], a: [] };
+        try {
+          const tx = e.closest(".txt") || e.parentElement,
+            r = document.createRange();
+          (r.setStart(tx, 0), r.setEndBefore(e), (q.b = lhNorm(r.toString().slice(-260)).slice(1)));
+          (r.selectNodeContents(tx), r.setStartAfter(e), (q.a = lhNorm(r.toString().slice(0, 260))));
+        } catch (x) {}
+        return void gmGo(e.dataset.gm, q);
+      }
       if ((t.preventDefault(), t.stopPropagation(), e.dataset.lh)) {
         const [t, i, c] = e.dataset.lh.split(":");
         if (c && y[c]) return void Ye(c);
@@ -7168,8 +7384,8 @@ function MAIN(t) {
       L = x[1] ? x[1].split("|").map((r) => r.split(":")) : [];
     Promise.all([x[0] ? cmxGet(Array.isArray(I.f[g_]) ? I.f[g_][+key.split(".")[1]] : I.f[g_]) : null])
       .then(([D]) => {
-        const row = (t, h, go) =>
-          '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(t) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + h + (go ? '<div style="margin-top:6px"><button type="button" class="btn sm" data-goid="' + go + '">לפתוח בספר עצמו ‹</button></div>' : "") + "</div></div>";
+        const row = (t, h, go, rf) =>
+          '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(t) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + h + (go ? '<div style="margin-top:6px"><button type="button" class="btn sm" data-rfg="' + (rf || "") + '" data-goid="' + go + '">לפתוח בספר עצמו ‹</button></div>' : "") + "</div></div>";
         const SN = {},
           A = D ? (D.c[key] || []).map((q) => row(D.n[q[0]], q[1])) : [],
           Z = L.map((r) => {
@@ -7183,7 +7399,7 @@ function MAIN(t) {
               sh = m(g(sec.short || ""));
             const tt = bt + (sh && sh !== bt ? " · " + sh : "") + (m(g(ch.t)) !== sh ? " · " + m(g(ch.t)) : "");
             SN[tt] = (SN[tt] || 0) + 1;
-            return row(tt + (SN[tt] > 1 ? " (" + SN[tt] + ")" : ""), '<div class="cmx-tx" data-rf="' + r.join(":") + '"></div>', "v" + bv + "g" + r[1]);
+            return row(tt + (SN[tt] > 1 ? " (" + SN[tt] + ")" : ""), '<div class="cmx-tx" data-rf="' + r.join(":") + '"></div>', "v" + bv + "g" + r[1], r.join(":"));
           }).filter(Boolean);
         P.innerHTML = '<b class="mg-n">' + CMN[g_] + "</b>" + '<div class="mdx-hint">לחיצה על שם הספר פותחת אותו</div>' + A.join("") + Z.join("");
         P.dataset.st = "ok";
@@ -7199,7 +7415,7 @@ function MAIN(t) {
             }),
         );
         1 === T.length && T[0].click();
-        a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), Ye(b.dataset.goid))));
+        a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), b.dataset.rfg ? xGo(b.dataset.goid, b.dataset.rfg) : Ye(b.dataset.goid))));
       })
       .catch(() => ((P.dataset.st = ""), (P.innerHTML = '<div class="mg-ld">לא הצלחתי לטעון. בדקו את החיבור ונסו שוב.</div>')));
   }
@@ -7252,9 +7468,9 @@ function MAIN(t) {
                 ho = +x[3],
                 hs = "ar" !== zm && he && ho >= 0 ? zhxSnip(he, ho) : "",
                 as = "he" !== zm || !hs ? zhxSnip(html, +x[2] || 0) : "";
-              return '<div class="mdx-i' + (j >= 3 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">לזוהר ‹</button></div>' + (as ? '<div class="mdx-t zhx-a">' + as + "</div>" : "") + (hs ? '<div class="mdx-t zhx-h">' + (as ? '<b class="zhx-l">לשון הקודש:</b> ' : "") + hs + "</div>" : "") + "</div>";
+              return '<div class="mdx-i' + (j >= 3 ? " mdx-x" : "") + '"><div class="mdx-h"><span>' + o(ttl) + '</span><button type="button" class="btn sm" data-rfg="' + x.slice(0, 3).join(":") + '" data-goid="v' + v + "g" + x[1] + '">לזוהר ‹</button></div>' + (as ? '<div class="mdx-t zhx-a">' + as + "</div>" : "") + (hs ? '<div class="mdx-t zhx-h">' + (as ? '<b class="zhx-l">לשון הקודש:</b> ' : "") + hs + "</div>" : "") + "</div>";
             }
-            return '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(ttl) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + mdxSnip(html, +x[2] || 0) + '<div style="margin-top:6px"><button type="button" class="btn sm" data-goid="v' + v + "g" + x[1] + '">לפתוח במדרש עצמו ‹</button></div></div></div>';
+            return '<div class="mdx-i mdx-acc"><button type="button" class="mdx-h mdx-tg" aria-expanded="false"><span>' + o(ttl) + '</span><i class="mdx-ar" aria-hidden="true">▾</i></button><div class="mdx-t">' + mdxSnip(html, +x[2] || 0) + '<div style="margin-top:6px"><button type="button" class="btn sm" data-rfg="' + x.slice(0, 3).join(":") + '" data-goid="v' + v + "g" + x[1] + '">לפתוח במדרש עצמו ‹</button></div></div></div>';
           }).join("") +
           (zk && L.length > 3 ? '<button type="button" class="btn sm mdx-more">עוד ' + (L.length - (zk ? 3 : 5)) + (zk ? " מקומות בזוהר על הפסוק" : " מדרשים על הפסוק") + "</button>" : "");
         P.dataset.st = "ok";
@@ -7269,7 +7485,7 @@ function MAIN(t) {
               b.setAttribute("aria-expanded", on ? "true" : "false");
             }),
         );
-        a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), Ye(b.dataset.goid))));
+        a("[data-goid]", P).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), b.dataset.rfg ? xGo(b.dataset.goid, b.dataset.rfg) : Ye(b.dataset.goid))));
       };
     P.innerHTML = '<div class="mg-ld">טוען…</div>';
     (LZ.on && LZ.miss(vols).length ? LZ.ensure(vols) : Promise.resolve())
@@ -31507,6 +31723,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
+      ["2026-12-28p", '<img class="ch-ic" src="ic/books.webp" alt="">', "מראי מקומות לגמרא ולמשנה הם קישורים", "בכל הספרים: לחיצה על מראה מקום כמו (ברכות ב.) או (אבות ב, ד) פותחת את הדף או את המשנה, והמקום המדויק מסומן לכמה רגעים. גם מה\"מפרשים\" אל הספר עצמו מגיעים ישר למקום המדויק."],
       ["2026-12-28o", '<img class="ch-ic" src="ic/esh.webp" alt="">', "האש שלי – מסע בתלת־ממד", "אש חיה שמסתובבים סביבה ונכנסים לתוכה: הכותל, בית המקדש, ציון רבנו, ציון רבי נתן והחלל, ובכל מקום דיבורים מהספרים. בתוך האפליקציה, גם בלי אינטרנט. במסך הבית, בכרטיס <b>האש שלי</b>, עם הסבר מה אפשר לעשות."],
       ["2026-12-28n", '<img class="ch-ic" src="ic/books.webp" alt="">', "גמרא עם כל ספרי החסידות", "הלשונית <b>חסידות</b> שמתחת לקטעי הגמרא הורחבה מאוד: תולדות יעקב יוסף, מאור ושמש, ספרי רבי צדוק הכהן ועוד עשרות ספרים, בכל מקום שבו הם מביאים את הגמרא."],
       ["2026-12-28m", '<img class="ch-ic" src="ic/books.webp" alt="">', "משניות עם ספרי ברסלב, חסידות ומפרשים", "ב\"מפרשים\" שמתחת למשנה נוספו לשוניות: ספרי ברסלב, חסידות, מוסר, קבלה, רמח\"ל והחיד\"א – כל מקום שבו הספרים מביאים את המשנה. נוספו גם מפרשים: הר\"ש משאנץ, הגהות הרש\"ש, הון עשיר ועוד, ובפרקי אבות – רש\"י, מגן אבות לרשב\"ץ, דרך חיים למהר\"ל ומדרש שמואל."],
