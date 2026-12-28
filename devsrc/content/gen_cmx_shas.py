@@ -79,7 +79,7 @@ for vi,b in sorted(enumerate(B),key=lambda q:BR.get((q[1] or {}).get('cat'),9)):
                     x=max(run(wd(tx[max(0,a-WN[g=='b']):a])[-30:],U),run(wd(tx[z:z+WN[g=='b']])[:30],U),key=lambda q:q[0])
                     if not x[1]: st['notext']+=1; continue
                     L=IDX[v][x[1]][g]; pre='%d:%d.%d.%d:'%(vi,si,ci,ii)
-                    if any(y.startswith(pre) for y in L) or len(L)>=(60 if g=='b' else 25): continue
+                    if any(y.startswith(pre) for y in L) or len(L)>=(60 if g=='b' else 60) or (g!='b' and sum(1 for y in L if y.startswith('%d:'%vi))>=5): continue   # עד 5 מכל ספר, כדי שיהיה מקום לכולם
                     L.append(pre+str(a)+(':%d'%pi if pi else '')); st[g]+=1; SEE.append((b['title'],t,B[v]['title'],x,re.sub('<[^>]+>','',nq(tx[max(0,a-110):z+60])),g))
 print(dict(st)); os.makedirs(W+'cms',exist_ok=True)
 for x in glob.glob(W+'cms/*.json'): os.remove(x)
