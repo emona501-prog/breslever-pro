@@ -6,9 +6,9 @@ SRC=sys.argv[1]; HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.d
 _g=open(HERE+'/gen_chasidut.py',encoding='utf-8').read(); exec(_g[_g.index('def heb('):_g.index('BOOKS=[')])
 W1=W_('סימנים','סימן אחד','הסימן הבא','הסימן הקודם')
 B=[
- dict(en="Tzava'at HaRivash",he='צוואת הריב״ש',nq='צַוָּאַת הָרִיבַ״שׁ',au='הַנְהָגוֹת הַבַּעַל שֵׁם טוֹב וְהַמַּגִּיד מִמֶּזְרִיטְשׁ',sub='besht',words=WS,plan='סימנים',cf={'group':10},cred=PD('דפוס ורשה תרע״ג'),ord=4002.5,tst=1),
- dict(en='Maggid Devarav leYaakov',he='מגיד דבריו ליעקב',nq='מַגִּיד דְּבָרָיו לְיַעֲקֹב – לִקּוּטֵי אֲמָרִים',au='רַבִּי דֹּב בֶּער, הַמַּגִּיד מִמֶּזְרִיטְשׁ',sub='talmidim',words=W1,plan='סימנים',cf={'unit':'סימן'},cred=PD('דפוס קוריץ תקמ״א'),ord=4002.6,tst=1),
- dict(en='Ohev Yisrael',he='אוהב ישראל',nq='אוֹהֵב יִשְׂרָאֵל',au='רַבִּי אַבְרָהָם יְהוֹשֻׁעַ הֶשִׁיל מֵאַפְּטָא',sub='later',words=WP,plan='פרשיות',cf={'flat':1},split=[('ספר דברים','לשבת','שבתות ומועדים'),('לקוטי נ"ך','השמטה לשבת הגדול','השמטות ותוספות')],drop=('שער','הסכמות','הקדמה','שיר לכבוד המחבר'),cred=PD('דפוס זיטומיר תרכ״ג'),ord=4011.5,tst=1),
+ dict(en="Tzava'at HaRivash",he='צוואת הריב״ש',nq='צַוָּאַת הָרִיבַ״שׁ',au='הַנְהָגוֹת הַבַּעַל שֵׁם טוֹב וְהַמַּגִּיד מִמֶּזְרִיטְשׁ',sub='besht',words=WS,plan='סימנים',cf={'group':10},cred=PD('דפוס ורשה תרע״ג'),ord=4002.5),
+ dict(en='Maggid Devarav leYaakov',he='מגיד דבריו ליעקב',nq='מַגִּיד דְּבָרָיו לְיַעֲקֹב – לִקּוּטֵי אֲמָרִים',au='רַבִּי דֹּב בֶּער, הַמַּגִּיד מִמֶּזְרִיטְשׁ',sub='talmidim',words=W1,plan='סימנים',cf={'unit':'סימן'},cred=PD('דפוס קוריץ תקמ״א'),ord=4002.6),
+ dict(en='Ohev Yisrael',he='אוהב ישראל',nq='אוֹהֵב יִשְׂרָאֵל',au='רַבִּי אַבְרָהָם יְהוֹשֻׁעַ הֶשִׁיל מֵאַפְּטָא',sub='later',words=WP,plan='פרשיות',cf={'flat':1},split=[('ספר דברים','לשבת','שבתות ומועדים'),('לקוטי נ"ך','השמטה לשבת הגדול','השמטות ותוספות')],drop=('שער','הסכמות','הקדמה','שיר לכבוד המחבר'),cred=PD('דפוס זיטומיר תרכ״ג'),ord=4011.5),
 ]
 s=open(SH,encoding='utf-8').read()
 m=re.search(r'(<script type="application/json" id="bookcfg">)(.*?)(</script>)',s,re.S); c=json.loads(m.group(2))
