@@ -2395,6 +2395,7 @@ function MAIN(t) {
   let Rt = 0;
   window.addEventListener("popstate", (t) => {
     if (Rt) return void Rt--;
+    if (l("#eshOv")) return void eshBack(1);
     if (l("#styV")) return void styClose(1);
     if (l("#dzV")) return l("#dzV").classList.contains("big") ? (l("#dzV").classList.remove("big"), void history.pushState({ v: Bt.v, p: Bt.p, dz: 1 }, "")) : void dzClose(1);
     if (Gt) return void Wt(!0);
@@ -27681,10 +27682,69 @@ function doGet(e){
       '<div class="gm-card"><b>מה זה?</b><p style="margin:6px 0 0;line-height:1.6">מסע בתלת־ממד בתוך אש חיה. נכנסים מאש לאש, ובכל מקום עולים דיבורים מספרי רבנו, רבי נתן ואנשי שלומנו, עם המקור.</p></div>' +
       '<div class="gm-card"><b>לאן נכנסים?</b><ol><li>האש הגדולה</li><li>הכותל המערבי</li><li>בית המקדש</li><li>ציון רבנו הקדוש</li><li>ציון רבי נתן</li><li>החלל: החמה, הלבנה והכוכבים</li></ol></div>' +
       '<div class="gm-card"><b>מה אפשר לעשות?</b><ul><li><b>להסתובב:</b> גוררים באצבע, ורואים כל מקום מכמה צדדים.</li><li><b>להתקרב:</b> בשתי אצבעות.</li><li><b>להיכנס:</b> נוגעים באש קטנה ועולה דיבור. נוגעים בה שוב ונכנסים לתוכה.</li><li><b>לשמוע דיבורים:</b> בחלל נוגעים בחמה או בלבנה, וכל נגיעה מעלה דיבור אחר.</li><li><b>קול האש:</b> כפתור הרמקול מפעיל ומשתיק.</li><li><b>לחזור:</b> כפתור החץ מחזיר צעד אחד אחורה.</li></ul></div>' +
-      '<p style="color:var(--muted);font-size:14px;line-height:1.55;margin:10px 4px 20px">המסע נפתח בדפדפן וצריך אינטרנט. במכשיר ישן הוא עלול להיות איטי. כדי לחזור לכאן סוגרים את הדפדפן.</p>';
-    l("#esGo", V).onclick = () => NAT.openUrl(ESH_URL);
-    l("#esSh", V).onclick = () => Zt("האש שלי תוקד עד ביאת משיח\n\nהיכנסו לאש בעצמכם, מסע בתלת־ממד:\n" + ESH_URL, "האש שלי");
+      '<p style="color:var(--muted);font-size:14px;line-height:1.55;margin:10px 4px 20px">המסע נמצא בתוך האפליקציה ועובד גם בלי אינטרנט. במכשיר ישן הוא עלול להיות איטי. ליציאה לוחצים על ✕.</p>';
+    l("#esGo", V).onclick = () => eshOpen();
+    l("#esSh", V).onclick = eshShare;
   };
+  const eshShare = () => Zt("האש שלי תוקד עד ביאת משיח\n\nהיכנסו לאש בעצמכם, מסע בתלת־ממד:\n" + ESH_URL, "האש שלי");
+  // המסע עצמו בתוך האפליקציה (www/esh – עותק של המאגר haesh-sheli), בלי אינטרנט
+  function eshOpen() {
+    if (l("#eshOv")) return;
+    const V = document.createElement("div");
+    V.id = "eshOv";
+    V.innerHTML =
+      '<iframe src="esh/index.html" title="האש שלי" allow="autoplay; web-share; clipboard-write"></iframe>' +
+      '<button type="button" id="eshX" aria-label="חזרה לברסלב PRO"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    document.body.appendChild(V);
+    document.body.classList.add("esh-on");
+    try {
+      history.pushState({ v: Bt.v, p: Bt.p, esh: 1 }, "");
+    } catch (t) {}
+    l("#eshX", V).onclick = () => eshClose();
+    const F = l("iframe", V);
+    F.onload = () => {
+      try {
+        const D = F.contentDocument,
+          b = D.getElementById("back"),
+          pos = () => V.classList.toggle("in", !b.classList.contains("off"));
+        (new MutationObserver(pos).observe(b, { attributes: !0, attributeFilter: ["class"] }), pos());
+        // קישורים ושיתוף – דרך האפליקציה
+        D.addEventListener(
+          "click",
+          (ev) => {
+            const L = ev.target.closest && ev.target.closest("a[href^=http],#shr");
+            if (!L) return;
+            (ev.preventDefault(), ev.stopPropagation());
+            "shr" === L.id ? eshShare() : /breslever-pro/.test(L.href) ? eshClose() : NAT.openUrl(L.href);
+          },
+          !0,
+        );
+        F.contentWindow.focus();
+      } catch (t) {}
+    };
+  }
+  // צעד אחד אחורה בתוך המסע; כשאין לאן – יוצאים ממנו
+  function eshBack(pop) {
+    try {
+      const D = l("#eshOv iframe").contentDocument,
+        b = D.getElementById("back");
+      if (!b.classList.contains("off") || D.getElementById("links").classList.contains("on")) {
+        b.onclick();
+        pop && history.pushState({ v: Bt.v, p: Bt.p, esh: 1 }, "");
+        return;
+      }
+    } catch (t) {}
+    eshClose(pop);
+  }
+  function eshClose(pop) {
+    const V = l("#eshOv");
+    if (!V) return;
+    (V.remove(), document.body.classList.remove("esh-on"));
+    if (!pop)
+      try {
+        history.state && history.state.esh && (Rt++, history.back());
+      } catch (t) {}
+  }
   Ft.gim = function (p) {
     p = p || {};
     // בינתיים – לעורך בלבד, עד שייבדק
@@ -31447,7 +31507,7 @@ function doGet(e){
   const rr = {
     v: "2026-11-17b",
     items: [
-      ["2026-12-28o", '<img class="ch-ic" src="ic/esh.webp" alt="">', "האש שלי – מסע בתלת־ממד", "אש חיה שמסתובבים סביבה ונכנסים לתוכה: הכותל, בית המקדש, ציון רבנו, ציון רבי נתן והחלל, ובכל מקום דיבורים מהספרים. במסך הבית, בכרטיס <b>האש שלי</b>, עם הסבר מה אפשר לעשות."],
+      ["2026-12-28o", '<img class="ch-ic" src="ic/esh.webp" alt="">', "האש שלי – מסע בתלת־ממד", "אש חיה שמסתובבים סביבה ונכנסים לתוכה: הכותל, בית המקדש, ציון רבנו, ציון רבי נתן והחלל, ובכל מקום דיבורים מהספרים. בתוך האפליקציה, גם בלי אינטרנט. במסך הבית, בכרטיס <b>האש שלי</b>, עם הסבר מה אפשר לעשות."],
       ["2026-12-28n", '<img class="ch-ic" src="ic/books.webp" alt="">', "גמרא עם כל ספרי החסידות", "הלשונית <b>חסידות</b> שמתחת לקטעי הגמרא הורחבה מאוד: תולדות יעקב יוסף, מאור ושמש, ספרי רבי צדוק הכהן ועוד עשרות ספרים, בכל מקום שבו הם מביאים את הגמרא."],
       ["2026-12-28m", '<img class="ch-ic" src="ic/books.webp" alt="">', "משניות עם ספרי ברסלב, חסידות ומפרשים", "ב\"מפרשים\" שמתחת למשנה נוספו לשוניות: ספרי ברסלב, חסידות, מוסר, קבלה, רמח\"ל והחיד\"א – כל מקום שבו הספרים מביאים את המשנה. נוספו גם מפרשים: הר\"ש משאנץ, הגהות הרש\"ש, הון עשיר ועוד, ובפרקי אבות – רש\"י, מגן אבות לרשב\"ץ, דרך חיים למהר\"ל ומדרש שמואל."],
       ["2026-12-28l", '<img class="ch-ic" src="ic/books.webp" alt="">', "ספר חדש: באר מים חיים", "הספר המלא על התורה, לרבי חיים מטשרנוביץ, מסודר לפי פרשיות – בלשונית ספרי חסידות, במדור גדולי החסידות."],
@@ -43833,7 +43893,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           t.addListener("backButton", () => {
             const e = document.getElementById("remModal"),
               gd = document.getElementById("guideOv");
-            document.getElementById("shovOv")
+            document.getElementById("eshOv")
+              ? eshBack()
+              : document.getElementById("shovOv")
               ? document.getElementById("shovOv").remove()
               : document.getElementById("updModeOv")
               ? void 0
