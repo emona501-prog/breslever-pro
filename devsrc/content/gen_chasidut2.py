@@ -46,6 +46,14 @@ for b in B:
     print(vi,b['he'],'אותיות במקור',a,'בספר',o,'✓' if a==o else '✗ הפרש %d'%(a-o),'| חלקים',len(secs),'פרקים',sum(len(x['c']) for x in secs),len(js)//1024,'KB')
     assert a==o
     print('   ',' / '.join(x['short']+'(%d)'%len(x['c']) for x in secs))
+# 🗂️ מדורי לשונית החסידות – מדור בלי ספרים גלויים לא מוצג, ומופיע לבד כשנכנס אליו ספר
+c['libSubs']['chasidut']=[{'id':i,'t':t} for i,t in (('besht','הבעל שם טוב'),('talmidim','תלמידי הבעל שם טוב והמגיד'),('later','גדולי החסידות'),('chabad','חב״ד'),('izbica','איז׳ביצה ורבי צדוק הכהן'),('gur','קוצק, גור וסוכטשוב'),('piaseczno','פיאסצנה'))]
+# שיוך וסדר (לפי הדורות) של כל ספרי החסידות
+ORD=[('besht',['בעל שם טוב על התורה','כתר שם טוב','צוואת הריב״ש']),('talmidim',['מגיד דבריו ליעקב','נועם אלימלך','מאור עינים','דגל מחנה אפרים','קדושת לוי']),('later',['אוהב ישראל','בת עין','בני יששכר']),('chabad',['תניא']),('izbica',['מי השילוח']),('gur',['שפת אמת'])]
+bt={b['title']:b for b in c['books'] if b and b.get('cat')=='chasidut'}
+for si,(sid,l) in enumerate(ORD):
+    for k_,t in enumerate(l): b=bt.pop(t); b['sub']=sid; b['ord']=round(4001+si+(k_+1)/100,2)
+assert not bt,'ספר בלי מדור: '+str(list(bt))
 urls.sort(key=lambda u:int(re.search(r'_V(\d+)\.',u).group(1)))
 js=json.dumps(SK,ensure_ascii=False,separators=(',',':')); sk='data/skel.%s.json'%hashlib.md5(js.encode()).hexdigest()[:10]
 os.remove(W+sk0); open(W+sk,'w',encoding='utf-8').write(js)

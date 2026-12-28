@@ -438,9 +438,9 @@ const SM_Q = SIMPLE
 // 🧪 ספרים בבדיקה (tst) – נראים רק במכשיר של המנהל, עד שהוא מאשר
 try {
   const o = 1 === JSON.parse(localStorage.getItem(SPFX + "admDev") || "0") || !!JSON.parse(localStorage.getItem(SPFX + "ghTok") || '""');
-  o || (BOOK.books || []).forEach((b) => b && b.tst && (b.hidden = !0));
+  o || (BOOK.books || []).forEach((b) => b && b.tst && ((b.hidden = !0), (b.cat = "hidden")));
 } catch (t) {
-  (BOOK.books || []).forEach((b) => b && b.tst && (b.hidden = !0));
+  (BOOK.books || []).forEach((b) => b && b.tst && ((b.hidden = !0), (b.cat = "hidden")));
 }
 try {
   if (SIMPLE) {
@@ -6187,6 +6187,9 @@ function MAIN(t) {
   }
   // ספר שמופיע גם בלשונית נוספת (b.also) – למשל עלים לתרופה: ספרי רבי נתן וגם מכתבי אנשי שלומנו
   const inTab = (t, id) => Re(t) === id || ($t[t] || {}).also === id;
+  // 🧪 ספר בבדיקה שמוסתר ממשתמש רגיל – לא נספר; subCnt – מספר הספרים הגלויים במדור
+  const tstH = (c) => !!(($t[c] || {}).tst && $t[c].hidden),
+    subCnt = (i, id) => VOLS.filter((e, c) => Re(c) === i && ($t[c] || {}).sub === id && !tstH(c) && !(Af.bdel || {})[e]).length;
   function Fe() {
     const t = VOLS.map((t, e) => e).sort((a, b) => (($t[a] || {}).ord ?? a) - (($t[b] || {}).ord ?? b)),
       e = (s.get("bookOrder", []) || []).filter((t) => t < VOLS.length);
@@ -6226,7 +6229,7 @@ function MAIN(t) {
     ((e.style.display = ""),
       (e.innerHTML = weV()
         .map((t) => {
-          const e = VOLS.filter((e, i) => inTab(i, t.id)).length;
+          const e = VOLS.filter((e, i) => inTab(i, t.id) && !tstH(i)).length;
           return (
             '<button data-lt="' +
             t.id +
@@ -6275,13 +6278,13 @@ function MAIN(t) {
       ));
     let c = document.getElementById("libSubs");
     c || ((c = document.createElement("div")), (c.id = "libSubs"), (c.className = "lib-subs"), e.after(c));
-    const n = (BOOK.libSubs || {})[i] || [];
+    const n = ((BOOK.libSubs || {})[i] || []).filter((t) => "chasidut" !== i || subCnt(i, t.id));
     if (!n.length) return void (c.style.display = "none");
     const r = Qe();
     // 🗂️ לוח מדורים – כותרת, רשת שבבים עם מספרים, בבלי/ירושלמי בנפרד
     const ttl = ((weV().find((t) => t.id === i) || {}).t || "").replace(/^[^\u0590-\u05FF]+/, ""),
       chip = (t, lb) => {
-        const e = VOLS.filter((e, c) => Re(c) === i && ($t[c] || {}).sub === t.id && !(Af.bdel || {})[e]).length;
+        const e = subCnt(i, t.id);
         return '<button data-ls="' + t.id + '" class="' + (t.id === r ? "on" : "") + '"><span>' + o(lb) + "</span><small>" + e + "</small></button>";
       },
       yer = n.filter((t) => /^y/.test(t.id) && /ירושלמי/.test(t.t)),
