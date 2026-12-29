@@ -36620,6 +36620,21 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       t.fillRect(-8, -8, 16, 16),
       t.restore());
   }
+  // ❖ חוצץ מעוטר בין צדיק לצדיק: סלסולים, עלים ומעוין במרכז
+  function hOrn(t, x, y, k, c) {
+    (t.save(), t.translate(x, y), t.scale(k, k), (t.strokeStyle = c), (t.fillStyle = c), (t.lineCap = "round"));
+    for (const d of [1, -1]) {
+      (t.save(), t.scale(d, 1), (t.lineWidth = 3.2), t.beginPath(), t.moveTo(20, 0), t.bezierCurveTo(42, -24, 74, -20, 78, -2), t.bezierCurveTo(80, 12, 60, 14, 59, 2), t.bezierCurveTo(59, -5, 68, -6, 69, 0), t.stroke());
+      (t.beginPath(), t.moveTo(20, 0), t.bezierCurveTo(46, 22, 86, 20, 112, 0), t.stroke());
+      for (const [a, b, r, w] of [[40, 14, 0.75, 13], [92, 10, -0.5, 13], [44, -19, -0.6, 11]]) {
+        (t.save(), t.translate(a, b), t.rotate(r), t.beginPath(), t.moveTo(-w, 0), t.quadraticCurveTo(0, -8, w, 0), t.quadraticCurveTo(0, 8, -w, 0), t.fill(), t.restore());
+      }
+      const g = t.createLinearGradient(112, 0, 270, 0);
+      (g.addColorStop(0, c), g.addColorStop(1, "rgba(160,122,28,0)"), (t.strokeStyle = g), (t.lineWidth = 2.6), t.beginPath(), t.moveTo(112, 0), t.lineTo(270, 0), t.stroke());
+      (t.beginPath(), t.arc(122, 0, 4.5, 0, 7), t.fill(), t.restore());
+    }
+    (t.rotate(Math.PI / 4), t.fillRect(-9, -9, 18, 18), t.restore());
+  }
   Br();
   let Rr = !1;
   function Fr(t) {
@@ -36689,6 +36704,12 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       }),
         l.restore());
     }
+    // כמה צדיקים: חוצץ מעוטר ביניהם. תאריך משותף נכתב פעם אחת מתחת לכותרת, ותאריכים שונים – אצל כל אחד
+    const vis = e.rows.filter((t) => !t.off),
+      sep = !e.tight && vis.filter((t) => t.hn).length > 1,
+      hds = new Set(vis.filter((t) => t.hd).map((t) => t.hd)),
+      one = sep && 1 === hds.size ? [...hds][0] : "";
+    one && ((l.fillStyle = a.ac), (l.font = "700 " + Math.round(44 * p) + "px " + o), l.fillText(one, i / 2, g - 6), (g += 50 * p));
     ((g += 10), Hr(l, i, g, a.ac), (g += 54));
     const E = 270,
       v = c - E - g,
@@ -36704,7 +36725,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         const e = w * L;
         return (
           (M = k.map((i, c) => {
-            const a = i.hd && k[c + 1] && k[c + 1].hd === i.hd ? Object.assign({}, i, { hd: "" }) : i,
+            const a = i.hd && (one || (!sep && k[c + 1] && k[c + 1].hd === i.hd)) ? Object.assign({}, i, { hd: "" }) : i,
               n = wt(l, a.t, x, S, null != e.ui && null != e.ui.pm ? +e.ui.pm : 0.75);
             l.font = "500 " + Math.round(0.62 * e * d) + "px " + s;
             const r = a.sub ? Ir(l, Mt(a.sub), x) : [];
@@ -36716,7 +36737,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                       .map((t) => Ir(l, t, x)),
                   )
                 : [],
-              y = n.length * e * f * 1.28 + h.length * e * 0.95 * p + r.length * e * 0.82 * d + e * C;
+              y = n.length * e * f * 1.28 + h.length * e * 0.95 * p + r.length * e * 0.82 * d + e * (sep ? (c < k.length - 1 ? 1.15 * u : 0) : C);
             return ((t += y), { L: n, S: r, HD: h, hh: y });
           })),
           t
@@ -36733,7 +36754,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     let O = 0;
     (M.forEach((t) => (O += t.hh)),
       (g += Math.max(0, (v - O) / 2.6)),
-      M.forEach((t) => {
+      M.forEach((t, n0) => {
         (t.L.forEach((t) => {
           (Lt(l, t, i / 2, g + A * f, S, a.ink, a.ac), (g += A * f * 1.28));
         }),
@@ -36748,7 +36769,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           t.S.forEach((t) => {
             (l.fillText(t, i / 2, g + 0.7 * A * d), (g += 0.82 * A * d));
           }),
-          (g += A * C));
+          sep ? n0 < M.length - 1 && (hOrn(l, i / 2, g + A * (0.5 * u + 0.05), Math.max(0.35, Math.min(1.15, A / 62)), a.ac), (g += A * 1.15 * u)) : (g += A * C));
       }),
       Hr(l, i, c - E + 30, a.ac),
       (l.fillStyle = a.ac));
