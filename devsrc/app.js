@@ -37279,6 +37279,28 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
   function Kr(t) {
     return zt[t.g.getDay()] + " · " + k(t.h.day, !0) + " " + (Dt[t.h.mon] || t.h.mon || "") + " · " + t.g.toLocaleDateString("he-IL");
   }
+  // ✔️ בחירת צדיקים לשיתוף: מסמנים שמות מכל הרשימה (גם מכמה ימים), והם יוצאים יחד ברשימה אחת. בינתיים רק אצל העורך, עד שייבדק
+  const hpOn = () => !!s.get("ghTok", "");
+  function hpBar() {
+    let b = l("#hpBar");
+    if (!vn.pick) return void (b && b.remove());
+    b || ((b = document.createElement("div")), (b.id = "hpBar"), l("#calBody").appendChild(b));
+    const n = vn.pick.length,
+      dn = new Set(vn.pick.map((x) => x.k)).size;
+    b.innerHTML =
+      "<b>" + (n ? (1 === n ? "נבחר צדיק אחד" : "נבחרו " + n + " צדיקים") + (dn > 1 ? " · " + dn + " ימים" : "") : "סמנו צדיקים מהרשימה") + '</b><button type="button" class="btn sm" id="hpX">ביטול</button><button type="button" class="btn pri sm" id="hpSh"' + (n ? "" : " disabled") + ">שיתוף הנבחרים</button>";
+    l("#hpX", b).onclick = () => ((vn.pick = null), Ft.calendar());
+    l("#hpSh", b).onclick = () => {
+      const L = vn.pick.slice().sort((x, y) => x.g - y.g || x.i - y.i),
+        one = 1 === new Set(L.map((x) => x.k)).size;
+      Ur({
+        link: dt("cal=" + L[0].k),
+        title: L.length > 1 ? "הִלּוּלוֹת הַצַּדִּיקִים" : "הִלּוּלַת הַצַּדִּיק",
+        date: one ? L[0].d : "",
+        rows: L.map((x) => ({ t: Xo(x.n), br: Qo(x.n), hn: 1, hd: x.hd, sub: Wr(uo.hsrc[x.n]), ic: "🕯️" })),
+      });
+    };
+  }
   Ft.calendar = function () {
     vn.anchor || ((vn.anchor = es()), (vn.sel = null));
     const t = xn(vn.anchor),
@@ -37343,9 +37365,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         " · " +
         r.g.toLocaleDateString("he-IL") +
         "</div>" +
+        (hpOn() && e.length && !vn.pick ? '<button type="button" class="btn sm hp-go" id="hpGo">בחירת צדיקים לשיתוף</button>' : "") +
         (e.length
           ? (() => {
               const hrow = (t) =>
+                  vn.pick
+                    ? '<label class="hil-row hp-r"><input type="checkbox" data-hpk="' + o(t) + '"' + (vn.pick.some((x) => x.n === t && x.k === mt(r.g)) ? " checked" : "") + "><span>" + QoM(t) + "</span></label>"
+                    :
                   '<div class="hil-row" style="display:flex;align-items:center;gap:8px"><button class="hsh-b" data-hsh="' +
                   o(t) +
                   '" title="שיתוף" aria-label="שיתוף">📤</button><button class="hsh-b" data-hpin="' +
@@ -37367,7 +37393,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
                 eX = e.filter((t) => yo2S.has(t) && !Qo(t));
               return (
                 eM.map(hrow).join("") +
-                (eX.length ? (eM.length ? '<details class="hil-more"><summary>🕯️ עוד ' + eX.length + " צדיקים ביום זה</summary>" + eX.map(hrow).join("") + "</details>" : eX.map(hrow).join("")) : "")
+                (eX.length ? (eM.length ? '<details class="hil-more"' + (vn.pick ? " open" : "") + '><summary>🕯️ עוד ' + eX.length + " צדיקים ביום זה</summary>" + eX.map(hrow).join("") + "</details>" : eX.map(hrow).join("")) : "")
               );
             })()
           : '<div style="color:var(--muted);padding:6px 0">אין הילולות ברשימה ביום זה</div>') +
@@ -37605,8 +37631,20 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             ((vn.sel = +t.dataset.i), Ft.calendar(), cf());
           }),
       ),
+      hpBar(),
       r)
     ) {
+      l("#hpGo") && (l("#hpGo").onclick = () => ((vn.pick = []), Ft.calendar()));
+      a("#calBody [data-hpk]").forEach(
+        (t, i) =>
+          (t.onchange = () => {
+            const n = t.dataset.hpk,
+              K = mt(r.g);
+            vn.pick = vn.pick.filter((x) => !(x.n === n && x.k === K));
+            t.checked && vn.pick.push({ n, k: K, g: +r.g, i, d: Kr(r), hd: k(r.h.day, !0) + " " + (Dt[r.h.mon] || r.h.mon || "") });
+            hpBar();
+          }),
+      );
       (a("#calBody [data-hpin]").forEach(
         (t) =>
           (t.onclick = (e) => {
