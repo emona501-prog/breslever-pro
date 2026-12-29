@@ -2398,6 +2398,8 @@ function MAIN(t) {
     if (l("#eshOv")) return void eshBack(1);
     if (l("#styV")) return void styClose(1);
     if (l("#dzV")) return l("#dzV").classList.contains("big") ? (l("#dzV").classList.remove("big"), void history.pushState({ v: Bt.v, p: Bt.p, dz: 1 }, "")) : void dzClose(1);
+    // עריכת תמונה פתוחה: "חזרה" סוגרת רק את העריכה, ונשארים במסך השיתוף
+    if (Gt && l("#sheet").classList.contains("hed")) return (window.__hedX && window.__hedX(), void history.pushState({ v: Bt.v, p: Bt.p, sheet: !0 }, ""));
     if (Gt) return void Wt(!0);
     if (!l("#printPreview").classList.contains("hidden")) return (l("#printPreview").classList.add("hidden"), void ($a = !1));
     const e = t.state || { v: "home", p: {}, root: !0 };
@@ -2450,11 +2452,12 @@ function MAIN(t) {
   }
   function Wt(t) {
     if (!Gt) return;
+    window.__hedX && window.__hedX();
     ((Gt = !1), l("#sheet").classList.remove("on"), l("#backdrop").classList.remove("on"));
     const e = Qt;
     ((Qt = null), e && e(), !t && Vt ? ((Vt = !1), Rt++, history.back()) : (Vt = !1));
   }
-  l("#backdrop").addEventListener("click", () => Wt());
+  l("#backdrop").addEventListener("click", () => (l("#sheet").classList.contains("hed") ? window.__hedX && window.__hedX() : Wt()));
   // ⬇️ גרירה למטה של הפס שבראש החלון (או של אזור הכותרת כשהחלון בראשו) – סוגרת את החלון
   (function () {
     const S = l("#sheet");
@@ -2468,7 +2471,7 @@ function MAIN(t) {
         const t = e.touches[0],
           r = S.getBoundingClientRect(),
           g = e.target.closest && e.target.closest(".grab");
-        ok = !!g || (S.scrollTop <= 0 && t.clientY - r.top < 56 && !(e.target.closest && e.target.closest("input,textarea,select,button,a")));
+        ok = !S.classList.contains("hed") && (!!g || (S.scrollTop <= 0 && t.clientY - r.top < 56 && !(e.target.closest && e.target.closest("input,textarea,select,button,a"))));
         ok && ((y0 = t.clientY), (dy = 0), (S.style.transition = "none"));
       },
       { passive: !0 },
@@ -36840,8 +36843,9 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
       ),
       n = l("#hshCv", c),
       r = () => {
-        (Gr(n, e), Qr(c, e));
+        rq || (rq = requestAnimationFrame(() => ((rq = 0), Gr(n, e), Qr(c, e))));
       };
+    let rq = 0;
     {
       const t = l("#hshEd", c);
       t && t.addEventListener("toggle", () => c.classList.toggle("hsh-pin", t.open));
@@ -36864,24 +36868,98 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
     const f = JSON.parse(JSON.stringify(e)),
       d = l("#hshEdIn", c);
     let p = null;
+    // המקלדת עולה רק כשנוגעים בשורת טקסט: אחרי שנסגרה, השורה כבר לא "פעילה"
+    const inTx = () => {
+        const t = document.activeElement;
+        return t && d.contains(t) && /^(TEXTAREA|INPUT)$/.test(t.tagName) ? t : null;
+      },
+      noKb = () => {
+        const t = inTx();
+        t && t.blur();
+      };
+    d.addEventListener("click", (t) => {
+      t.target.closest("textarea,input,.sz-ft,[data-ed],#capPinOk") || noKb();
+    });
+    if (window.visualViewport) {
+      const V = window.visualViewport;
+      let h0 = V.height;
+      const on = () => {
+        if (!d.isConnected) return V.removeEventListener("resize", on);
+        (V.height > h0 + 120 && noKb(), (h0 = V.height));
+      };
+      V.addEventListener("resize", on);
+    }
+    // 🖼 עורך במסך מלא: התמונה קבועה למעלה, ורק האפשרויות נגללות. בינתיים רק אצל העורך, עד שייבדק
+    const ED = l("#hshEd", c);
+    if (s.get("ghTok", "") && ED) {
+      let tab = "sz";
+      l("summary", ED).onclick = (t) => {
+        (t.preventDefault(), open());
+      };
+      function open() {
+        const S = l("#sheet"),
+          cv = l("#hshCv", c),
+          F = l("#hshF", c),
+          T = l("#hshT", c),
+          mk = [F, T, d].map((x) => {
+            const m = document.createComment("");
+            return (x.parentNode.insertBefore(m, x), [m, x]);
+          }),
+          top = document.createElement("div"),
+          tabs = document.createElement("div"),
+          P = document.createElement("div"),
+          bg = document.createElement("div");
+        ((top.className = "hed-top"), (tabs.className = "hed-tabs"), (P.className = "hed-pane"), (bg.className = "hed-bg"));
+        top.innerHTML = '<b>עריכת התמונה</b><button type="button" class="btn pri sm">סיום</button>';
+        tabs.innerHTML = [["sz", "גודל"], ["tx", "טקסט"], ["bg", "רקע"], ["cp", "כיתוב"]].map((x) => '<button type="button" data-k="' + x[0] + '">' + x[1] + "</button>").join("");
+        (bg.append(F, T), P.append(bg, d), cv.before(top), cv.after(tabs, P), S.classList.add("hed"));
+        const go = (k) => ((tab = k), (P.dataset.k = k), a("button", tabs).forEach((b) => b.classList.toggle("on", b.dataset.k === k)), noKb(), (P.scrollTop = 0), window.dispatchEvent(new Event("hed-tab"))),
+          V = window.visualViewport,
+          fit = () => {
+            const H = V ? V.height : innerHeight;
+            (S.style.setProperty("--hed-h", Math.round(H * (H < 560 ? 0.985 : 0.93)) + "px"),
+              S.style.setProperty("--hed-b", Math.max(0, Math.round(innerHeight - H - (V ? V.offsetTop : 0))) + "px"),
+              S.classList.toggle("hed-kb", H < 560));
+          },
+          x = () => {
+            if (window.__hedX !== x) return;
+            ((window.__hedX = null), noKb(), S.classList.remove("hed", "hed-kb"), V && V.removeEventListener("resize", fit), window.removeEventListener("resize", fit));
+            (mk.forEach(([m, y]) => m.parentNode && m.replaceWith(y)), top.remove(), tabs.remove(), P.remove(), (S.scrollTop = 0));
+          };
+        window.__hedX = x;
+        (V && V.addEventListener("resize", fit), window.addEventListener("resize", fit), fit());
+        (a("button", tabs).forEach((b) => (b.onclick = () => go(b.dataset.k))), (l("button", top).onclick = x), go(tab));
+      }
+    }
     const h = () => {
+      const P0 = d.closest(".hed-pane"),
+        y0 = P0 ? P0.scrollTop : 0;
+      P0 && requestAnimationFrame(() => (P0.scrollTop = y0));
       e.ui || (e.ui = Object.assign({}, s.get("hshUI", {})));
       const t = (t, i, c, l, a) =>
-        '<div class="cv-sz"><span style="min-width:7.5em">' +
+        '<div class="st-r"><span>' +
         i +
-        '</span><input type="range" data-ui="' +
+        '</span><button type="button" data-ui="' +
         t +
-        '" min="' +
+        '" data-d="-1" data-a="' +
         c +
-        '" max="' +
+        '" data-z="' +
         l +
-        '" step="0.05" value="' +
-        (null != e.ui[t] ? e.ui[t] : a) +
-        '"><b class="uiv">' +
+        '" data-v="' +
+        a +
+        '" aria-label="הקטנה">−</button><b class="uiv">' +
         Math.round(100 * (null != e.ui[t] ? e.ui[t] : a)) +
-        "%</b></div>";
+        '%</b><button type="button" data-ui="' +
+        t +
+        '" data-d="1" data-a="' +
+        c +
+        '" data-z="' +
+        l +
+        '" data-v="' +
+        a +
+        '" aria-label="הגדלה">+</button></div>';
       ((d.innerHTML =
-        '<div class="hsh-sz"><div class="ed-l" style="margin:0 0 4px">🔠 גודל הכתב וריווח</div>' +
+        '<div class="hsh-sz" data-tb="sz"><div class="ed-l" style="margin:0 0 4px">🔠 גודל הכתב וריווח</div>' +
         t("fm", "שורה ראשית (שם עיר / צדיק)", 0.5, 2.5, 1) +
         t("pm", "(טקסט בסוגריים)", 0.4, 1.2, 0.75) +
         ((e.rows || []).some((t) => t.sub) ? t("sm", "שורות משנה / זמנים", 0.5, 3, 1) : "") +
@@ -36890,7 +36968,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
         (e.date ? t("dm", "תאריך בפינה", 0.6, 1.6, 1) : "") +
         ("" !== e.foot ? t("ftm", "שורת סיום", 0.6, 1.6, 1) : "") +
         ((e.rows || []).length > 1 ? t("gm", "ריווח בין השורות", 0, 3, 1) : "") +
-        '<div class="hsh-fitn" style="font-size:12px;color:var(--sub);margin:4px 0"></div><div style="font-size:12px;color:var(--muted);margin:2px 0 6px">💡 בזמן העריכה התמונה נשארת למעלה, כך שרואים כל שינוי מיד.</div><button class="btn sm" data-uireset="1">↺ גודל אוטומטי</button></div><div class="ed-tb"><button class="btn sm" data-ed="b"><b>B</b> הדגשה</button><button class="btn sm" data-ed="zm" title="הקטנת הטקסט המסומן">א־ הקטנה</button><button class="btn sm" data-ed="zp" title="הגדלת הטקסט המסומן">א+ הגדלה</button><button class="btn sm" data-ed="add">➕ שורה</button><button class="btn sm" data-ed="reset">↺ מקור</button></div><label class="ed-l">כותרת</label><textarea class="ed-i ed-g" rows="1" data-f="title">' +
+        '<div class="hsh-fitn" style="font-size:12px;color:var(--sub);margin:4px 0"></div><div style="font-size:12px;color:var(--muted);margin:2px 0 6px">💡 בזמן העריכה התמונה נשארת למעלה, כך שרואים כל שינוי מיד.</div><button class="btn sm" data-uireset="1">↺ גודל אוטומטי</button></div><div data-tb="tx"><div class="ed-tb"><button class="btn sm" data-ed="b"><b>B</b> הדגשה</button><button class="btn sm" data-ed="zm" title="הקטנת הטקסט המסומן">א־ הקטנה</button><button class="btn sm" data-ed="zp" title="הגדלת הטקסט המסומן">א+ הגדלה</button><button class="btn sm" data-ed="add">➕ שורה</button><button class="btn sm" data-ed="reset">↺ מקור</button></div><label class="ed-l">כותרת</label><textarea class="ed-i ed-g" rows="1" data-f="title">' +
         o(e.title) +
         '</textarea><label class="ed-l">שורת תאריך</label><textarea class="ed-i ed-g" rows="1" data-f="date">' +
         o(e.date || "") +
@@ -36923,7 +37001,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
           .join("") +
         '<label class="ed-l">שורת סיום</label><textarea class="ed-i ed-g" rows="1" data-f="foot">' +
         o(null != e.foot ? e.foot : Fr(e)) +
-        '</textarea><label class="ed-l">💬 כיתוב נלווה לתמונה (וואטסאפ / סטטוס) ' +
+        '</textarea></div><div data-tb="cp"><label class="ed-l">💬 כיתוב נלווה לתמונה (וואטסאפ / סטטוס) ' +
         cr("cap") +
         '</label><textarea class="ed-t" data-f="cap" placeholder="מה שיופיע מתחת לתמונה">' +
         o(
@@ -36951,27 +37029,28 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             '"><label class="ed-l">🛠️ מצב מפתח – הקישור</label><input class="ed-i" id="capU" dir="ltr" value="' +
             o(ht()) +
             '"><button class="btn sm" id="capSave">שמירה</button> <button class="btn sm" id="capReset">↺ לערוץ גאולה וישועה</button></div>'
-          : "")),
+          : "") +
+        "</div>"),
         a("[data-ui]", d).forEach((t) => {
-          // בזמן הזזת מחוון – המסך לא זז
-          const S = l("#sheet");
-          let y = null;
-          const keep = () => null != y && S && S.scrollTop !== y && (S.scrollTop = y),
-            on = () => {
-              S && ((y = S.scrollTop), S.addEventListener("scroll", keep));
+          // לחיצה = צעד אחד, לחיצה ארוכה = שינוי רציף
+          let w = null,
+            run = !1;
+          const step = () => {
+              const k = t.dataset.ui,
+                v = null != e.ui[k] ? e.ui[k] : +t.dataset.v,
+                x = Math.round(20 * Math.max(+t.dataset.a, Math.min(+t.dataset.z, v + 0.05 * +t.dataset.d))) / 20;
+              x !== v && ((e.ui[k] = x), (l(".uiv", t.parentNode).textContent = Math.round(100 * x) + "%"), s.set("hshUI", e.ui), r());
             },
-            off = () =>
-              setTimeout(() => {
-                (S && S.removeEventListener("scroll", keep), (y = null));
-              }, 350);
-          (t.addEventListener("pointerdown", on), t.addEventListener("touchstart", on, { passive: !0 }), ["pointerup", "pointercancel", "touchend", "change"].forEach((e) => t.addEventListener(e, off)));
-        }),
-        a("[data-ui]", d).forEach(
-          (t) =>
-            (t.oninput = () => {
-              ((e.ui[t.dataset.ui] = +t.value), (t.nextElementSibling.textContent = Math.round(100 * t.value) + "%"), s.set("hshUI", e.ui), r(), Qr(d, e));
-            }),
-        ));
+            stop = () => (clearInterval(w), clearTimeout(w), (w = null));
+          (t.addEventListener("pointerdown", () => {
+            (noKb(), stop(), (run = !1), (w = setTimeout(() => ((run = !0), (w = setInterval(step, 90))), 420)));
+          }),
+            ["pointerup", "pointerleave", "pointercancel"].forEach((e) => t.addEventListener(e, stop)),
+            t.addEventListener("contextmenu", (t) => t.preventDefault()),
+            (t.onclick = () => {
+              (stop(), run || step(), (run = !1));
+            }));
+        }));
       {
         const t = l("[data-uireset]", d);
         t &&
@@ -36979,11 +37058,13 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             ((e.ui = {}), s.set("hshUI", {}), h(), r());
           });
       }
-      (a(".ed-g", d).forEach((t) => {
+      (a(".ed-g,.ed-t", d).forEach((t) => {
         const e = () => {
           ((t.style.height = "auto"), (t.style.height = t.scrollHeight + 2 + "px"));
         };
         (requestAnimationFrame(e), t.addEventListener("input", e));
+        const tb = () => (t.isConnected ? t.offsetParent && e() : window.removeEventListener("hed-tab", tb));
+        window.addEventListener("hed-tab", tb);
       }),
         a("[data-f]", d).forEach(
           (t) =>
@@ -37070,6 +37151,7 @@ const MD_TMS = ["", "06:30", "07:30", "08:30", "12:30", "17:00", "19:00", "20:00
             b.addEventListener("mousedown", (t) => t.preventDefault()),
             (b.onclick = () => (p ? szSel(p, "zp" === b.dataset.ed ? 0.1 : -0.1) : st("לחצו קודם בתוך שורה וסמנו מילים"))));
         }),
+        l('[data-ed="b"]', d).addEventListener("pointerdown", (t) => t.preventDefault()),
         (l('[data-ed="b"]', d).onclick = () => {
           p ? Tt(p) : st("לחץ קודם בתוך שורה וסמן מילים");
         }),
