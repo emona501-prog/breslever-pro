@@ -27961,9 +27961,133 @@ function doGet(e){
         history.state && history.state.esh && (Rt++, history.back());
       } catch (t) {}
   }
+  // 🗒️ רצף חישובים: כל חישוב נשמר בדף, הדפים בארכיון, והמילים שנחקרו חוזרות כהצעות. הכול נשמר במכשיר בלבד
+  const GP = (() => {
+    const all = () => s.get("gimPgs", []) || [],
+      save = (L) => s.set("gimPgs", L.slice(0, 400)),
+      key = (w) => [...w].map((c) => (" " === c ? " " : GM.base(c))).join("");
+    function cur() {
+      const L = all(),
+        id = s.get("gimCur", 0);
+      let P = L.find((x) => x.id === id);
+      P || ((P = { id: Date.now(), name: "", t: Date.now(), u: Date.now(), r: [] }), L.unshift(P), save(L), s.set("gimCur", P.id));
+      return P;
+    }
+    function upd(id, fn) {
+      const L = all(),
+        P = L.find((x) => x.id === id);
+      P && (fn(P), save(L));
+    }
+    function lex() {
+      let X = s.get("gimLex", null);
+      if (!X) {
+        X = {};
+        (GB.mine().forEach((w) => (X[w] = [0, 0])), s.set("gimLex", X));
+      }
+      return X;
+    }
+    function learn(w) {
+      const X = lex(),
+        o = X[w] || [0, 0];
+      X[w] = [o[0] + 1, Date.now()];
+      const K = Object.keys(X);
+      K.length > 2000 && K.sort((x, y) => X[x][0] - X[y][0] || X[x][1] - X[y][1]).slice(0, 200).forEach((k) => delete X[k]);
+      s.set("gimLex", X);
+    }
+    function add(w) {
+      const id = cur().id;
+      let had = !1;
+      upd(id, (P) => {
+        const n = P.r.length;
+        ((P.r = P.r.filter((x) => key(x) !== key(w))), (had = P.r.length < n), P.r.unshift(w), (P.r = P.r.slice(0, 600)), (P.u = Date.now()));
+      });
+      learn(w);
+      return !had;
+    }
+    function fresh() {
+      if (!cur().r.length) return !1;
+      const L = all(),
+        P = { id: Date.now(), name: "", t: Date.now(), u: Date.now(), r: [] };
+      (L.unshift(P), save(L), s.set("gimCur", P.id));
+      return !0;
+    }
+    function del(id) {
+      (save(all().filter((x) => x.id !== id)), s.get("gimCur", 0) === id && s.set("gimCur", 0));
+    }
+    // הצעות למילה: אותו ערך, הפרש של הכולל, והשלמה של מילה שכבר נחקרה
+    function sug(w, M) {
+      const X = lex(),
+        k = key(w),
+        v = GM.val(w, M),
+        by = (x, y) => X[y][0] - X[x][0] || X[y][1] - X[x][1],
+        K = Object.keys(X).filter((x) => key(x) !== k).sort(by),
+        same = K.filter((x) => GM.val(x, M) === v),
+        near = K.filter((x) => 1 === Math.abs(GM.val(x, M) - v)),
+        pre = k.replace(/ /g, "").length > 1 ? K.filter((x) => X[x][0] && key(x).startsWith(k)) : [],
+        S = new Set(same.map(key).concat(k)),
+        bank = GB.all().filter((x) => GM.val(x.w, M) === v && !S.has(key(x.w))).map((x) => x.w);
+      return { v, same: same.slice(0, 12), near: near.slice(0, 6), pre: pre.slice(0, 5), bank: bank.slice(0, 8) };
+    }
+    const title = (P) => P.name || (P.r.length ? P.r.slice(-3).reverse().join(" · ") : "דף חדש"),
+      date = (t) => {
+        const d = new Date(t);
+        let h = "";
+        try {
+          const p = new Intl.DateTimeFormat("he-u-ca-hebrew-nu-latn", { day: "numeric", month: "long", year: "numeric" }).formatToParts(d),
+            g = (x) => (p.find((y) => y.type === x) || {}).value || "";
+          h = gimNum(+g("day")) + " " + g("month") + " " + gimNum(+g("year") % 1e3) + " ";
+        } catch (e) {}
+        return h + "(" + d.toLocaleDateString("he-IL") + ")";
+      },
+      text = (P, M) => "גימטריות – " + title(P) + "\n\n" + P.r.slice().reverse().map((w) => w + " = " + GM.val(w, M)).join("\n");
+    return { all, cur, upd, add, fresh, del, sug, title, date, text, key };
+  })();
+  function gimArc() {
+    const V = l("#gimBody");
+    V.innerHTML =
+      '<div class="gl-ah">' + IC("scroll") + '<b>ארכיון הדפים</b></div><input id="glF" class="gl-f" type="search" placeholder="חיפוש מילה או מספר בכל הדפים"><div id="glL"></div>';
+    const F = l("#glF", V),
+      B = l("#glL", V);
+    function draw() {
+      const f = F.value.trim(),
+        num = /^\d+$/.test(f) ? +f : 0,
+        fk = GP.key(GM.clean(f)),
+        cid = s.get("gimCur", 0),
+        L = GP.all()
+          .filter((P) => P.r.length)
+          .filter((P) => !f || (num ? P.r.some((w) => GM.val(w) === num) : (P.name || "").includes(f) || (fk && P.r.some((w) => GP.key(w).includes(fk)))))
+          .sort((x, y) => y.u - x.u);
+      B.innerHTML = L.length
+        ? L.map(
+            (P) =>
+              '<div class="gm-card gl-a" data-id="' + P.id + '"><input class="gl-nm" value="' + o(P.name || "") + '" placeholder="' + o(GP.title(P)) + '" aria-label="שם הדף"><small>' + o(GP.date(P.u)) + " · " + (1 === P.r.length ? "חישוב אחד" : P.r.length + " חישובים") + (P.id === cid ? " · פתוח עכשיו" : "") +
+              '</small><div class="gl-aw">' + P.r.slice(0, 8).map((w) => "<span>" + o(w) + " <b>" + GM.val(w) + "</b></span>").join("") + (P.r.length > 8 ? "<span>…</span>" : "") +
+              '</div><div class="gl-ac"><button type="button" class="btn pri sm" data-x="open">פתיחת הדף</button><button type="button" class="btn sm" data-x="share">שיתוף</button><button type="button" class="btn sm" data-x="del">מחיקה</button></div></div>',
+          ).join("")
+        : '<div class="sh-sub">' + (f ? "לא נמצא בארכיון." : "עוד אין דפים. כל חישוב נשמר כאן לבד.") + "</div>";
+      a(".gl-a", B).forEach((el) => {
+        const id = +el.dataset.id,
+          P = GP.all().find((x) => x.id === id);
+        l(".gl-nm", el).onchange = (e) => GP.upd(id, (x) => (x.name = e.target.value.trim().slice(0, 60)));
+        a("[data-x]", el).forEach(
+          (b) =>
+            (b.onclick = () => {
+              const x = b.dataset.x;
+              if ("open" === x) return (s.set("gimCur", id), s.set("gimTab", "calc"), void history.back());
+              if ("share" === x) return Ot(GP.text(P, "std"), "גימטריות");
+              confirm('למחוק את הדף "' + GP.title(P) + '"?') && (GP.del(id), draw());
+            }),
+        );
+      });
+    }
+    F.oninput = draw;
+    draw();
+  }
   Ft.gim = function (p) {
     p = p || {};
-    // בינתיים – לעורך בלבד, עד שייבדק
+    // רצף חישובים וארכיון – בינתיים רק אצל העורך, עד שייבדק
+    const PG = !!s.get("ghTok", "");
+    if (PG && p.arc) return gimArc();
     const V = l("#gimBody");
     const tab = s.get("gimTab", "calc"),
       sc = s.get("gimSc", ["tanach"]);
@@ -28003,11 +28127,29 @@ function doGet(e){
     a("[data-gt]", V).forEach(
       (b) =>
         (b.onclick = () => {
+          if (PG && "calc" === T && "calc" !== b.dataset.gt) q() ? commit(q(), 1) : (last = last || GP.cur().r[0] || "") && ((IN.value = last), s.set("gimQ", last));
           (a("[data-gt]", V).forEach((x) => x.classList.toggle("on", x === b)), (T = b.dataset.gt), s.set("gimTab", T), draw());
         }),
     );
-    let exW = "";
+    let exW = "",
+      last = "";
+    const opened = new Set();
+    // חישוב שנשמר ברצף; keep – המילה נשארת בשורת הכתיבה (מעבר ללשונית אחרת)
+    function commit(w, keep) {
+      w = GM.clean(w);
+      if (!w) return st("כתבו מילה או משפט", 1800);
+      (GP.add(w), GB.add(w), (last = w));
+      keep || ((IN.value = ""), s.set("gimQ", ""));
+      keep || (seq(), window.scrollTo(0, 0));
+    }
+    IN.onkeydown = (e) => {
+      PG && "calc" === T && "Enter" === e.key && (e.preventDefault(), commit(q()));
+    };
     IN.oninput = () => {
+      if (PG && "calc" === T) {
+        if (/\n/.test(IN.value)) return commit(q());
+        return (s.set("gimQ", IN.value), void live());
+      }
       const ew = l("#gmEw", OPT);
       ew && (ew.value = IN.value);
       (s.set("gimQ", IN.value), clearTimeout(tm), ["calc", "sub"].includes(T) && (tm = setTimeout(draw, 150)));
@@ -28056,6 +28198,128 @@ function doGet(e){
               }
             }),
         );
+    // כל המידע על מילה אחת: כל השיטות, לפי מילים, ראשי וסופי תיבות ומילוי
+    function fullCalc(E, t, tail, again) {
+      const ws = t.split(" ");
+      E.innerHTML =
+        '<div class="gm-card">' +
+        (tail ? '<div class="gm-big">' + GM.val(t) + "</div><small>" + o(gimNum(GM.val(t))) + "</small>" : "") +
+        '<table class="gm-tb">' +
+        GM.METH.map((x) => "<tr><td>" + x[1] + "</td><td><b>" + GM.val(t, x[0]) + "</b></td></tr>").join("") +
+        "<tr><td>עם הכולל</td><td><b>" + (GM.val(t) + 1) + "</b></td></tr>" +
+        (ws.length > 1 ? "<tr><td>עם הכולל (לפי מספר המילים)</td><td><b>" + (GM.val(t) + ws.length) + "</b></td></tr>" : "") +
+        "<tr><td>מספר אותיות · מילים</td><td><b>" + GM.letters(t).length + " · " + ws.length + "</b></td></tr></table></div>" +
+        (ws.length > 1
+          ? '<div class="gm-card"><b>לפי מילים</b><div class="gm-ws">' + ws.map((w) => "<span><b>" + o(w) + "</b><i>" + GM.val(w) + "</i></span>").join("") + "</div></div>"
+          : "") +
+        '<div class="gm-card"><b>ראשי תיבות וסופי תיבות</b><div>ראשי תיבות: <b>' + o(ws.map((w) => w[0]).join("")) + "</b> (" + GM.val(ws.map((w) => w[0]).join("")) + ")</div><div>סופי תיבות: <b>" + o(ws.map((w) => w.slice(-1)).join("")) + "</b> (" + GM.val(ws.map((w) => w.slice(-1)).join("")) + ")</div></div>" +
+        (() => {
+          // כרטיס המילוי: כל אות בשמה המלא, והמילוי (בלי האות עצמה) מודגש
+          const LS = GM.letters(t),
+            used = [...new Set(LS.map((c) => GM.AB[GM.idx(c)]))].filter((c) => GM.MILO[c]),
+            cur = GM.MILS();
+          return (
+            '<div class="gm-card gm-mil"><b>מילוי האותיות</b>' +
+            (used.length
+              ? '<div class="gm-mo">' +
+                used
+                  .map((c) => '<div><span>' + c + ":</span>" + GM.MILO[c].map((v, j) => '<button type="button" class="gm-mb' + ((cur[c] || GM.MILO[c][0]) === v ? " on" : "") + '" data-mc="' + c + '" data-mv="' + v + '">' + v + "</button>").join("") + "</div>")
+                  .join("") +
+                "</div>"
+              : "") +
+            '<div class="gm-ws">' +
+            LS.map((c) => {
+              const m = GM.milOf(GM.idx(c));
+              return "<span><b>" + o(c) + '<em class="gm-mf">' + o(m.slice(1)) + "</em></b><i>" + GM.val(m) + " · " + GM.val(m.slice(1)) + "</i></span>";
+            }).join("") +
+            '</div><table class="gm-tb"><tr><td>מילוי עם האות</td><td><b>' + GM.val(t, "mil") + "</b></td></tr><tr><td>רק המילוי</td><td><b>" + GM.val(t, "mil0") + '</b></td></tr></table><small class="gm-note">רק המילוי: <b>' + o(LS.map((c) => GM.milOf(GM.idx(c)).slice(1)).join(" ")) + "</b></small></div>"
+          );
+        })() +
+        (tail || "");
+      a("[data-mc]", E).forEach((b) => (b.onclick = () => (GM.setMil(b.dataset.mc, b.dataset.mv), again())));
+    }
+    const MT = () => (GM.METH.some((x) => x[0] === s.get("gimSeqM", "std")) ? s.get("gimSeqM", "std") : "std");
+    // שורת התוצאה החיה וההצעות – מתעדכנות בזמן הכתיבה
+    function live() {
+      const w = q(),
+        M = MT(),
+        N = l("#glN", OPT),
+        S = l("#glS", OPT);
+      if (!N) return;
+      const x = w || last;
+      ((N.textContent = w ? GM.val(w, M) : "–"), (l("#gqH", OPT).textContent = w ? gimNum(GM.val(w, M)) : ""));
+      if (!x) return void (S.innerHTML = "");
+      const g = GP.sug(x, M),
+        onPg = new Set(GP.cur().r.map(GP.key)),
+        chip = (c) => (y) => '<button type="button" class="gl-c ' + c + (onPg.has(GP.key(y)) ? " in" : "") + '" data-w="' + o(y) + '">' + o(y) + ("near" === c ? " <i>" + GM.val(y, M) + "</i>" : "") + "</button>",
+        row = (h, L, c) => (L.length ? '<div class="gl-sr"><span>' + h + "</span>" + L.map(chip(c)).join("") + "</div>" : "");
+      S.innerHTML =
+        (w ? row("התכוונת ל", g.pre, "pre") : "") +
+        row("חקרת, וגם עולה " + g.v, g.same, "same") +
+        row("עם הכולל", g.near, "near") +
+        row("מהמאגר, עולה " + g.v, g.bank, "bank");
+      a("[data-w]", S).forEach(
+        (b) =>
+          (b.onclick = () => {
+            // מילה באותו ערך – גם מה שכתוב עכשיו נכנס לרצף, כדי לראות את שתיהן יחד
+            const c = q();
+            (c && !b.classList.contains("pre") && commit(c, 1), commit(b.dataset.w));
+          }),
+      );
+    }
+    // הדף: רצף החישובים, החדש למעלה; ערכים שווים באותו צבע; המפרט המלא נפתח בלחיצה
+    function seq() {
+      const M = MT(),
+        P = GP.cur(),
+        cnt = {},
+        hue = {};
+      P.r.forEach((w) => (cnt[GM.val(w, M)] = (cnt[GM.val(w, M)] || 0) + 1));
+      let h = 0;
+      Object.keys(cnt).forEach((v) => cnt[v] > 1 && (hue[v] = (330 + 67 * h++) % 360));
+      const br = (w) => {
+        const W = w.split(" "),
+          U = GM.letters(w).length > 11 && W.length > 1 ? W : GM.letters(w);
+        return U.map((c) => "<span><b>" + o(c) + "</b><i>" + GM.val(c, M) + "</i></span>").join("<em>+</em>");
+      };
+      R.innerHTML =
+        '<div class="gq-bar"><input id="glNm" value="' + o(P.name || "") + '" placeholder="' + o(P.r.length ? GP.title(P) : "שם לדף") + '" aria-label="שם הדף"><button type="button" class="btn sm" id="glNew">דף חדש</button><button type="button" class="btn sm" id="glArc">ארכיון' + (GP.all().filter((x) => x.r.length).length > 1 ? " (" + GP.all().filter((x) => x.r.length).length + ")" : "") + "</button></div>" +
+        (P.r.length
+          ? P.r
+              .map((w, j) => {
+                const v = GM.val(w, M);
+                return (
+                  '<details class="gl-r' + (hue[v] != null ? " eq" : "") + '"' + (hue[v] != null ? ' style="--gh:' + hue[v] + '"' : "") + ' data-j="' + j + '"><summary><div class="gl-rn">' + v + '</div><div class="gl-rw">' + o(w) + '</div><div class="gl-rb">' + br(w) + '</div><span class="gl-more">כל המפרט</span></summary><div class="gl-in"></div></details>'
+                );
+              })
+              .join("")
+          : '<div class="sh-sub">כתבו מילה או משפט ולחצו "חשב". כל חישוב נשמר כאן ברצף, וערכים שווים נצבעים באותו צבע.</div>');
+      l("#glNm", R).onchange = (e) => GP.upd(P.id, (x) => (x.name = e.target.value.trim().slice(0, 60)));
+      l("#glNew", R).onclick = () => {
+        q() && commit(q());
+        GP.fresh() ? ((last = ""), opened.clear(), seq(), st("הדף נשמר בארכיון, ונפתח דף חדש", 2600)) : st("הדף הזה עדיין ריק", 1800);
+      };
+      l("#glArc", R).onclick = () => (q() && commit(q()), It("gim", { arc: 1 }));
+      a(".gl-r", R).forEach((d) => {
+        const w = P.r[+d.dataset.j],
+          B = l(".gl-in", d),
+          fill = () => {
+            B.innerHTML = '<div class="gl-act"><button type="button" class="btn sm" data-k="eq">מה עוד עולה ' + GM.val(w) + ' בספרים</button><button type="button" class="btn sm" data-k="copy">העתקה</button><button type="button" class="btn sm" data-k="del">הסרה מהדף</button></div><div class="gl-full"></div>';
+            fullCalc(l(".gl-full", B), w, "", fill);
+            a("[data-k]", B).forEach(
+              (b) =>
+                (b.onclick = () => {
+                  const k = b.dataset.k;
+                  if ("copy" === k) return nt(w + " = " + GM.val(w, M));
+                  if ("del" === k) return (GP.upd(P.id, (x) => (x.r = x.r.filter((y) => y !== w))), opened.delete(w), last === w && (last = ""), seq());
+                  ((IN.value = ""), (last = w), l('[data-gt="eq"]', V).click());
+                }),
+            );
+          };
+        d.addEventListener("toggle", () => (d.open ? (opened.add(w), B.firstChild || fill()) : opened.delete(w)));
+        opened.has(w) && ((d.open = !0), fill());
+      });
+      live();
+    }
     function draw() {
       const t = q();
       SC.style.display = ["eq", "rt", "els"].includes(T) ? "" : "none";
@@ -28065,45 +28329,22 @@ function doGet(e){
         return void (R.innerHTML = '<div class="sh-sub">כתבו שם (למשל: נחמן), ונמצא בתנ"ך פסוקים שמתחילים באות הראשונה של השם ומסתיימים באות האחרונה שלו – "פסוק לשמו" שנוהגים לומר בסוף התפילה.</div>');
       }
       OPT.innerHTML = "";
+      if ("calc" === T && PG) {
+        const M = MT();
+        OPT.innerHTML =
+          '<div class="gl-pv"><b id="glN">–</b><small id="gqH"></small><select id="glM" aria-label="שיטת החישוב">' +
+          GM.METH.map((x) => '<option value="' + x[0] + '"' + (x[0] === M ? " selected" : "") + ">" + x[1].replace(/ \(.*\)/, "") + "</option>").join("") +
+          '</select><button type="button" class="btn pri" id="gqAdd">חשב</button></div><div id="glS"></div>';
+        l("#glM", OPT).onchange = (e) => (s.set("gimSeqM", e.target.value), seq());
+        // המקלדת נשארת פתוחה, כדי לכתוב מילה אחרי מילה
+        l("#gqAdd", OPT).onpointerdown = (e) => e.preventDefault();
+        l("#gqAdd", OPT).onclick = () => commit(q());
+        return seq();
+      }
       if ("calc" === T) {
         if (!t) return void (R.innerHTML = '<div class="sh-sub">כתבו למעלה מילה או משפט, והגימטריה תחושב מיד.</div>');
-        const ws = t.split(" ");
-        R.innerHTML =
-          '<div class="gm-card"><div class="gm-big">' + GM.val(t) + "</div><small>" + o(gimNum(GM.val(t))) + "</small>" +
-          '<table class="gm-tb">' +
-          GM.METH.map((x) => "<tr><td>" + x[1] + "</td><td><b>" + GM.val(t, x[0]) + "</b></td></tr>").join("") +
-          "<tr><td>עם הכולל</td><td><b>" + (GM.val(t) + 1) + "</b></td></tr>" +
-          (ws.length > 1 ? "<tr><td>עם הכולל (לפי מספר המילים)</td><td><b>" + (GM.val(t) + ws.length) + "</b></td></tr>" : "") +
-          "<tr><td>מספר אותיות · מילים</td><td><b>" + GM.letters(t).length + " · " + ws.length + "</b></td></tr></table></div>" +
-          (ws.length > 1
-            ? '<div class="gm-card"><b>לפי מילים</b><div class="gm-ws">' + ws.map((w) => "<span><b>" + o(w) + "</b><i>" + GM.val(w) + "</i></span>").join("") + "</div></div>"
-            : "") +
-          '<div class="gm-card"><b>ראשי תיבות וסופי תיבות</b><div>ראשי תיבות: <b>' + o(ws.map((w) => w[0]).join("")) + "</b> (" + GM.val(ws.map((w) => w[0]).join("")) + ")</div><div>סופי תיבות: <b>" + o(ws.map((w) => w.slice(-1)).join("")) + "</b> (" + GM.val(ws.map((w) => w.slice(-1)).join("")) + ")</div></div>" +
-          (() => {
-            // כרטיס המילוי: כל אות בשמה המלא, והמילוי (בלי האות עצמה) מודגש
-            const LS = GM.letters(t),
-              used = [...new Set(LS.map((c) => GM.AB[GM.idx(c)]))].filter((c) => GM.MILO[c]),
-              cur = GM.MILS();
-            return (
-              '<div class="gm-card gm-mil"><b>מילוי האותיות</b>' +
-              (used.length
-                ? '<div class="gm-mo">' +
-                  used
-                    .map((c) => '<div><span>' + c + ":</span>" + GM.MILO[c].map((v, j) => '<button type="button" class="gm-mb' + ((cur[c] || GM.MILO[c][0]) === v ? " on" : "") + '" data-mc="' + c + '" data-mv="' + v + '">' + v + "</button>").join("") + "</div>")
-                    .join("") +
-                  "</div>"
-                : "") +
-              '<div class="gm-ws">' +
-              LS.map((c) => {
-                const m = GM.milOf(GM.idx(c));
-                return "<span><b>" + o(c) + '<em class="gm-mf">' + o(m.slice(1)) + "</em></b><i>" + GM.val(m) + " · " + GM.val(m.slice(1)) + "</i></span>";
-              }).join("") +
-              '</div><table class="gm-tb"><tr><td>מילוי עם האות</td><td><b>' + GM.val(t, "mil") + "</b></td></tr><tr><td>רק המילוי</td><td><b>" + GM.val(t, "mil0") + '</b></td></tr></table><small class="gm-note">רק המילוי: <b>' + o(LS.map((c) => GM.milOf(GM.idx(c)).slice(1)).join(" ")) + "</b></small></div>"
-            );
-          })() +
-          '<button type="button" class="btn sm" id="gmToEq">⚖️ מה עוד עולה ' + GM.val(t) + " בספרים?</button>";
+        fullCalc(R, t, '<button type="button" class="btn sm" id="gmToEq">⚖️ מה עוד עולה ' + GM.val(t) + " בספרים?</button>", draw);
         l("#gmToEq", R).onclick = () => l('[data-gt="eq"]', V).click();
-        a("[data-mc]", R).forEach((b) => (b.onclick = () => (GM.setMil(b.dataset.mc, b.dataset.mv), draw())));
         return;
       }
       if ("sub" === T) {
