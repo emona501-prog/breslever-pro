@@ -1,3 +1,5 @@
+# !!! לא להריץ: הכרכים האלה הוסתרו (1.5.218), ומפרשיהם עברו למשניות הרגילות – ראו gen_mishna_yer_mg.py
+import sys; sys.exit('הוחלף ב-gen_mishna_yer_mg.py')
 # משניות ירושלמי: המשניות כפי שהן בתלמוד הירושלמי, פרק = פרק, משנה = הלכה. נבנה מכרכי הירושלמי שכבר באפליקציה (טקסט + מפרשים על המשנה).
 import json,re,glob,os,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__)); W=HERE+'/../../www/'; SH=HERE+'/../shell.html'

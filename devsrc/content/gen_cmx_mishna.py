@@ -6,7 +6,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); W=HERE+'/../../www/data/'; SH=H
 _g=open(HERE+'/gen_hida_mg.py',encoding='utf-8').read(); exec(_g[_g.index("s=open(SH"):_g.index("OPN=set(")]); exec(_g[_g.index("def sim("):_g.index("def best(")])
 _h=open(HERE+'/gen_cmx_shas.py',encoding='utf-8').read(); exec(_h[_h.index("def fnotes("):_h.index("NM={}")])
 TI=lambda t:t.replace('מסכת ','').replace('משניות ירושלמי · ','')
-MI={TI(B[i]['title']):i for k,i in V.items() if k.startswith('Mishnah ')}; MI['אבות']=V['Pirkei Avot']; YE={TI(B[i]['title']):i for k,i in V.items() if k.startswith('MishnaYer ')}; BV={TI(B[i]['title']):i for k,i in V.items() if k.startswith('Bavli ')}
+MI={TI(B[i]['title']):i for k,i in V.items() if k.startswith('Mishnah ')}; MI['אבות']=V['Pirkei Avot']; YE={TI(B[i]['title']):i for k,i in V.items() if k.startswith('MishnaYer ') and not B[i].get('hidden')}; BV={TI(B[i]['title']):i for k,i in V.items() if k.startswith('Bavli ')}
 NM=dict.fromkeys(list(MI)+list(BV)); NM={k:k for k in NM if k in MI}
 AL=eval(re.search(r'^AL=(\{.*?\})\s*$',_h,re.M).group(1)); AL.update({'פרקי אבות':'אבות','פ"א דאבות':'אבות','עדויות':'עדיות','בכורים':'ביכורים','מידות':'מדות','אוהלות':'אהלות','מקוואות':'מקואות','ידיים':'ידים','עוקצין':'עוקצים','מעש"ר שני':'מעשר שני','מע"ש':'מעשר שני'}); AL.pop('פ"א דאבות')
 for a,b in AL.items():
