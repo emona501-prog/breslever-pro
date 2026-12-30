@@ -21733,6 +21733,13 @@ function doGet(e){
       return "";
     }
   }
+  // הטלפון לא פתח חלון אישור: מסבירים איפה מאשרים
+  function scHelp() {
+    Ut(
+      '<h3>האייקון לא נוסף?</h3><div class="sh-sub" style="line-height:1.7">בחלק מהטלפונים (שיאומי, רדמי, פוקו ועוד) צריך לאשר פעם אחת לאפליקציה להוסיף קיצורי דרך:</div><ol style="line-height:1.9;padding-inline-start:22px;margin:8px 0"><li>במסך הבית לוחצים לחיצה ארוכה על האייקון של האפליקציה</li><li>נכנסים ל<b>פרטי אפליקציה</b></li><li>נכנסים ל<b>הרשאות אחרות</b></li><li>לוחצים על <b>קיצורי דרך במסך הבית</b> ומאשרים</li><li>חוזרים לכאן ולוחצים שוב על ההוספה</li></ol><button class="btn pri" id="scAg" style="width:100%">לנסות שוב</button>',
+    );
+    l("#scAg").onclick = () => scPin();
+  }
   function scPin() {
     const t = pgTgt(),
       parts = String(t.lbl || "").split(" · "),
@@ -21755,12 +21762,22 @@ function doGet(e){
         if (!NAT.on)
           return void Ut('<h3>📲 קיצור דרך במסך הבית</h3><div class="sh-sub" style="line-height:1.7">האפשרות הזו עובדת באפליקציה לאנדרואיד: האייקון נוסף למסך הבית ופותח ישר את הדף.<br><br>באייפון ובדפדפן אפשר להוסיף את הדף ל"חדר הפרטי" (בכפתור הצף ✦ ← 🚪), והוא יחכה לכם בלשונית הראשונה.</div>');
         const P = NAT.P("WidgetBridge");
+        // חלון האישור של הטלפון לוקח את המיקוד מהאפליקציה. אם זה לא קרה – הטלפון חסם את הבקשה בשקט (שיאומי, רדמי ועוד)
+        let seen = !1;
+        const mark = () => (seen = !0),
+          vis = () => document.hidden && mark();
+        (window.addEventListener("blur", mark), document.addEventListener("visibilitychange", vis));
+        const hid = [...JSON.stringify(t.nav)].reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)) >>> 0, 7).toString(36);
         try {
-          const r = await P.pinShortcut({ id: "sc" + scHex(JSON.stringify(t.nav)).slice(0, 60), label: lbl, act: "nv:" + scHex(JSON.stringify(t.nav)), icon: scIcon(lbl) });
-          r && r.ok ? (Wt(), st("✅ אשרו בחלון שנפתח – והאייקון יופיע במסך הבית", 4e3)) : st("הטלפון הזה לא מאפשר להוסיף קיצור דרך", 3500);
+          const r = await P.pinShortcut({ id: "sc" + hid + scHex(JSON.stringify(t.nav)).slice(-40), label: lbl, act: "nv:" + scHex(JSON.stringify(t.nav)), icon: scIcon(lbl) });
+          if (r && r.ok) {
+            await new Promise((k) => setTimeout(k, 1600));
+            seen || !document.hasFocus() ? Wt() : scHelp();
+          } else scHelp();
         } catch (e) {
           st("כדי להוסיף קיצור דרך צריך לעדכן את האפליקציה לגרסה האחרונה", 4e3);
         }
+        (window.removeEventListener("blur", mark), document.removeEventListener("visibilitychange", vis));
       }));
   }
   // 📍 המקום הנוכחי באפליקציה (לתזכורת לדף / לקיצור דרך במסך הבית)
