@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ברסלב PRO – כניסת מגיה</title>
+<style>
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f8f1e1;color:#1d2b45;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
+.c{max-width:380px;padding:28px 22px}
+h1{font-size:24px;margin:0 0 10px}
+p{font-size:17px;line-height:1.6;margin:0 0 22px;color:#4a4a4a}
+a.b{display:block;margin:12px 0;padding:16px;border-radius:16px;background:linear-gradient(145deg,#f3d78e,#d8b25a);color:#1d2b45;font-size:19px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+a.s{display:block;margin-top:14px;color:#1d2b45;font-size:15px}
+</style>
+</head>
+<body>
+<div class="c">
+<h1>✏️ כניסת מגיה – ברסלב PRO</h1>
+<p>לחצו על הכפתור, האפליקציה תיפתח ותבקש את הקוד שקיבלתם.</p>
+<a class="b" id="app" href="#">פתיחה באפליקציה</a>
+<a class="s" id="web" href="./?prf=ask">אין לי את האפליקציה – פתיחה באתר</a>
+</div>
+<script>
+(function(){
+  var web=new URL("./?prf=ask",location.href).href;
+  var android=/android/i.test(navigator.userAgent);
+  var app=android?"intent://prf#Intent;scheme=breslevpro;S.browser_fallback_url="+encodeURIComponent(web)+";end":web;
+  document.getElementById("app").href=app;
+  if(!android){location.replace(web);return}
+  setTimeout(function(){location.href=app},300);
+})();
+</script>
+</body>
+</html>
